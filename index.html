@@ -27,7 +27,7 @@ textarea{padding:8px;min-height:70px}
 [hidden]{display:none!important}
 /* login */
 #vLogin{min-height:100vh;display:grid;place-items:center;padding:16px}
-#vLogin form{width:min(380px,100%);display:grid;gap:10px}
+#vLogin form{width:100%;display:grid;gap:10px}
 /* top */
 .top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;text-decoration:none;font-weight:600;border:1.5px solid transparent}
@@ -72,7 +72,17 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;
 .logo.big{width:58px;height:58px;margin-bottom:4px}
 button.ghost{min-height:38px;border-color:#ffffff88;color:#fff;background:#ffffff14}
 #who{opacity:.9}
-#vLogin{background:linear-gradient(135deg,#0a5d91,#12a5b8)}#vLogin form{border:0;box-shadow:0 20px 50px #0004;padding:28px}
+#vLogin{background:radial-gradient(120% 120% at 15% 0%,#0d6aa3 0%,#083a63 55%,#05243f 100%)}#vLogin form{border:0;box-shadow:0 24px 60px #0006;padding:26px}
+.loginWrap{width:min(400px,100%);display:grid;gap:18px}
+.loginHero{text-align:center;color:#fff}
+.mkEmblem{filter:drop-shadow(0 10px 22px #0006)}
+.mkWord{font-weight:800;font-size:27px;letter-spacing:.4px;margin-top:10px;line-height:1}
+.mkWord b{color:#fff}.mkWord span{color:#ffd45e}
+.mkTag{font-size:11.5px;opacity:.9;margin-top:5px;letter-spacing:.2px;color:#cfeafe}
+.loginTop{display:flex;gap:13px;align-items:center;margin-bottom:2px}
+.loginTop h1{margin:0;font-size:30px;line-height:1}
+.plnBadge{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#ffd43b,#f59e0b);box-shadow:0 5px 14px #f59e0b55}
+.plnBadge b{color:#0a3a66;font-weight:900;font-size:15px;letter-spacing:.5px}
 .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;align-items:end}.sgrid label{display:grid;gap:6px;color:var(--mut);font-weight:600}
 .sbtn{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,200px));gap:10px}
 @media(max-width:600px){.sgrid{grid-template-columns:minmax(0,1fr)}.sbtn{grid-template-columns:1fr 1fr}}
@@ -134,15 +144,21 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 </head>
 <body>
 <!-- LOGIN -->
-<section id="vLogin"><form id="fLogin" class="panel" autocomplete="on">
-  <span class="logo big"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span><div class="mut sm">PLN ULP Majene · Pengendalian susut</div><h1>Dashboard TE</h1>
+<section id="vLogin"><div class="loginWrap">
+  <div class="loginHero">
+    <div class="mkEmblem"><svg viewBox="0 0 120 120" width="88" height="88" aria-hidden="true"><defs><linearGradient id="mkn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a3a66"/><stop offset="1" stop-color="#1f7ac2"/></linearGradient><linearGradient id="mkw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a73b7"/><stop offset="1" stop-color="#6fd0ee"/></linearGradient></defs><rect x="6" y="6" width="108" height="108" rx="30" fill="url(#mkn)"/><path d="M64 22 L40 68 h16 l-7 30 L80 50 H62 z" fill="#f5a623" stroke="#ffd45e" stroke-width="1.5"/><path d="M18 84 q18 -15 35 0 q18 15 49 -3" fill="none" stroke="url(#mkw)" stroke-width="8" stroke-linecap="round"/><path d="M18 97 q18 -13 35 0 q18 13 49 -3" fill="none" stroke="#9fe0f5" stroke-width="5.5" stroke-linecap="round" opacity=".65"/></svg></div>
+    <div class="mkWord"><b>MAJENE</b> <span>KOMPAK</span></div>
+    <div class="mkTag">Keren Orangnya · Malaqbi' Perilakunya · Andalan Kerjanya</div>
+  </div>
+  <form id="fLogin" class="panel" autocomplete="on">
+  <div class="loginTop"><span class="plnBadge"><b>PLN</b></span><div><div class="mut sm">PLN ULP Majene · Transaksi Energi</div><h1>Dashboard TE</h1></div></div>
   <p id="loginInfo" class="sm mut" style="margin:0">Masuk dengan akun yang diberikan admin.</p>
   <label class="sm" id="lNama" hidden>Nama lengkap<input id="inNama" autocomplete="name"></label>
   <label class="sm">Username<input id="inUser" autocomplete="username" required autocapitalize="none"></label>
   <label class="sm">Password<input id="inPw" type="password" autocomplete="current-password" required minlength="8"></label>
   <button class="pri" id="btnLogin">Masuk</button><p id="loginMsg" class="sm" style="color:var(--br);margin:0"></p>
   <p class="sm mut" style="margin:0">Data pelanggan bersifat rahasia (UU PDP). Jangan bagikan akun dan jangan tangkap layar untuk disebar.</p>
-</form></section>
+</form></div></section>
 
 <!-- APP -->
 <div id="vApp" hidden class="shell">
