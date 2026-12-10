@@ -165,7 +165,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <a href="#pelanggan"><span class="ic">👤</span>Info Pelanggan</a>
     <a href="#kinerja"><span class="ic">🏆</span>Kinerja (KPI) Majene</a>
     <details open><summary><span><span class="ic">⚡</span>Transaksi Energi</span></summary>
-      <a href="#penjualan">Penjualan · TUL III-09</a><a href="#pj-tren" class="sub">Tren bulanan</a><a href="#pj-gol" class="sub">Komposisi golongan</a><a href="#pj-top" class="sub">10 tarif terbesar</a><a href="#pj-det" class="sub">Detail per tarif</a><a href="#tul307">Rekening pasca · TUL III-07</a><a href="#billing">Mon Billing</a><a href="#lbkb">LBKB · Gangguan baca</a><a href="#swacam">Baca meter mandiri (Swacam)</a></details>
+      <a href="#penjualan">Penjualan · TUL III-09</a><a href="#pj-tren" class="sub">Tren bulanan</a><a href="#pj-gol" class="sub">Komposisi golongan</a><a href="#pj-top" class="sub">10 tarif terbesar</a><a href="#pj-det" class="sub">Detail per tarif</a><a href="#tul307">Rekening pasca · TUL III-07</a><a href="#billing">Mon Billing</a><a href="#lbkb">LBKB · Gangguan baca</a><a href="#swacam">Baca meter mandiri (Swacam)</a><a href="#baca">Baca ulang (pasca)</a></details>
     <details open><summary><span><span class="ic">🔧</span>Pemeliharaan Meter</span></summary>
       <a href="#ganti">Ganti Meter</a><a href="#harlain">Geser Meter, MCB &amp; SR</a><a href="#amr">Automatic Meter Reading</a></details>
     <details open><summary><span><span class="ic">📊</span>Pengendalian Susut</span></summary>
@@ -293,6 +293,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 <main id="v-kinerja" class="band" hidden><div class="wrap"><div id="kinBody"></div></div></main>
 <main id="v-lbkb" class="band" hidden><div class="wrap"><div id="lbBody"></div></div></main>
 <main id="v-swacam" class="band" hidden><div class="wrap"><h2 class="secH">Baca meter mandiri (Swacam)</h2><div id="swBody" style="margin-top:10px"></div></div></main>
+<main id="v-baca" class="band" hidden><div class="wrap"><div id="baBody"></div></div></main>
 <main id="v-ts" class="band" hidden><div class="wrap">
   <div class="row2" style="justify-content:space-between"><div><h2>Realisasi Tagihan Susulan P2TL</h2><p class="sm mut" style="margin:2px 0 0">Dari Laporan P2TL Tagihan Susulan (realisasi pendapatan TS)</p></div><div class="row2"><select id="tsTh" style="width:auto"></select><button id="tsXls" class="pri">Unduh Excel</button></div></div>
   <div id="tsBody" style="margin-top:12px"></div>
@@ -566,16 +567,16 @@ function setData(d, local) {
 async function loadCheck() { try { CHECK = await run('listPeriksa', TOKEN) || {}; if (DATA) applyFilter(); renderRekap(); } catch (e) { const b = $('#errBox'); if (b && !String(e).includes('SESI_HABIS')) { b.hidden = false; b.textContent += 'Error rekap: ' + (e.stack || e.message || e) + '\n'; } } }
 
 // ---------- routing ----------
-const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'dlpd', 'lbkb', 'dpm', 'ganti', 'harlain', 'amr', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'swacam', 'aturan', 'olah', 'sumber', 'pengguna'];
+const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
 const SHEETV = ['ganti', 'harlain', 'amr', 'pju'];
-const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Peta target', rekap: 'P2TL · Monitoring periksa', ts: 'P2TL · Realisasi Tagihan Susulan', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
+const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Peta target', rekap: 'P2TL · Monitoring periksa', ts: 'P2TL · Realisasi Tagihan Susulan', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
 let CUR = (location.hash || '').slice(1) || 'beranda';
 function route(to) {
   let v = to || CUR; if (!VIEWS.includes(v) || (['olah', 'pengguna', 'sumber'].includes(v) && USER && USER.peran !== 'admin')) v = 'beranda';
   CUR = v; const pane = SHEETV.includes(v) ? 'sheet' : (v.startsWith('pj-') || v === 'tul307') ? 'penjualan' : v; document.querySelectorAll('main[id^="v-"]').forEach(m => m.hidden = m.id !== 'v-' + pane);
   document.querySelectorAll('.snav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
   $('#ttl').textContent = TTL[v] || ''; document.title = (TTL[v] || '') + ' · Dashboard TE'; try { history.replaceState(null, '', '#' + v); } catch (e) {} if (typeof sideOpen === 'function' && mobile()) sideOpen(false);
-  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-') || v === 'tul307') renderPenjualan(v.startsWith('pj-') ? v : '', v === 'tul307' ? 'tul307' : 'tul309'); if (v === 'billing') renderBilling(); if (v === 'susut') renderSusut(); if (v === 'ts') renderTS(); if (v === 'kinerja') renderKinerja(); if (v === 'lbkb') renderLBKB(); if (v === 'swacam') renderSwacam(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
+  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-') || v === 'tul307') renderPenjualan(v.startsWith('pj-') ? v : '', v === 'tul307' ? 'tul307' : 'tul309'); if (v === 'billing') renderBilling(); if (v === 'susut') renderSusut(); if (v === 'ts') renderTS(); if (v === 'kinerja') renderKinerja(); if (v === 'lbkb') renderLBKB(); if (v === 'swacam') renderSwacam(); if (v === 'baca') renderBacaUlang(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
   if (v === 'dashboard') { initMap(); setTimeout(() => map && map.invalidateSize(), 50); }
   if (v === 'pengguna') loadUsers(); if (v === 'rekap') renderRekap();
 }
@@ -953,7 +954,7 @@ function parseSusut(wb, name) {
 }
 function extraParse(wb, name) {
   try { const b = parseBilling(wb, name); if (b) return b; const s = parseSusut(wb, name); if (s) return s; const ts = parseTS(wb, name); if (ts) return ts;
-    const ki = parseKinerja(wb, name); if (ki) return ki; const lb = parseLBKB(wb, name); if (lb) return lb; const sw = parseSwacam(wb, name); if (sw) return sw;
+    const ki = parseKinerja(wb, name); if (ki) return ki; const lb = parseLBKB(wb, name); if (lb) return lb; const sw = parseSwacam(wb, name); if (sw) return sw; const bu = parseBacaUlang(wb, name); if (bu) return bu;
     for (const sn of wb.SheetNames.slice(0, 3)) { const t = parseTul(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false })); if (t) return t; }
   } catch (e) { console.warn(e); } return null;
 }
@@ -965,14 +966,15 @@ function addExtra(x) {
   else if (x.kind === 'billing') { if (!EXTRA.billing || x.month >= EXTRA.billing.month) EXTRA.billing = { month: x.month, recs: x.recs }; }
   else if (x.kind === 'kinerja') { const d = EXTRA.kinerja || (EXTRA.kinerja = { months: {} }); d.months[x.month] = x; }
   else if (x.kind === 'lbkb') { const d = EXTRA.lbkb || (EXTRA.lbkb = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
-  else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm }; }
+  else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm, rbmKwh: x.rbmKwh }; }
+  else if (x.kind === 'baca') { const d = EXTRA.baca || (EXTRA.baca = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
 }
 function finishExtras() {
   const ks = Object.keys(EXTRA); const box = $('#saveBox2'); if (!box) return; box.hidden = !ks.length; if (!ks.length) return;
   const d = []; if (EXTRA.tul309) d.push('penjualan ' + Object.keys(EXTRA.tul309.months).sort().map(ymLab).join(', ')); if (EXTRA.tul307) d.push('rekening pasca ' + Object.keys(EXTRA.tul307.months).sort().map(ymLab).join(', '));
   if (EXTRA.billing) d.push('billing per IDPEL ' + fmt(EXTRA.billing.recs.length) + ' baris'); if (EXTRA.susut) d.push('susut tahun ' + Object.keys(EXTRA.susut.years).join(', '));
   if (EXTRA.ts) d.push('tagihan susulan P2TL ' + Object.values(EXTRA.ts.months).reduce((a, b) => a + b.length, 0) + ' temuan');
-  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', '));
+  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', ')); if (EXTRA.baca) d.push('baca ulang ' + Object.keys(EXTRA.baca.months).sort().map(ymLab).join(', '));
   $('#sumTxt2').textContent = 'Data tambahan siap disimpan: ' + d.join(' · ') + '. Bulan yang sudah ada di server akan digabung.'; $('#saveMsg2').textContent = '';
 }
 async function saveExtras() {
@@ -1137,8 +1139,15 @@ async function renderSusut() {
   try { const d = await loadKind('susut'); if (!d) return el.innerHTML = emptyBox('Belum ada data susut. Admin: olah file <b>Laporan Susut Distribusi UP3 …xlsx</b> (folder DUPPON CHART) di menu Olah data Excel.');
     const ys = Object.keys(d.years).sort(), s = $('#ssTh'), cur = s.value; s.innerHTML = ys.map(y => `<option>${y}</option>`).reverse().join(''); s.value = ys.includes(cur) ? cur : ys.at(-1);
     const U = d.years[s.value], mj = U.find(u => /MAJENE/i.test(u.u)) || U[0], last = mj.m.reduce((a, v, i) => v != null ? i : a, -1), tgt = mj.trg ?? mj.tg;
+    const tsD = await loadKind('ts').catch(() => null); let p2 = null;
+    if (tsD) { const yms = Object.keys(tsD.months).filter(m => m.startsWith(s.value)).sort(); if (yms.length) { const all = yms.flatMap(m => tsD.months[m]); p2 = { n: all.length, kwh: all.reduce((a, r) => a + r.kwh, 0), rp: all.reduce((a, r) => a + r.tot, 0), perM: yms.map(m => tsD.months[m].reduce((a, r) => a + r.tot, 0)), yms }; } }
     el.innerHTML = `<div class="kgrid"><div class="kc"><span>${esc(mj.u)} · ${last >= 0 ? BLNF[last] : ''}</span><b>${last >= 0 ? fmt(mj.m[last], 2) + '%' : '–'}</b>${last > 0 && mj.m[last - 1] != null ? `<span class="d ${mj.m[last] <= mj.m[last - 1] ? 'up' : 'dn'}">${mj.m[last] <= mj.m[last - 1] ? '▼ turun' : '▲ naik'} ${fmt(Math.abs(mj.m[last] - mj.m[last - 1]), 2)} poin</span>` : ''}</div>
       <div class="kc"><span>Kumulatif ${s.value}</span><b>${fmt(mj.kml, 2)}%</b></div><div class="kc"><span>Target</span><b>${fmt(tgt, 2)}%</b><span class="d ${mj.kml <= tgt ? 'up' : 'dn'}">${mj.kml <= tgt ? 'Di bawah target (baik)' : 'Di atas target'}</span></div></div>
+      ${p2 ? `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>⚡ Realisasi P2TL ${s.value} (penekan susut)</h3><a class="d" href="#ts" style="color:var(--br);font-weight:600">Detail Tagihan Susulan →</a></div><p class="sm mut" style="margin:2px 0 8px">Perolehan P2TL dari pembayaran tagihan susulan (folder PENBAYARAN P2TL). Sumber penurunan susut non-teknis.</p>
+      <div class="kgrid"><div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">⚡</span>kWh P2TL (kumulatif)</div><b>${fmt(p2.kwh)}</b><span class="d mut">${p2.n} temuan</span></div>
+        <div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">$</span>Nilai P2TL</div><b>Rp ${fmt(p2.rp / 1e6, 1)}<small>jt</small></b></div>
+        <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">📄</span>Rata-rata / temuan</div><b>Rp ${fmt(p2.n ? p2.rp / p2.n / 1e3 : 0)}<small>rb</small></b></div></div>
+      <div style="margin-top:10px">${barChart(p2.yms.map(ymLab), p2.perM, { vlab: v => fmt(v / 1e6, 1), color: 'var(--ok)', hiLast: true })}</div></section>` : ''}
       <section class="panel" style="margin-top:12px"><h3>Susut bulanan ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: mj.u, v: mj.m, c: 'var(--br)', dot: 1 }, { name: 'Target', v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }])}</section>
       <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Semua unit (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
       ${U.map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
@@ -1379,10 +1388,54 @@ function parseSwacam(wb, name) {
   if (c.id < 0) return null;
   const m = String(name).match(/(20\d{2})(\d{2})/); const month = m ? m[1] + '-' + m[2] : '';
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
-  let n = 0, kwh = 0; const rbm = {};
-  for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue; n++; kwh += num(r[c.kwh]); const k = String(r[c.rbm] ?? '').trim(); if (k) rbm[k] = (rbm[k] || 0) + 1; }
+  let n = 0, kwh = 0; const rbm = {}, rbmKwh = {};
+  for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue; n++; const kv = num(r[c.kwh]); kwh += kv; const k = String(r[c.rbm] ?? '').trim(); if (k) { rbm[k] = (rbm[k] || 0) + 1; rbmKwh[k] = (rbmKwh[k] || 0) + kv; } }
   if (!n || !month) return null;
-  return { kind: 'swacam', _month: month, n, kwh, rbm };
+  return { kind: 'swacam', _month: month, n, kwh, rbm, rbmKwh };
+}
+// ---------- Baca Ulang (pasca) ----------
+function parseBacaUlang(wb, name) {
+  const sn = wb.SheetNames.find(s => /BACA ULANG/i.test(s)) || wb.SheetNames[0];
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
+  const h = rows.findIndex(r => r && r.some(c => /^IDPEL$/i.test(String(c ?? '').trim())) && r.some(c => /PEMKWH ?BU|STAN METER BU/i.test(String(c ?? ''))));
+  if (h < 0) return null;
+  const H = rows[h].map(c => String(c ?? '').trim().toUpperCase()), ix = re => H.findIndex(x => re.test(x));
+  const c = { id: ix(/^IDPEL$/), bl: ix(/^BLTH$/), tf: ix(/^TARIF$/), dy: ix(/^DAYA$/), rbm: ix(/KODE RBM/), tg: ix(/^TGLBACA$/), st: ix(/^STAN METER$/), kw: ix(/^PEMKWH$/), tgb: ix(/TGLBACA BU/), stb: ix(/STAN METER BU/), kwb: ix(/PEMKWH BU/), pet: ix(/PETUGAS/), ket: ix(/KETERANGAN/) };
+  if (c.id < 0 || c.kwb < 0) return null;
+  const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
+  let month = ''; const recs = [];
+  for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue;
+    const bl = String(r[c.bl] ?? '').replace(/\D/g, ''); if (bl.length === 6 && !month) month = bl.slice(0, 4) + '-' + bl.slice(4);
+    recs.push({ i: id, bl, t: String(r[c.tf] ?? ''), d: num(r[c.dy]), rbm: String(r[c.rbm] ?? ''), kw: num(r[c.kw]), kwb: num(r[c.kwb]), pet: String(r[c.pet] ?? ''), ket: String(r[c.ket] ?? '') }); }
+  if (!recs.length) return null;
+  if (!month) { const m = String(name).match(/(20\d{2})(\d{2})/); month = m ? m[1] + '-' + m[2] : ''; }
+  if (!month) return null;
+  return { kind: 'baca', _month: month, _recs: recs };
+}
+let BACAM = '';
+async function renderBacaUlang() {
+  const el = $('#baBody'); el.innerHTML = emptyBox('Memuat…');
+  try { const d = await loadKind('baca'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>BACA ULANG</b> (file sudah dibuka proteksinya), lalu Simpan.');
+    const ms = Object.keys(d.months).sort(); if (!ms.includes(BACAM)) BACAM = ms.at(-1);
+    const recs = d.months[BACAM];
+    const sel = `<select id="baM" style="width:auto">${ms.map(m => `<option ${m === BACAM ? 'selected' : ''}>${m}</option>`).reverse().join('')}</select>`;
+    const selisih = recs.reduce((s, r) => s + (r.kwb - r.kw), 0), naik = recs.filter(r => r.kwb > r.kw).length, sudah = recs.filter(r => /SUDAH/i.test(r.ket)).length;
+    const trend = ms.map(m => d.months[m].length); const trendKwh = ms.map(m => d.months[m].reduce((s, r) => s + (r.kwb - r.kw), 0));
+    const byPet = {}; recs.forEach(r => { const p = r.pet || '-'; byPet[p] = (byPet[p] || 0) + 1; });
+    el.innerHTML = `<div class="row2" style="justify-content:space-between;margin-bottom:10px"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">Baca ulang pasca ${esc(ymFull(BACAM))}</h1><p class="sm mut" style="margin:2px 0 0">Pembacaan ulang meter pascabayar (koreksi stan/pemakaian) · ULP Majene.</p></div><div class="row2">${sel}<button id="baXls">Unduh Excel</button></div></div>
+    <div class="kgrid"><div class="kc kc2" style="--c:#1d6fb8"><div class="hd"><span class="ico">🔁</span>Jumlah baca ulang</div><b>${fmt(recs.length)}</b><span class="d mut">${sudah} sudah dibaca</span></div>
+      <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">⚡</span>Selisih kWh (BU − awal)</div><b>${fmt(selisih)}</b></div>
+      <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📈</span>Pemakaian naik</div><b>${fmt(naik)}</b><span class="d mut">dari ${fmt(recs.length)} plg</span></div>
+      <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">👷</span>Petugas</div><b>${fmt(Object.keys(byPet).length)}</b></div></div>
+    <div class="g2"><section class="panel" style="margin-top:12px"><h3>Jumlah baca ulang per bulan</h3>${barChart(ms.map(ymLab), trend, { vlab: v => fmt(v), hiLast: true, color: 'var(--br)' })}</section>
+      <section class="panel" style="margin-top:12px"><h3>Selisih kWh per bulan</h3>${barChart(ms.map(ymLab), trendKwh, { vlab: v => fmt(v), hiLast: true, color: 'var(--ok)' })}</section></div>
+    <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar baca ulang (${fmt(recs.length)})</h3><input type="search" id="baQ" placeholder="Cari IDPEL / petugas" style="width:auto"></div><div class="tbl" id="baT" style="margin-top:8px"></div></section>`;
+    const draw = () => { const q = $('#baQ').value.trim().toLowerCase(); const L = recs.filter(r => !q || (r.i + ' ' + r.pet + ' ' + r.rbm).toLowerCase().includes(q)).sort((a, b) => (b.kwb - b.kw) - (a.kwb - a.kw));
+      $('#baT').innerHTML = `<table><thead><tr><th>IDPEL</th><th>Tarif/daya</th><th>RBM</th><th class="n">kWh awal</th><th class="n">kWh baca ulang</th><th class="n">Selisih</th><th>Petugas</th><th>Status</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr class="${BYID.get(r.i) ? 'ck' : ''}" data-i="${r.i}"><td>${r.i}</td><td>${esc(r.t)}/${fmt(r.d)}</td><td>${esc(r.rbm)}</td><td class="n">${fmt(r.kw)}</td><td class="n">${fmt(r.kwb)}</td><td class="n"><b>${fmt(r.kwb - r.kw)}</b></td><td>${esc(r.pet)}</td><td>${esc(r.ket)}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? '<p class="sm mut" style="padding:6px">400 baris pertama.</p>' : ''}`; };
+    $('#baM').onchange = e => { BACAM = e.target.value; renderBacaUlang(); }; $('#baQ').oninput = draw; draw();
+    $('#baT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i); };
+    $('#baXls').onclick = () => xlsDownload('Baca_Ulang_' + BACAM + '.xlsx', [['IDPEL', 'BLTH', 'Tarif', 'Daya', 'RBM', 'kWh awal', 'kWh baca ulang', 'Selisih', 'Petugas', 'Keterangan']].concat(recs.map(r => [r.i, r.bl, r.t, r.d, r.rbm, r.kw, r.kwb, r.kwb - r.kw, r.pet, r.ket])), 'Baca Ulang ' + BACAM);
+  } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 // render LBKB
 let LBKBM = '';
@@ -1395,6 +1448,13 @@ async function renderLBKB() {
     const recs = d.months[LBKBM], agg = lbkbAgg(recs), baca = agg.filter(a => !a.meter), meter = agg.filter(a => a.meter);
     const totB = baca.reduce((s, a) => s + a.n, 0), totM = meter.reduce((s, a) => s + a.n, 0);
     const trend = ms.map(m => d.months[m].length);
+    const miIdx = m => { const [y, mm] = m.split('-').map(Number); return y * 12 + (mm - 1); };
+    const presence = {}; ms.forEach(m => { const seen = new Set(); d.months[m].forEach(r => { if (seen.has(r.i)) return; seen.add(r.i); (presence[r.i] = presence[r.i] || { i: r.i, n: '', months: [] }); presence[r.i].months.push(m); if (!presence[r.i].n) presence[r.i].n = r.n; }); });
+    const lastIdx = miIdx(ms.at(-1));
+    const berulang = Object.values(presence).map(p => { const idxs = p.months.map(miIdx).sort((a, b) => a - b); let best = 1, cur = 1, curEnd = idxs[0]; for (let i = 1; i < idxs.length; i++) { if (idxs[i] === idxs[i - 1] + 1) { cur++; } else { cur = 1; } if (cur >= best) { best = cur; curEnd = idxs[i]; } }
+      let run = 1; for (let i = idxs.length - 1; i > 0; i--) { if (idxs[i] === idxs[i - 1] + 1) run++; else break; } const aktif = idxs.at(-1) === lastIdx;
+      return { i: p.i, n: p.n, total: p.months.length, streak: best, runNow: aktif ? run : 0, months: p.months }; }).filter(p => p.streak >= 3 || p.total >= 3).sort((a, b) => b.runNow - a.runNow || b.streak - a.streak || b.total - a.total);
+    const lewat = berulang.filter(p => p.streak > 3).length, warn3 = berulang.filter(p => p.runNow === 3).length;
     const tbl = (list, tot, title) => `<section class="panel"><h3>${title}</h3><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Kode</th><th>Keterangan</th><th class="n">Pelanggan</th><th class="n">kWh</th></tr></thead><tbody>
       ${list.map(a => `<tr><td><b>${esc(a.kb)}</b></td><td>${esc(a.ket)}</td><td class="n">${fmt(a.n)}</td><td class="n">${fmt(a.kwh)}</td></tr>`).join('')}
       <tr class="hl"><td></td><td>TOTAL</td><td class="n">${fmt(tot)}</td><td class="n"></td></tr></tbody></table></div></section>`;
@@ -1405,11 +1465,21 @@ async function renderLBKB() {
       <div class="kc kc2" style="--c:#1d6fb8"><div class="hd"><span class="ico">⚡</span>Total kWh terdampak</div><b>${fmt(recs.reduce((s, r) => s + r.kwh, 0))}</b></div></div>
     <section class="panel" style="margin-top:12px"><h3>Tren jumlah DLPD per bulan</h3>${barChart(ms.map(ymLab), trend, { vlab: v => fmt(v), hiLast: true, color: 'var(--br)' })}</section>
     <div class="g2">${tbl(baca, totB, 'GANGGUAN BACA')}${tbl(meter, totM, 'GANGGUAN METER (7 kode RBM)')}</div>
+    <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between;align-items:flex-start"><div><h3>⚠️ Pelanggan LBKB berulang</h3><p class="sm mut" style="margin:2px 0 0">Target: pelanggan <b>tidak boleh masuk LBKB >3 bulan berturut-turut</b>. Dihitung lintas ${ms.length} bulan (${esc(ymLab(ms[0]))}–${esc(ymLab(ms.at(-1)))}).</p></div><button id="lbBXls">Unduh Excel</button></div>
+      <div class="kgrid" style="margin-top:10px"><div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🚨</span>Lewat target (>3 bln berturut)</div><b>${fmt(lewat)}</b></div>
+        <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⏳</span>Sudah 3 bln berturut (aktif)</div><b>${fmt(warn3)}</b><span class="d mut">perlu diperhatikan</span></div>
+        <div class="kc kc2" style="--c:#1d6fb8"><div class="hd"><span class="ico">🔁</span>Total pelanggan berulang</div><b>${fmt(berulang.length)}</b><span class="d mut">≥3 bln (berturut/total)</span></div></div>
+      <input type="search" id="lbBQ" placeholder="Cari IDPEL / nama" style="margin:8px 0;width:auto"><div class="tbl" id="lbBT"></div></section>
     <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar pelanggan DLPD (${fmt(recs.length)})</h3><div class="row2"><select id="lbKb" style="width:auto"><option value="">Semua kode</option>${agg.map(a => `<option value="${a.kb}">${a.kb} · ${esc(a.ket)} (${a.n})</option>`).join('')}</select><input type="search" id="lbQ" placeholder="Cari IDPEL / nama" style="width:auto"></div></div><div class="tbl" id="lbT" style="margin-top:8px"></div></section>`;
     const draw = () => { const kb = $('#lbKb').value, q = $('#lbQ').value.trim().toLowerCase(); const L = recs.filter(r => (!kb || r.kb === kb) && (!q || (r.i + ' ' + r.n).toLowerCase().includes(q)));
       $('#lbT').innerHTML = `<table><thead><tr><th>IDPEL</th><th>Nama</th><th>Alamat</th><th>Tarif/daya</th><th>Kode</th><th>Keterangan</th><th>RBM</th><th class="n">kWh</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr class="${BYID.get(r.i) ? 'ck' : ''}" data-i="${r.i}"><td>${r.i}</td><td>${esc(r.n)}</td><td title="${esc(r.a || '')}">${esc((r.a || '').slice(0, 28))}</td><td>${esc(r.t)}/${fmt(r.d)}</td><td><b>${esc(r.kb)}</b></td><td>${esc(KODEBACA[r.kb] || r.kb)}</td><td>${esc(r.rbm)}</td><td class="n">${fmt(r.kwh)}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? '<p class="sm mut" style="padding:6px">400 baris pertama.</p>' : ''}`; };
     $('#lbM').onchange = e => { LBKBM = e.target.value; renderLBKB(); }; $('#lbKb').onchange = draw; $('#lbQ').oninput = draw; draw();
     $('#lbT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i); };
+    const drawB = () => { const q = $('#lbBQ').value.trim().toLowerCase(); const L = berulang.filter(p => !q || (p.i + ' ' + p.n).toLowerCase().includes(q));
+      $('#lbBT').innerHTML = `<table><thead><tr><th>IDPEL</th><th>Nama</th><th class="n">Berturut skrg</th><th class="n">Terpanjang</th><th class="n">Total bln</th><th>Bulan masuk LBKB</th><th>Status</th></tr></thead><tbody>${L.slice(0, 400).map(p => { const st = p.streak > 3 ? '<span class="chip p1">Lewat target</span>' : p.runNow === 3 ? '<span class="chip p3">Awas (3 bln)</span>' : p.runNow >= 1 ? '<span class="chip">Berturut ' + p.runNow + '</span>' : '<span class="chip ok">Tidak berturut</span>'; return `<tr class="${BYID.get(p.i) ? 'ck' : ''} ${p.streak > 3 ? 'hl' : ''}" data-i="${p.i}"><td>${p.i}</td><td>${esc(p.n)}</td><td class="n"><b>${p.runNow || '–'}</b></td><td class="n">${p.streak}</td><td class="n">${p.total}</td><td class="sm">${p.months.map(ymLab).join(', ')}</td><td>${st}</td></tr>`; }).join('')}</tbody></table>${L.length > 400 ? '<p class="sm mut" style="padding:6px">400 baris pertama.</p>' : ''}`; };
+    drawB(); $('#lbBQ').oninput = drawB;
+    $('#lbBT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i); };
+    $('#lbBXls').onclick = () => xlsDownload('LBKB_Berulang.xlsx', [['IDPEL', 'Nama', 'Berturut sekarang', 'Terpanjang berturut', 'Total bulan', 'Bulan masuk LBKB', 'Status']].concat(berulang.map(p => [p.i, p.n, p.runNow, p.streak, p.total, p.months.map(ymLab).join(', '), p.streak > 3 ? 'Lewat target' : p.runNow === 3 ? 'Awas 3 bln' : 'Berulang'])), 'LBKB Berulang');
     $('#lbXls').onclick = () => xlsDownload('DLPD_GangguanBaca_' + LBKBM + '.xlsx', [['IDPEL', 'Nama', 'Alamat', 'Tarif', 'Daya', 'Kode', 'Keterangan', 'RBM', 'kWh', 'Jam nyala']].concat(recs.map(r => [r.i, r.n, r.a, r.t, r.d, r.kb, KODEBACA[r.kb] || r.kb, r.rbm, r.kwh, r.jn])), 'DLPD ' + LBKBM);
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
@@ -1419,12 +1489,24 @@ async function renderSwacam() {
   try { const d = await loadKind('swacam'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>Swacam</b> (baca meter mandiri), lalu Simpan.');
     const ms = Object.keys(d.months).sort(), last = ms.at(-1), t = d.months[last], prev = ms.at(-2) ? d.months[ms.at(-2)] : null;
     const rbm = t.rbm || {}; const topr = Object.entries(rbm).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    const dim = (() => { const [y, mm] = last.split('-').map(Number); return new Date(y, mm, 0).getDate(); })();
+    const gapOf = k => { const c = String(k).trim().toUpperCase().slice(-1); const i = c.charCodeAt(0) - 64; return (i >= 1 && i <= 5) ? (6 - i) : 0; };
+    const rk = t.rbmKwh || null; let potTot = 0, potN = 0; const potRows = [];
+    if (rk) { Object.keys(rk).forEach(k => { const g = gapOf(k), p = dim ? (rk[k] / dim) * g : 0; potTot += p; potN += (rbm[k] || 0) * (g > 0 ? 1 : 0); if (p > 0) potRows.push([k + ' · ' + g + ' hr', Math.round(p)]); }); potRows.sort((a, b) => b[1] - a[1]); }
+    const potHtml = rk ? `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>⚡ Potensi kWh tidak tertagih bulan berjalan</h3></div>
+      <p class="sm mut" style="margin:2px 0 8px">Swacam dicatat lebih awal (jendela 5 hari kerja berakhir H-1). Hari baca dari huruf akhir kode RBM (A=paling awal → selisih 5 hari, E=1 hari). Estimasi kWh = (kWh bulan ÷ ${dim} hari) × selisih hari. <b>kWh ini masuk tagihan bulan berikutnya.</b></p>
+      <div class="kgrid"><div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">⚡</span>Estimasi kWh tertunda ${esc(ymLab(last))}</div><b>${fmt(Math.round(potTot))}</b><span class="d mut">≈ tambahan bln depan</span></div>
+        <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📱</span>Pelanggan baca awal</div><b>${fmt(potN)}</b><span class="d mut">dari ${fmt(t.n)} swacam</span></div>
+        <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">📈</span>% dari kWh swacam</div><b>${fmt(t.kwh ? potTot / t.kwh * 100 : 0, 1)}%</b></div></div>
+      <div style="margin-top:10px"><h3 style="font-size:14px;margin-bottom:6px">Estimasi kWh tertunda per kode RBM (selisih hari)</h3>${hbars(potRows.slice(0, 14))}</div></section>`
+      : `<section class="panel" style="margin-top:12px"><p class="sm mut" style="margin:0">ℹ️ Untuk analisa <b>potensi kWh tidak tertagih</b>, upload ulang file Swacam di <b>Admin › Olah data Excel</b> (versi dashboard terbaru menyimpan kWh per kode RBM).</p></section>`;
     el.innerHTML = `<div class="kgrid">
       <div class="kc kc2" style="--c:#1d6fb8"><div class="hd"><span class="ico">📱</span>Pelanggan baca mandiri ${esc(ymLab(last))}</div><b>${fmt(t.n)}</b>${prev ? pill(t.n, prev.n, 'vs bln lalu') : ''}</div>
       <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Total kWh swacam</div><b>${fmt(t.kwh)}</b></div>
       <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">📈</span>Rata-rata kWh/plg</div><b>${fmt(t.n ? t.kwh / t.n : 0)}</b></div></div>
     <section class="panel" style="margin-top:12px"><h3>Tren peserta baca meter mandiri</h3>${barChart(ms.map(ymLab), ms.map(m => d.months[m].n), { vlab: v => fmt(v), hiLast: true, color: 'var(--br)' })}</section>
     <section class="panel" style="margin-top:12px"><h3>Per kode RBM (${esc(ymLab(last))})</h3>${hbars(topr)}</section>
+    ${potHtml}
     <p class="sm mut" style="margin-top:8px">Sumber: BACA METER MANDIRI (Swacam) AP2T.</p>`;
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
