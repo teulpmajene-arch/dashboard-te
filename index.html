@@ -128,6 +128,8 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 .chart svg{width:100%;height:auto;display:block;color:var(--ink)}
 .fl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.fl>*{flex:1 1 160px}.fl input[type=search]{flex:2 1 220px}
 .snav details a.sub{margin-left:38px;font-size:13.5px;min-height:34px;font-weight:500;color:var(--mut)}
+.snav .p2grp>summary{margin-left:22px;border-left:2px solid var(--ln);border-radius:0 10px 10px 0;font-size:14.5px;min-height:38px}
+.snav .p2grp a.sub{margin-left:38px}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:3px;gap:2px;flex:2 1 280px}.seg button{flex:1;min-height:38px;border:0;background:transparent;color:var(--mut);border-radius:9px}.seg button[aria-pressed=true]{background:var(--pn);color:var(--br);box-shadow:0 1px 4px #0002}
 .pjf{align-items:end}.pjf label{display:grid;gap:4px;font-weight:700;letter-spacing:.06em;font-size:12px}
 .kc2{position:relative;border-top:4px solid var(--c,#0b7fc0);padding-bottom:4px}.kc2 .ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);margin-right:8px;font-size:18px}.kc2 .hd{display:flex;align-items:center;color:var(--mut);font-weight:600}
@@ -165,11 +167,11 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <a href="#pelanggan"><span class="ic">👤</span>Info Pelanggan</a>
     <a href="#kinerja"><span class="ic">🏆</span>Kinerja (KPI) Majene</a>
     <details open><summary><span><span class="ic">⚡</span>Transaksi Energi</span></summary>
-      <a href="#penjualan">Penjualan · TUL III-09</a><a href="#pj-tren" class="sub">Tren bulanan</a><a href="#pj-gol" class="sub">Komposisi golongan</a><a href="#pj-top" class="sub">10 tarif terbesar</a><a href="#pj-det" class="sub">Detail per tarif</a><a href="#tul307">Rekening pasca · TUL III-07</a><a href="#billing">Mon Billing</a><a href="#lbkb">LBKB · Gangguan baca</a><a href="#swacam">Baca meter mandiri (Swacam)</a><a href="#baca">Baca ulang (pasca)</a></details>
+      <a href="#penjualan">Penjualan · TUL III-09</a><a href="#pj-tren" class="sub">Tren bulanan</a><a href="#pj-gol" class="sub">Komposisi golongan</a><a href="#pj-top" class="sub">10 tarif terbesar</a><a href="#pj-det" class="sub">Detail per tarif</a><a href="#tul307">Rekening pasca · TUL III-07</a><details open class="p2grp"><summary><span>Mon Billing</span></summary><a href="#billing" class="sub">Ringkasan</a><a href="#bil-tren" class="sub">Tren &amp; perbandingan</a><a href="#bil-sebab" class="sub">Penyebab naik/turun kWh</a><a href="#bil-anom" class="sub">Anomali berulang</a><a href="#bil-baru" class="sub">Pelanggan baru/hilang</a></details><a href="#lbkb">LBKB · Gangguan baca</a><a href="#swacam">Baca meter mandiri (Swacam)</a><a href="#baca">Baca ulang (pasca)</a></details>
     <details open><summary><span><span class="ic">🔧</span>Pemeliharaan Meter</span></summary>
       <a href="#ganti">Ganti Meter</a><a href="#harlain">Geser Meter, MCB &amp; SR</a><a href="#amr">Automatic Meter Reading</a><a href="#realped">Realisasi (Gamet &amp; AMR)</a></details>
     <details open><summary><span><span class="ic">📊</span>Pengendalian Susut</span></summary>
-      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><a href="#dashboard">P2TL · Peta target</a><a href="#rekap">P2TL · Monitoring periksa</a><a href="#ts">Realisasi P2TL</a><a href="#aturan">P2TL · Aturan</a></details>
+      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><details open class="p2grp"><summary><span>P2TL</span></summary><a href="#dashboard" class="sub">Target Operasi P2TL</a><a href="#rekap" class="sub">Monitoring Pemeriksaan</a><a href="#ts" class="sub">Realisasi P2TL</a><a href="#aturan" class="sub">Aturan P2TL</a></details></details>
     <details open data-admin><summary><span><span class="ic">⚙️</span>Admin</span></summary>
       <a href="#olah">Olah data Excel</a><a href="#sumber">Sumber data Sheet</a><a href="#pengguna">Pengguna</a></details>
   </nav>
@@ -570,16 +572,16 @@ function setData(d, local) {
 async function loadCheck() { try { CHECK = await run('listPeriksa', TOKEN) || {}; if (DATA) applyFilter(); renderRekap(); } catch (e) { const b = $('#errBox'); if (b && !String(e).includes('SESI_HABIS')) { b.hidden = false; b.textContent += 'Error rekap: ' + (e.stack || e.message || e) + '\n'; } } }
 
 // ---------- routing ----------
-const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'realped', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
+const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'bil-tren', 'bil-sebab', 'bil-anom', 'bil-baru', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'realped', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
 const SHEETV = ['ganti', 'harlain', 'amr'];
-const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', realped: 'Pemeliharaan Meter · Realisasi', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Peta target', rekap: 'P2TL · Monitoring periksa', ts: 'Realisasi P2TL', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
+const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing · Ringkasan', 'bil-tren': 'Mon Billing · Tren & perbandingan', 'bil-sebab': 'Mon Billing · Penyebab naik/turun kWh', 'bil-anom': 'Mon Billing · Anomali berulang', 'bil-baru': 'Mon Billing · Pelanggan baru/hilang', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', realped: 'Pemeliharaan Meter · Realisasi', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Target Operasi', rekap: 'P2TL · Monitoring Pemeriksaan', ts: 'Realisasi P2TL', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
 let CUR = (location.hash || '').slice(1) || 'beranda';
 function route(to) {
   let v = to || CUR; if (!VIEWS.includes(v) || (['olah', 'pengguna', 'sumber'].includes(v) && USER && USER.peran !== 'admin')) v = 'beranda';
-  CUR = v; const pane = SHEETV.includes(v) ? 'sheet' : (v.startsWith('pj-') || v === 'tul307') ? 'penjualan' : v; document.querySelectorAll('main[id^="v-"]').forEach(m => m.hidden = m.id !== 'v-' + pane);
+  CUR = v; const pane = SHEETV.includes(v) ? 'sheet' : (v.startsWith('pj-') || v === 'tul307') ? 'penjualan' : v.startsWith('bil-') ? 'billing' : v; document.querySelectorAll('main[id^="v-"]').forEach(m => m.hidden = m.id !== 'v-' + pane);
   document.querySelectorAll('.snav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
   $('#ttl').textContent = TTL[v] || ''; document.title = (TTL[v] || '') + ' · Dashboard TE'; try { history.replaceState(null, '', '#' + v); } catch (e) {} if (typeof sideOpen === 'function' && mobile()) sideOpen(false);
-  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-') || v === 'tul307') renderPenjualan(v.startsWith('pj-') ? v : '', v === 'tul307' ? 'tul307' : 'tul309'); if (v === 'billing') renderBilling(); if (v === 'susut') renderSusut(); if (v === 'ts') renderTS(); if (v === 'kinerja') renderKinerja(); if (v === 'lbkb') renderLBKB(); if (v === 'swacam') renderSwacam(); if (v === 'baca') renderBacaUlang(); if (v === 'pju') renderPJU(); if (v === 'realped') renderPed(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
+  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-') || v === 'tul307') renderPenjualan(v.startsWith('pj-') ? v : '', v === 'tul307' ? 'tul307' : 'tul309'); if (v === 'billing' || v.startsWith('bil-')) renderBilling(v.startsWith('bil-') ? v.slice(4) : ''); if (v === 'susut') renderSusut(); if (v === 'ts') renderTS(); if (v === 'kinerja') renderKinerja(); if (v === 'lbkb') renderLBKB(); if (v === 'swacam') renderSwacam(); if (v === 'baca') renderBacaUlang(); if (v === 'pju') renderPJU(); if (v === 'realped') renderPed(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
   if (v === 'dashboard') { initMap(); setTimeout(() => map && map.invalidateSize(), 50); }
   if (v === 'pengguna') loadUsers(); if (v === 'rekap') renderRekap();
 }
@@ -1108,10 +1110,12 @@ $('#pjBln').onchange = e => { PJ.m = e.target.value; renderPenjualan(); };
 
 // ---------- Mon Billing ----------
 let BT = 'ana', BF = { q: '', jenis: 'naik', thr: 50, kp: '' }, BTUL = '';
-async function renderBilling() {
+async function renderBilling(sub) {
+  sub = sub || '';
   const el = $('#blBody'); el.innerHTML = emptyBox('Memuat…');
   try {
     const d = await loadKind('billing'); if (!d) return el.innerHTML = emptyBox('Belum ada data billing. Admin: olah file <b>HASIL_BILLING_xxxxxx.xlsx</b> di menu Olah data Excel.');
+    if (sub) return renderBillingSub(sub, d);
     const kps = [...new Set(d.recs.map(r => r[3]).filter(Boolean))].sort(), dls = {}; d.recs.forEach(r => dls[r[4]] = (dls[r[4]] || 0) + 1);
     el.innerHTML = `<div class="kgrid" id="bK"></div>
       <div class="fl"><input type="search" id="bQ" placeholder="Cari IDPEL" value="${esc(BF.q)}"><select id="bJ"><option value="naik">Rekening naik</option><option value="turun">Rekening turun</option><option value="nol">Rekening 0 / kWh 0</option><option value="dlpd">DLPD tidak normal</option><option value="semua">Semua</option></select>
@@ -1138,12 +1142,68 @@ async function renderBilling() {
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 
+function renderBillingSub(sub, d) {
+  const el = $('#blBody'); const R = d.recs, MO = ['N-3', 'N-2', 'N-1', 'N'];
+  const s = i => R.reduce((a, r) => a + r[i], 0), mon = d.month ? ymFull(d.month) : 'bulan berjalan';
+  const H = t => `<div class="row2" style="justify-content:space-between;margin-bottom:6px"><div><h1 style="font-size:clamp(20px,3vw,30px)">${t}</h1><p class="sm mut" style="margin:2px 0 0">Data billing ${esc(mon)} · ${fmt(R.length)} IDPEL pasca · perbandingan N (bulan ini) vs N-1/N-2/N-3.</p></div></div>`;
+  if (sub === 'tren') {
+    const kwh = [s(12), s(11), s(10), s(9)], rp = [s(8), s(7), s(6), s(5)];
+    const byTf = {}; R.forEach(r => { const t = r[1] || '?'; (byTf[t] = byTf[t] || { n: 0, n1: 0, c: 0 }); byTf[t].n += r[9]; byTf[t].n1 += r[10]; byTf[t].c++; });
+    const tf = Object.entries(byTf).sort((a, b) => b[1].n - a[1].n).slice(0, 14);
+    el.innerHTML = H('Tren &amp; perbandingan') + `<div class="g2"><section class="panel"><h3>Total kWh (4 bulan)</h3>${barChart(MO, kwh, { vlab: v => fmt(v), hiLast: true, color: 'var(--ok)' })}</section>
+      <section class="panel"><h3>Total rekening (juta Rp)</h3>${barChart(MO, rp.map(v => v / 1e6), { vlab: v => fmt(v, 0) + 'jt', hiLast: true })}</section></div>
+      <section class="panel" style="margin-top:12px"><h3>kWh per tarif — N vs N-1</h3><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Tarif</th><th class="n">Pelanggan</th><th class="n">kWh N-1</th><th class="n">kWh N</th><th class="n">Δ kWh</th><th class="n">Δ%</th></tr></thead><tbody>${tf.map(([t, o]) => { const dd = o.n - o.n1, p = o.n1 ? dd / o.n1 * 100 : null; return `<tr><td>${esc(t)}</td><td class="n">${fmt(o.c)}</td><td class="n">${fmt(o.n1)}</td><td class="n">${fmt(o.n)}</td><td class="n ${dd >= 0 ? 'up' : 'dn'}">${dd >= 0 ? '+' : ''}${fmt(dd)}</td><td class="n ${dd >= 0 ? 'up' : 'dn'}">${p == null ? '–' : (p >= 0 ? '+' : '') + fmt(p, 0)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+    return;
+  }
+  if (sub === 'sebab') {
+    const totN = s(9), totN1 = s(10), dTot = totN - totN1, pTot = totN1 ? dTot / totN1 * 100 : 0;
+    const grp = idx => { const m = {}; R.forEach(r => { const k = r[idx] || '?'; (m[k] = m[k] || { d: 0, up: 0, dn: 0, n: 0, kn: 0, kn1: 0 }); const dd = r[9] - r[10]; m[k].d += dd; m[k].kn += r[9]; m[k].kn1 += r[10]; if (dd > 0) m[k].up++; else if (dd < 0) m[k].dn++; m[k].n++; }); return m; };
+    const byKp = grp(3), byTf = grp(1);
+    const sortAbs = m => Object.entries(m).sort((a, b) => Math.abs(b[1].d) - Math.abs(a[1].d));
+    const topPos = m => Object.entries(m).filter(x => x[1].d > 0).sort((a, b) => b[1].d - a[1].d).slice(0, 3);
+    const topNeg = m => Object.entries(m).filter(x => x[1].d < 0).sort((a, b) => a[1].d - b[1].d).slice(0, 3);
+    const nameList = arr => arr.length ? arr.map(([k, o]) => `<b>${esc(k)}</b> (${o.d >= 0 ? '+' : ''}${fmt(Math.round(o.d))} kWh)`).join(', ') : '—';
+    const tbl = m => `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Kategori</th><th class="n">Plg</th><th class="n">kWh N-1</th><th class="n">kWh N</th><th class="n">Δ kWh</th><th class="n">Naik</th><th class="n">Turun</th></tr></thead><tbody>${sortAbs(m).slice(0, 16).map(([k, o]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(o.n)}</td><td class="n">${fmt(o.kn1)}</td><td class="n">${fmt(o.kn)}</td><td class="n ${o.d >= 0 ? 'up' : 'dn'}"><b>${o.d >= 0 ? '+' : ''}${fmt(Math.round(o.d))}</b></td><td class="n up">${fmt(o.up)}</td><td class="n dn">${fmt(o.dn)}</td></tr>`).join('')}</tbody></table></div>`;
+    el.innerHTML = H('Penyebab naik/turun kWh') + `<div class="kgrid"><div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">⚡</span>kWh bulan ini (N)</div><b>${fmt(totN)}</b></div>
+      <div class="kc kc2" style="--c:#5b6b77"><div class="hd"><span class="ico">📅</span>kWh bulan lalu (N-1)</div><b>${fmt(totN1)}</b></div>
+      <div class="kc kc2" style="--c:${dTot >= 0 ? '#2e7d4f' : '#c8371e'}"><div class="hd"><span class="ico">${dTot >= 0 ? '📈' : '📉'}</span>Perubahan</div><b>${dTot >= 0 ? '+' : ''}${fmt(dTot)}</b><span class="pill ${dTot >= 0 ? 'up' : 'dn'}">${dTot >= 0 ? '+' : ''}${fmt(pTot, 1)}%</span></div></div>
+      <section class="panel" style="margin-top:12px"><p style="margin:0">kWh ${dTot >= 0 ? 'naik' : 'turun'} <b>${fmt(Math.abs(dTot))} kWh (${fmt(Math.abs(pTot), 1)}%)</b> dibanding bulan lalu. Penyumbang <b style="color:var(--ok)">kenaikan</b> terbesar per kode proses: ${nameList(topPos(byKp))}. Penyumbang <b style="color:var(--p1)">penurunan</b>: ${nameList(topNeg(byKp))}.</p></section>
+      <section class="panel" style="margin-top:12px"><h3>Kontribusi perubahan kWh per <b>kode proses</b></h3>${tbl(byKp)}</section>
+      <section class="panel" style="margin-top:12px"><h3>Kontribusi perubahan kWh per <b>tarif</b></h3>${tbl(byTf)}</section>`;
+    return;
+  }
+  if (sub === 'anom') {
+    const thr = 30; const an = R.map(r => { const ps = [pct(r[9], r[10]), pct(r[10], r[11]), pct(r[11], r[12])]; const cnt = ps.filter(x => x != null && Math.abs(x) >= thr).length; return { r, ps, cnt }; }).filter(x => x.cnt >= 2).sort((a, b) => b.cnt - a.cnt || Math.abs(b.ps[0] || 0) - Math.abs(a.ps[0] || 0));
+    const fp = x => x == null ? '–' : (x >= 0 ? '+' : '') + fmt(x, 0) + '%';
+    el.innerHTML = H('Anomali berulang') + `<section class="panel"><p style="margin:0 0 6px">Pelanggan dengan lonjakan/penurunan kWh ≥${thr}% pada <b>≥2 dari 3</b> perbandingan bulan berturut (N vs N-1, N-1 vs N-2, N-2 vs N-3). Perlu dicek ulang pembacaannya.</p>
+      <div class="kgrid"><div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🔁</span>Pelanggan anomali berulang</div><b>${fmt(an.length)}</b></div></div></section>
+      <section class="panel" style="margin-top:12px"><input type="search" id="anQ" placeholder="Cari IDPEL" style="margin-bottom:8px;width:auto"><div class="tbl" id="anT"></div></section>`;
+    const draw = () => { const q = $('#anQ').value.replace(/\D/g, ''); const L = an.filter(x => !q || x.r[0].includes(q));
+      $('#anT').innerHTML = `<table><thead><tr><th>IDPEL</th><th>Tarif/daya</th><th>Kode</th><th class="n">Δ% N/N-1</th><th class="n">Δ% N-1/N-2</th><th class="n">Δ% N-2/N-3</th><th class="n">kWh N</th><th class="n"># anomali</th></tr></thead><tbody>${L.slice(0, 300).map(x => { const r = x.r; return `<tr class="${BYID.get(r[0]) ? 'ck' : ''} hl" data-i="${r[0]}"><td>${r[0]}</td><td>${esc(r[1])}/${fmt(r[2])}</td><td>${esc(r[3])}</td><td class="n ${(x.ps[0] || 0) >= 0 ? 'up' : 'dn'}">${fp(x.ps[0])}</td><td class="n ${(x.ps[1] || 0) >= 0 ? 'up' : 'dn'}">${fp(x.ps[1])}</td><td class="n ${(x.ps[2] || 0) >= 0 ? 'up' : 'dn'}">${fp(x.ps[2])}</td><td class="n">${fmt(r[9])}</td><td class="n"><b>${x.cnt}</b></td></tr>`; }).join('')}</tbody></table>${L.length > 300 ? '<p class="sm mut" style="padding:6px">300 baris pertama.</p>' : ''}`; };
+    draw(); $('#anQ').oninput = draw;
+    $('#anT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i); };
+    return;
+  }
+  if (sub === 'baru') {
+    const baru = R.filter(r => r[9] > 0 && r[10] === 0 && r[11] === 0), hilang = R.filter(r => r[9] === 0 && r[10] > 0);
+    const kwhBaru = baru.reduce((a, r) => a + r[9], 0), kwhHilang = hilang.reduce((a, r) => a + r[10], 0);
+    const tbl = (list, kcol) => `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>IDPEL</th><th>Tarif/daya</th><th>Kode</th><th class="n">kWh ${kcol}</th><th class="n">Rp ${kcol}</th></tr></thead><tbody>${list.slice(0, 300).map(r => `<tr class="${BYID.get(r[0]) ? 'ck' : ''}" data-i="${r[0]}"><td>${r[0]}</td><td>${esc(r[1])}/${fmt(r[2])}</td><td>${esc(r[3])}</td><td class="n">${fmt(kcol === 'N' ? r[9] : r[10])}</td><td class="n">${fmt(kcol === 'N' ? r[5] : r[6])}</td></tr>`).join('')}</tbody></table>${list.length > 300 ? '<p class="sm mut" style="padding:6px">300 baris pertama.</p>' : ''}</div>`;
+    el.innerHTML = H('Pelanggan baru / hilang') + `<div class="kgrid"><div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">➕</span>Pelanggan baru (aktif bln ini)</div><b>${fmt(baru.length)}</b><span class="d mut">${fmt(kwhBaru)} kWh · 2 bln lalu 0</span></div>
+      <div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">➖</span>Pelanggan hilang (0 bln ini)</div><b>${fmt(hilang.length)}</b><span class="d mut">${fmt(kwhHilang)} kWh bln lalu</span></div></div>
+      <section class="panel" style="margin-top:12px"><h3>➕ Pelanggan baru (${fmt(baru.length)})</h3>${tbl(baru, 'N')}</section>
+      <section class="panel" style="margin-top:12px"><h3>➖ Pelanggan hilang / berhenti (${fmt(hilang.length)})</h3>${tbl(hilang, 'N-1')}</section>`;
+    el.querySelectorAll('.tbl').forEach(t => t.onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i); });
+    return;
+  }
+  el.innerHTML = emptyBox('Sub-menu tidak dikenal.');
+}
+
 // ---------- Susut ----------
 async function renderSusut() {
   const el = $('#ssBody'); el.innerHTML = emptyBox('Memuat…');
   try { const d = await loadKind('susut'); if (!d) return el.innerHTML = emptyBox('Belum ada data susut. Admin: olah file <b>Laporan Susut Distribusi UP3 …xlsx</b> (folder DUPPON CHART) di menu Olah data Excel.');
     const ys = Object.keys(d.years).sort(), s = $('#ssTh'), cur = s.value; s.innerHTML = ys.map(y => `<option>${y}</option>`).reverse().join(''); s.value = ys.includes(cur) ? cur : ys.at(-1);
-    const U = d.years[s.value], mj = U.find(u => /MAJENE/i.test(u.u)) || U[0], last = mj.m.reduce((a, v, i) => v != null ? i : a, -1), tgt = mj.trg ?? mj.tg;
+    const Uall = d.years[s.value], U = Uall.filter(u => !/\bDC\b|DAYA\s*CABANG|GARDU|PENYULANG|\bGI\b/i.test(String(u.u))), mj = U.find(u => /MAJENE/i.test(u.u)) || U[0], last = mj.m.reduce((a, v, i) => v != null ? i : a, -1), tgt = mj.trg ?? mj.tg;
     const tsD = await loadKind('ts').catch(() => null); let p2 = null;
     if (tsD) { const yms = Object.keys(tsD.months).filter(m => m.startsWith(s.value)).sort(); if (yms.length) { const all = yms.flatMap(m => tsD.months[m]); p2 = { n: all.length, kwh: all.reduce((a, r) => a + r.kwh, 0), rp: all.reduce((a, r) => a + r.tot, 0), perM: yms.map(m => tsD.months[m].reduce((a, r) => a + r.tot, 0)), yms }; } }
     el.innerHTML = `<div class="kgrid"><div class="kc"><span>${esc(mj.u)} · ${last >= 0 ? BLNF[last] : ''}</span><b>${last >= 0 ? fmt(mj.m[last], 2) + '%' : '–'}</b>${last > 0 && mj.m[last - 1] != null ? `<span class="d ${mj.m[last] <= mj.m[last - 1] ? 'up' : 'dn'}">${mj.m[last] <= mj.m[last - 1] ? '▼ turun' : '▲ naik'} ${fmt(Math.abs(mj.m[last] - mj.m[last - 1]), 2)} poin</span>` : ''}</div>
