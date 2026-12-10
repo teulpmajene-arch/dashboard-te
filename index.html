@@ -167,9 +167,9 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <details open><summary><span><span class="ic">⚡</span>Transaksi Energi</span></summary>
       <a href="#penjualan">Penjualan · TUL III-09</a><a href="#pj-tren" class="sub">Tren bulanan</a><a href="#pj-gol" class="sub">Komposisi golongan</a><a href="#pj-top" class="sub">10 tarif terbesar</a><a href="#pj-det" class="sub">Detail per tarif</a><a href="#tul307">Rekening pasca · TUL III-07</a><a href="#billing">Mon Billing</a><a href="#lbkb">LBKB · Gangguan baca</a><a href="#swacam">Baca meter mandiri (Swacam)</a><a href="#baca">Baca ulang (pasca)</a></details>
     <details open><summary><span><span class="ic">🔧</span>Pemeliharaan Meter</span></summary>
-      <a href="#ganti">Ganti Meter</a><a href="#harlain">Geser Meter, MCB &amp; SR</a><a href="#amr">Automatic Meter Reading</a></details>
+      <a href="#ganti">Ganti Meter</a><a href="#harlain">Geser Meter, MCB &amp; SR</a><a href="#amr">Automatic Meter Reading</a><a href="#realped">Realisasi (Gamet &amp; AMR)</a></details>
     <details open><summary><span><span class="ic">📊</span>Pengendalian Susut</span></summary>
-      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><a href="#dashboard">P2TL · Peta target</a><a href="#rekap">P2TL · Monitoring periksa</a><a href="#ts">P2TL · Tagihan susulan</a><a href="#aturan">P2TL · Aturan</a></details>
+      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><a href="#dashboard">P2TL · Peta target</a><a href="#rekap">P2TL · Monitoring periksa</a><a href="#ts">Realisasi P2TL</a><a href="#aturan">P2TL · Aturan</a></details>
     <details open data-admin><summary><span><span class="ic">⚙️</span>Admin</span></summary>
       <a href="#olah">Olah data Excel</a><a href="#sumber">Sumber data Sheet</a><a href="#pengguna">Pengguna</a></details>
   </nav>
@@ -231,8 +231,9 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 </div></main>
 
 <main id="v-olah" class="band" hidden><div class="wrap" style="max-width:860px">
-  <h2>Olah data dari file Excel</h2>
-  <p>Pilih folder <b>PEMBELIAN TOKEN</b> (beserta subfolder). Bisa juga pilih folder <b>TUL 309</b>, <b>TUL 307</b>, file <b>HASIL_BILLING</b> dan <b>Laporan Susut Distribusi</b> (DUPPON CHART). Jenis file dikenali dari judul kolom: DATA DIL, PASCA bulanan, pembelian token bulanan, tidak beli token, CT, KWH TUA PASCA, LPB KWH TUA. File Excel dibaca di laptop ini; yang disimpan ke Drive hanya hasil analisa tanpa NIK, NPWP, no. HP dan email.</p>
+  <h2>⚡ Pusat Olah Data</h2>
+  <p>Cukup <b>pilih folder</b> atau <b>seret file Excel</b> ke sini — sistem mengenali sendiri jenis datanya dan langsung mengolahnya jadi dashboard. Didukung: <b>Pembelian Token</b>, <b>TUL 309 &amp; 307</b>, <b>Hasil Billing</b>, <b>Susut Distribusi</b> (DUPPON), <b>Kinerja</b>, <b>DLPD/LBKB</b>, <b>Swacam</b>, <b>Baca Ulang</b>, <b>PJU</b>, serta <b>Pemeliharaan Meter</b> (Gamet &amp; AMR).</p>
+  <p class="sm mut" style="margin-top:-4px">🔒 <b>Aman &amp; privat:</b> file dibaca sepenuhnya di perangkat ini. Yang tersimpan ke Drive hanya hasil analisa agregat — <b>tanpa</b> NIK, NPWP, nomor HP, maupun email pelanggan (sesuai UU PDP).</p>
   <div class="drop"><div class="row2" style="justify-content:center">
     <label><input type="file" id="inDir" webkitdirectory multiple hidden><button type="button" class="pri" onclick="this.previousElementSibling.click()">Pilih folder</button></label>
     <label><input type="file" id="inFiles" accept=".xlsx,.xls,.csv" multiple hidden><button type="button" onclick="this.previousElementSibling.click()">Pilih file</button></label></div>
@@ -294,6 +295,8 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 <main id="v-lbkb" class="band" hidden><div class="wrap"><div id="lbBody"></div></div></main>
 <main id="v-swacam" class="band" hidden><div class="wrap"><h2 class="secH">Baca meter mandiri (Swacam)</h2><div id="swBody" style="margin-top:10px"></div></div></main>
 <main id="v-baca" class="band" hidden><div class="wrap"><div id="baBody"></div></div></main>
+<main id="v-pju" class="band" hidden><div class="wrap"><div id="pjuBody"></div></div></main>
+<main id="v-realped" class="band" hidden><div class="wrap"><div id="pedBody"></div></div></main>
 <main id="v-ts" class="band" hidden><div class="wrap">
   <div class="row2" style="justify-content:space-between"><div><h2>Realisasi Tagihan Susulan P2TL</h2><p class="sm mut" style="margin:2px 0 0">Dari Laporan P2TL Tagihan Susulan (realisasi pendapatan TS)</p></div><div class="row2"><select id="tsTh" style="width:auto"></select><button id="tsXls" class="pri">Unduh Excel</button></div></div>
   <div id="tsBody" style="margin-top:12px"></div>
@@ -567,16 +570,16 @@ function setData(d, local) {
 async function loadCheck() { try { CHECK = await run('listPeriksa', TOKEN) || {}; if (DATA) applyFilter(); renderRekap(); } catch (e) { const b = $('#errBox'); if (b && !String(e).includes('SESI_HABIS')) { b.hidden = false; b.textContent += 'Error rekap: ' + (e.stack || e.message || e) + '\n'; } } }
 
 // ---------- routing ----------
-const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
-const SHEETV = ['ganti', 'harlain', 'amr', 'pju'];
-const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Peta target', rekap: 'P2TL · Monitoring periksa', ts: 'P2TL · Realisasi Tagihan Susulan', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
+const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'realped', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
+const SHEETV = ['ganti', 'harlain', 'amr'];
+const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', realped: 'Pemeliharaan Meter · Realisasi', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Peta target', rekap: 'P2TL · Monitoring periksa', ts: 'Realisasi P2TL', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
 let CUR = (location.hash || '').slice(1) || 'beranda';
 function route(to) {
   let v = to || CUR; if (!VIEWS.includes(v) || (['olah', 'pengguna', 'sumber'].includes(v) && USER && USER.peran !== 'admin')) v = 'beranda';
   CUR = v; const pane = SHEETV.includes(v) ? 'sheet' : (v.startsWith('pj-') || v === 'tul307') ? 'penjualan' : v; document.querySelectorAll('main[id^="v-"]').forEach(m => m.hidden = m.id !== 'v-' + pane);
   document.querySelectorAll('.snav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
   $('#ttl').textContent = TTL[v] || ''; document.title = (TTL[v] || '') + ' · Dashboard TE'; try { history.replaceState(null, '', '#' + v); } catch (e) {} if (typeof sideOpen === 'function' && mobile()) sideOpen(false);
-  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-') || v === 'tul307') renderPenjualan(v.startsWith('pj-') ? v : '', v === 'tul307' ? 'tul307' : 'tul309'); if (v === 'billing') renderBilling(); if (v === 'susut') renderSusut(); if (v === 'ts') renderTS(); if (v === 'kinerja') renderKinerja(); if (v === 'lbkb') renderLBKB(); if (v === 'swacam') renderSwacam(); if (v === 'baca') renderBacaUlang(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
+  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-') || v === 'tul307') renderPenjualan(v.startsWith('pj-') ? v : '', v === 'tul307' ? 'tul307' : 'tul309'); if (v === 'billing') renderBilling(); if (v === 'susut') renderSusut(); if (v === 'ts') renderTS(); if (v === 'kinerja') renderKinerja(); if (v === 'lbkb') renderLBKB(); if (v === 'swacam') renderSwacam(); if (v === 'baca') renderBacaUlang(); if (v === 'pju') renderPJU(); if (v === 'realped') renderPed(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
   if (v === 'dashboard') { initMap(); setTimeout(() => map && map.invalidateSize(), 50); }
   if (v === 'pengguna') loadUsers(); if (v === 'rekap') renderRekap();
 }
@@ -954,7 +957,7 @@ function parseSusut(wb, name) {
 }
 function extraParse(wb, name) {
   try { const b = parseBilling(wb, name); if (b) return b; const s = parseSusut(wb, name); if (s) return s; const ts = parseTS(wb, name); if (ts) return ts;
-    const ki = parseKinerja(wb, name); if (ki) return ki; const lb = parseLBKB(wb, name); if (lb) return lb; const sw = parseSwacam(wb, name); if (sw) return sw; const bu = parseBacaUlang(wb, name); if (bu) return bu;
+    const ki = parseKinerja(wb, name); if (ki) return ki; const lb = parseLBKB(wb, name); if (lb) return lb; const sw = parseSwacam(wb, name); if (sw) return sw; const bu = parseBacaUlang(wb, name); if (bu) return bu; const pj = parsePJU(wb, name); if (pj) return pj; const pm = parsePemeliharaan(wb, name); if (pm) return pm;
     for (const sn of wb.SheetNames.slice(0, 3)) { const t = parseTul(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false })); if (t) return t; }
   } catch (e) { console.warn(e); } return null;
 }
@@ -968,13 +971,15 @@ function addExtra(x) {
   else if (x.kind === 'lbkb') { const d = EXTRA.lbkb || (EXTRA.lbkb = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
   else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm, rbmKwh: x.rbmKwh }; }
   else if (x.kind === 'baca') { const d = EXTRA.baca || (EXTRA.baca = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
+  else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs }; }
+  else if (x.kind === 'ped') { EXTRA.ped = { tables: x.tables }; }
 }
 function finishExtras() {
   const ks = Object.keys(EXTRA); const box = $('#saveBox2'); if (!box) return; box.hidden = !ks.length; if (!ks.length) return;
   const d = []; if (EXTRA.tul309) d.push('penjualan ' + Object.keys(EXTRA.tul309.months).sort().map(ymLab).join(', ')); if (EXTRA.tul307) d.push('rekening pasca ' + Object.keys(EXTRA.tul307.months).sort().map(ymLab).join(', '));
   if (EXTRA.billing) d.push('billing per IDPEL ' + fmt(EXTRA.billing.recs.length) + ' baris'); if (EXTRA.susut) d.push('susut tahun ' + Object.keys(EXTRA.susut.years).join(', '));
   if (EXTRA.ts) d.push('tagihan susulan P2TL ' + Object.values(EXTRA.ts.months).reduce((a, b) => a + b.length, 0) + ' temuan');
-  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', ')); if (EXTRA.baca) d.push('baca ulang ' + Object.keys(EXTRA.baca.months).sort().map(ymLab).join(', '));
+  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', ')); if (EXTRA.baca) d.push('baca ulang ' + Object.keys(EXTRA.baca.months).sort().map(ymLab).join(', ')); if (EXTRA.pju) d.push('PJU ' + Object.keys(EXTRA.pju.kabs).join(', ')); if (EXTRA.ped) d.push('realisasi pemeliharaan ' + EXTRA.ped.tables.length + ' tabel');
   $('#sumTxt2').textContent = 'Data tambahan siap disimpan: ' + d.join(' · ') + '. Bulan yang sudah ada di server akan digabung.'; $('#saveMsg2').textContent = '';
 }
 async function saveExtras() {
@@ -1293,6 +1298,106 @@ async function renderTS() {
 }
 
 
+// ---------- PJU Non Meter (dashboard + peta GPS) ----------
+function parsePJU(wb, name) {
+  const sheets = wb.SheetNames.filter(s => /SKEMA\s+(POLMAN|MAJENE)/i.test(s));
+  if (!sheets.length) return null;
+  const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
+  const kabs = {};
+  for (const sn of sheets) {
+    const kab = /MAJENE/i.test(sn) ? 'Majene' : 'Polman';
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
+    const h = rows.findIndex(r => r && r.some(c => /^IDPEL$/i.test(String(c ?? '').trim())) && r.some(c => /METERISASI/i.test(String(c ?? ''))));
+    if (h < 0) continue;
+    const H = rows[h].map(c => String(c ?? '').trim().toUpperCase()), ix = re => H.findIndex(x => re.test(x));
+    const c = { id: ix(/^IDPEL$/), pet: ix(/KODE ?UNIT/), nm: ix(/^NAMA$/), lok: ix(/NAMAPNJ/), tf: ix(/^TARIF$/), dy: ix(/^DAYA$/), tg: ix(/TAGIHAN/), met: ix(/METERISASI/) };
+    if (c.id < 0) continue;
+    const recs = [];
+    for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue;
+      const tf = String(r[c.tf] ?? '').trim(), daya = num(r[c.dy]), tg = num(r[c.tg]); const billed = tg > 0 && /^P\d/i.test(tf);
+      recs.push({ i: id, pet: String(r[c.pet] ?? '').trim(), nm: String(r[c.nm] ?? '').trim(), lok: String(r[c.lok] ?? '').trim(), tf, daya, tg, met: String(r[c.met] ?? '').trim(), billed }); }
+    if (recs.length) kabs[kab] = recs;
+  }
+  if (!Object.keys(kabs).length) return null;
+  return { kind: 'pju', kabs };
+}
+const KABCTR = { Majene: [-3.5536, 118.9707], Polman: [-3.4306, 119.3425] };
+let PJUK = 'Semua', pjuMap = null, pjuWatch = null, pjuDot = null;
+async function renderPJU() {
+  const el = $('#pjuBody'); el.innerHTML = emptyBox('Memuat…');
+  try { const d = await loadKind('pju'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih file <b>PJU 32930.xlsx</b> (berisi sheet SKEMA POLMAN 1 &amp; SKEMA MAJENE 1), lalu Simpan.');
+    const kabs = Object.keys(d.kabs); const tabs = ['Semua'].concat(['Majene', 'Polman'].filter(k => kabs.includes(k)));
+    if (!tabs.includes(PJUK)) PJUK = 'Semua';
+    const recs = PJUK === 'Semua' ? kabs.flatMap(k => d.kabs[k].map(r => ({ ...r, kab: k }))) : d.kabs[PJUK].map(r => ({ ...r, kab: PJUK }));
+    const billed = recs.filter(r => r.billed), survey = recs.filter(r => !r.billed);
+    const daya = billed.reduce((s, r) => s + r.daya, 0), tag = billed.reduce((s, r) => s + r.tg, 0);
+    const byLok = {}; recs.forEach(r => { const l = (r.lok || '-').toUpperCase(); byLok[l] = (byLok[l] || 0) + 1; });
+    const byPet = {}; survey.forEach(r => { const p = (r.pet || '-').toUpperCase(); byPet[p] = (byPet[p] || 0) + 1; });
+    const topLok = Object.entries(byLok).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    const topPet = Object.entries(byPet).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    el.innerHTML = `<div class="row2" style="justify-content:space-between"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">PJU Non Meter</h1><p class="sm mut" style="margin:2px 0 0">Penerangan Jalan Umum per kabupaten. Titik bermeter (P3) &amp; survei lampu existing.</p></div><button id="pjuXls">Unduh Excel</button></div>
+      <div class="vtabs" id="pjuTabs">${tabs.map(t => `<button data-k="${t}" class="${t === PJUK ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="kgrid"><div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">💡</span>Total titik PJU</div><b>${fmt(recs.length)}</b><span class="d mut">${fmt(billed.length)} bermeter · ${fmt(survey.length)} existing</span></div>
+        <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Daya bermeter</div><b>${fmt(daya / 1000, 1)}<small>kVA</small></b></div>
+        <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">$</span>Tagihan bulanan</div><b>Rp ${fmt(tag / 1e6, 1)}<small>jt</small></b></div>
+        <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">📍</span>Lokasi/desa</div><b>${fmt(Object.keys(byLok).length)}</b></div></div>
+      <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>🗺️ Peta &amp; lokasi lapangan</h3><button id="pjuLoc" class="pri">◎ Lokasi saya (HP)</button></div><p class="sm mut" style="margin:4px 0 8px">File PJU belum memuat koordinat, jadi titik per tiang belum bisa diplot. Gunakan tombol lokasi untuk menandai posisi HP Anda di lapangan; penanda kabupaten sebagai orientasi.</p><div id="pjuMap" style="height:min(55vh,460px);border-radius:8px;z-index:0"></div><p class="sm mut" id="pjuLocMsg" style="margin-top:6px"></p></section>
+      <div class="g2"><section class="panel" style="margin-top:12px"><h3>Jumlah titik per lokasi/desa</h3>${hbars(topLok)}</section>
+        <section class="panel" style="margin-top:12px"><h3>Survei existing per petugas</h3>${hbars(topPet)}</section></div>
+      <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar titik PJU (${fmt(recs.length)})</h3><input type="search" id="pjuQ" placeholder="Cari IDPEL / lokasi / petugas" style="width:auto"></div><div class="tbl" id="pjuT" style="margin-top:8px"></div></section>`;
+    const draw = () => { const q = $('#pjuQ').value.trim().toLowerCase(); const L = recs.filter(r => !q || (r.i + ' ' + r.lok + ' ' + r.pet + ' ' + r.nm).toLowerCase().includes(q));
+      $('#pjuT').innerHTML = `<table><thead><tr><th>IDPEL</th><th>Kab</th><th>Nama/lokasi</th><th>Lokasi (NAMAPNJ)</th><th>Tarif</th><th class="n">Daya</th><th class="n">Tagihan</th><th>Meter</th><th>Petugas</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr><td>${r.i}</td><td>${esc(r.kab)}</td><td>${esc(r.nm)}</td><td>${esc(r.lok)}</td><td>${esc(r.tf)}</td><td class="n">${r.billed ? fmt(r.daya) : '–'}</td><td class="n">${r.billed ? fmt(r.tg) : '–'}</td><td>${esc(r.met)}</td><td>${esc(r.pet)}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? '<p class="sm mut" style="padding:6px">400 baris pertama.</p>' : ''}`; };
+    draw(); $('#pjuQ').oninput = draw;
+    $('#pjuTabs').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; PJUK = b.dataset.k; renderPJU(); };
+    $('#pjuXls').onclick = () => xlsDownload('PJU_' + PJUK + '.xlsx', [['IDPEL', 'Kabupaten', 'Nama', 'Lokasi', 'Tarif', 'Daya', 'Tagihan', 'Meterisasi', 'Petugas']].concat(recs.map(r => [r.i, r.kab, r.nm, r.lok, r.tf, r.daya, r.tg, r.met, r.pet])), 'PJU ' + PJUK);
+    setTimeout(() => { try {
+      if (pjuWatch != null) { navigator.geolocation.clearWatch(pjuWatch); pjuWatch = null; } pjuDot = null;
+      const osm = L.tileLayer('https:\/\/tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
+      const sat = L.tileLayer('https:\/\/server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' });
+      pjuMap = L.map('pjuMap', { preferCanvas: true, layers: [osm] }).setView([-3.47, 119.1], 9);
+      L.control.layers({ 'Peta jalan': osm, 'Satelit': sat }).addTo(pjuMap);
+      (PJUK === 'Semua' ? ['Majene', 'Polman'] : [PJUK]).filter(k => kabs.includes(k)).forEach(k => { const c = KABCTR[k]; if (c) L.marker(c).addTo(pjuMap).bindPopup('<b>' + k + '</b><br>' + fmt(d.kabs[k].length) + ' titik PJU'); });
+    } catch (e) {} }, 60);
+    $('#pjuLoc').onclick = () => { const msg = t => $('#pjuLocMsg').textContent = t;
+      if (pjuWatch != null) { navigator.geolocation.clearWatch(pjuWatch); pjuWatch = null; if (pjuDot) { pjuMap.removeLayer(pjuDot); pjuDot = null; } msg('Lokasi dimatikan.'); return; }
+      if (!navigator.geolocation) return msg('Browser ini tidak mendukung lokasi.'); msg('Mencari lokasi…');
+      pjuWatch = navigator.geolocation.watchPosition(p => { const ll = [p.coords.latitude, p.coords.longitude];
+        if (!pjuDot) pjuDot = L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).bindTooltip('Lokasi saya').addTo(pjuMap); else pjuDot.setLatLng(ll);
+        pjuMap.setView(ll, 15); msg('Lokasi HP: ' + ll[0].toFixed(5) + ', ' + ll[1].toFixed(5)); }, e => msg('Gagal lokasi: ' + e.message), { enableHighAccuracy: true, maximumAge: 5000 }); };
+  } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
+}
+// ---------- Pemeliharaan Meter · Realisasi (Gamet & AMRisasi) ----------
+function parsePemeliharaan(wb, name) {
+  const sn = wb.SheetNames.find(s => /MONITOR.*REALISASI/i.test(s)); if (!sn) return null;
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
+  const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
+  const heads = []; rows.forEach((r, i) => { if (r && String(r[2] ?? '').trim() === 'Unit' && String(r[3] ?? '').trim() === 'Target') heads.push(i); });
+  if (!heads.length) return null;
+  const titleOf = hr => { for (let i = hr - 1; i >= Math.max(0, hr - 4); i--) { const r = rows[i] || []; const t = [r[2], r[4], r[5]].map(c => String(c ?? '').trim()).filter(Boolean).join(' '); if (t && !/^Unit/i.test(t)) return t; } return ''; };
+  const readTbl = hr => { const sr = rows[hr + 1] || []; const sub = [String(sr[4] ?? ''), String(sr[5] ?? ''), String(sr[6] ?? '')]; let mjn = null, tot = null;
+    for (let i = hr + 2; i < rows.length; i++) { const r = rows[i]; if (!r) { if (mjn && tot) break; continue; } const u = String(r[2] ?? '').trim(); if (!u) { if (mjn && tot) break; continue; }
+      const rec = { u, target: num(r[3]), r: [num(r[4]), num(r[5]), num(r[6])], total: num(r[7]), pct: num(r[8]), gap: num(r[9]), m: [] }; for (let k = 11; k <= 22; k++) rec.m.push(num(r[k]));
+      if (u === '32930') mjn = rec; if (/MAMUJU/i.test(u)) { tot = rec; break; } }
+    return { sub, mjn, tot }; };
+  const tables = heads.map((hr, i) => ({ title: titleOf(hr) || (i === 0 ? 'Ganti kWh Meter Tua' : 'AMRisasi'), ...readTbl(hr) })).filter(t => t.mjn || t.tot);
+  if (!tables.length) return null;
+  return { kind: 'ped', tables };
+}
+async function renderPed() {
+  const el = $('#pedBody'); el.innerHTML = emptyBox('Memuat…');
+  try { const d = await loadKind('ped'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih file <b>Pemeliharaan Meter Transaksi Mamuju 2026.xlsx</b>, lalu Simpan.');
+    const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const card = t => { const mj = t.mjn || { target: 0, r: [0, 0, 0], total: 0, pct: 0, gap: 0, m: [] }; const pct = mj.pct > 5 ? mj.pct : mj.pct * 100; const ok = pct >= 100;
+      return `<section class="panel" style="margin-top:12px"><h3>${esc(t.title)}</h3>
+        <div class="kgrid"><div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">🎯</span>Target Majene</div><b>${fmt(mj.target)}</b></div>
+          <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">✅</span>Realisasi</div><b>${fmt(mj.total)}</b></div>
+          <div class="kc kc2" style="--c:${ok ? '#2e7d4f' : '#c8371e'}"><div class="hd"><span class="ico">📊</span>Capaian</div><b>${fmt(pct, 0)}%</b><span class="pill ${ok ? 'up' : 'dn'}">${ok ? 'Tercapai' : 'Gap ' + fmt(mj.gap)}</span></div>
+          <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">📦</span>Rincian realisasi</div><b style="font-size:14px;line-height:1.5">${t.sub.filter(Boolean).map((s, i) => esc(s) + ': ' + fmt(mj.r[i])).join('<br>')}</b></div></div>
+        <div style="margin-top:10px"><h3 style="font-size:14px;margin-bottom:6px">Realisasi bulanan Majene</h3>${barChart(MO, mj.m, { vlab: v => fmt(v), hiLast: false, color: 'var(--br)' })}</div>
+        ${t.tot ? `<p class="sm mut" style="margin-top:6px">Total UP3 Mamuju: target ${fmt(t.tot.target)} · realisasi ${fmt(t.tot.total)} (${fmt(t.tot.pct > 5 ? t.tot.pct : t.tot.pct * 100, 0)}%)</p>` : ''}</section>`; };
+    el.innerHTML = `<div class="row2" style="justify-content:space-between"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">Realisasi Pemeliharaan Meter · Majene</h1><p class="sm mut" style="margin:2px 0 0">Target vs realisasi dari UP3 Mamuju (unit 32930): ganti kWh meter tua/rusak &amp; AMRisasi (modem).</p></div></div>${d.tables.map(card).join('')}`;
+  } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
+}
 // ---------- Kinerja (KPI scorecard) ULP Majene ----------
 const KPI5 = [
   { re: /PENJUALAN TENAGA LISTRIK/i, key: 'penjualan', src: 'TUL III-09', link: 'penjualan' },
