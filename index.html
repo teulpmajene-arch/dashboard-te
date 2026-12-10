@@ -153,7 +153,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <a href="#beranda"><span class="ic">🏠</span>Beranda</a>
     <a href="#pelanggan"><span class="ic">👤</span>Info Pelanggan</a>
     <details open><summary><span><span class="ic">⚡</span>Transaksi Energi</span></summary>
-      <a href="#penjualan">Penjualan</a><a href="#pj-tren" class="sub">Tren bulanan</a><a href="#pj-gol" class="sub">Komposisi golongan</a><a href="#pj-top" class="sub">10 tarif terbesar</a><a href="#pj-det" class="sub">Detail per tarif</a><a href="#billing">Mon Billing</a><a href="#dlpd">DLPD Prabayar</a><a href="#lbkb">LBKB</a><a href="#dpm">Mon DPM</a></details>
+      <a href="#penjualan">Penjualan · TUL III-09</a><a href="#pj-tren" class="sub">Tren bulanan</a><a href="#pj-gol" class="sub">Komposisi golongan</a><a href="#pj-top" class="sub">10 tarif terbesar</a><a href="#pj-det" class="sub">Detail per tarif</a><a href="#tul307">Rekening pasca · TUL III-07</a><a href="#billing">Mon Billing</a><a href="#dlpd">DLPD Prabayar</a><a href="#lbkb">LBKB</a><a href="#dpm">Mon DPM</a></details>
     <details open><summary><span><span class="ic">🔧</span>Pemeliharaan Meter</span></summary>
       <a href="#ganti">Ganti Meter</a><a href="#harlain">Geser Meter, MCB &amp; SR</a><a href="#amr">Automatic Meter Reading</a></details>
     <details open><summary><span><span class="ic">📊</span>Pengendalian Susut</span></summary>
@@ -260,8 +260,8 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 </div></main>
 <main id="v-penjualan" class="band" hidden><div class="wrap">
   <div class="fl pjf"><label class="sm mut">TAHUN<select id="pjTh"></select></label><label class="sm mut">BULAN<select id="pjBln"></select></label>
-    <div class="seg" id="pjJenis" role="group" aria-label="Jenis"><button data-j="tot" aria-pressed="true">Total</button><button data-j="pas" aria-pressed="false">Pascabayar</button><button data-j="pra" aria-pressed="false">Prabayar</button></div></div>
-  <div class="row2" style="justify-content:space-between;margin:6px 0 10px"><h1 id="pjTtl" style="font-size:clamp(26px,4vw,40px)"></h1><button id="pjXls">Unduh Excel</button></div>
+</div>
+  <div class="row2" style="justify-content:space-between;margin:6px 0 10px"><div><h1 id="pjTtl" style="font-size:clamp(24px,3.6vw,36px)"></h1><p class="sm mut" id="pjSrc" style="margin:4px 0 0"></p></div><button id="pjXls">Unduh Excel</button></div>
   <div id="pjBody"></div>
 </div></main>
 <main id="v-billing" class="band" hidden><div class="wrap">
@@ -547,16 +547,16 @@ function setData(d, local) {
 async function loadCheck() { try { CHECK = await run('listPeriksa', TOKEN) || {}; if (DATA) applyFilter(); renderRekap(); } catch (e) { const b = $('#errBox'); if (b && !String(e).includes('SESI_HABIS')) { b.hidden = false; b.textContent += 'Error rekap: ' + (e.stack || e.message || e) + '\n'; } } }
 
 // ---------- routing ----------
-const VIEWS = ['beranda', 'pelanggan', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'billing', 'dlpd', 'lbkb', 'dpm', 'ganti', 'harlain', 'amr', 'susut', 'pju', 'dashboard', 'rekap', 'aturan', 'olah', 'sumber', 'pengguna'];
+const VIEWS = ['beranda', 'pelanggan', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'dlpd', 'lbkb', 'dpm', 'ganti', 'harlain', 'amr', 'susut', 'pju', 'dashboard', 'rekap', 'aturan', 'olah', 'sumber', 'pengguna'];
 const SHEETV = ['dlpd', 'lbkb', 'dpm', 'ganti', 'harlain', 'amr', 'pju'];
-const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', penjualan: 'Transaksi Energi · Penjualan', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Peta target', rekap: 'P2TL · Monitoring', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
+const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Peta target', rekap: 'P2TL · Monitoring', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
 let CUR = (location.hash || '').slice(1) || 'beranda';
 function route(to) {
   let v = to || CUR; if (!VIEWS.includes(v) || (['olah', 'pengguna', 'sumber'].includes(v) && USER && USER.peran !== 'admin')) v = 'beranda';
-  CUR = v; const pane = SHEETV.includes(v) ? 'sheet' : v.startsWith('pj-') ? 'penjualan' : v; document.querySelectorAll('main[id^="v-"]').forEach(m => m.hidden = m.id !== 'v-' + pane);
+  CUR = v; const pane = SHEETV.includes(v) ? 'sheet' : (v.startsWith('pj-') || v === 'tul307') ? 'penjualan' : v; document.querySelectorAll('main[id^="v-"]').forEach(m => m.hidden = m.id !== 'v-' + pane);
   document.querySelectorAll('.snav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
   $('#ttl').textContent = TTL[v] || ''; document.title = (TTL[v] || '') + ' · Dashboard TE'; try { history.replaceState(null, '', '#' + v); } catch (e) {} if (typeof sideOpen === 'function' && mobile()) sideOpen(false);
-  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-')) renderPenjualan(v.startsWith('pj-') ? v : ''); if (v === 'billing') renderBilling(); if (v === 'susut') renderSusut(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
+  if (v === 'beranda') renderBeranda(); if (v === 'penjualan' || v.startsWith('pj-') || v === 'tul307') renderPenjualan(v.startsWith('pj-') ? v : '', v === 'tul307' ? 'tul307' : 'tul309'); if (v === 'billing') renderBilling(); if (v === 'susut') renderSusut(); if (v === 'sumber') renderSumber(); if (SHEETV.includes(v)) renderSheetView(v);
   if (v === 'dashboard') { initMap(); setTimeout(() => map && map.invalidateSize(), 50); }
   if (v === 'pengguna') loadUsers(); if (v === 'rekap') renderRekap();
 }
@@ -985,7 +985,8 @@ async function renderBeranda() {
 const GOLN = { S: 'Sosial', R: 'Rumah tangga', B: 'Bisnis', I: 'Industri', P: 'Pemerintah & PJU', L: 'Layanan khusus', T: 'Traksi', C: 'Curah' };
 const GOLC = { S: '#7a3db8', R: '#1d6fb8', B: '#d98a00', I: '#c8371e', P: '#2e7d4f', L: '#12a5b8', T: '#8a97a3', C: '#5b6b77' };
 const JN = { tot: 'Total', pas: 'Pascabayar', pra: 'Prabayar' }, KS = ['pel', 'daya', 'kwh', 'rp'];
-let PJ = { th: '', m: '', j: 'tot', gm: 'kwh', gs: 'bln', tm: 'kwh', gol: '' }, PJD = null;
+let PJ = { src: 'tul309', th: '', m: '', j: 'tot', gm: 'kwh', gs: 'bln', tm: 'kwh', gol: '' }, PJD = null;
+const PJSRC = { tul309: { t: 'Penjualan tenaga listrik', s: 'Sumber: TUL III-09 (laporan penjualan real, prabayar + pascabayar)', e: 'TUL 309' }, tul307: { t: 'Rekening pascabayar', s: 'Sumber: TUL III-07 (rekapitulasi pembuatan rekening pascabayar)', e: 'TUL 307' } };
 const normT = t => String(t).replace(/\s+/g, ' ').replace(/ ([IVX]+)$/, '').trim().toUpperCase();
 function pjBuild(t9, t7) {
   const months = [...new Set([...Object.keys(t9 ? t9.months : {}), ...Object.keys(t7 ? t7.months : {})])].sort(), D = {};
@@ -1001,15 +1002,15 @@ function spark(vals, c) { const v = vals.map(x => +x || 0), mx = Math.max(...v),
   const pts = v.map((x, i) => X(i).toFixed(1) + ',' + Y(x).toFixed(1)).join(' ');
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.2" vector-effect="non-scaling-stroke"/><circle cx="${X(v.length - 1)}" cy="${Y(v.at(-1))}" r="3.5" fill="${c}"/></svg>`; }
 const pill = (a, b, lab) => { const p = pct(a, b); return p == null || !isFinite(p) ? '' : `<span class="pill ${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '▲' : '▼'} ${fmt(Math.abs(p), 1)}% ${lab || ''}</span>`; };
-async function renderPenjualan(scrollTo) {
-  const el = $('#pjBody'); if (!PJD) el.innerHTML = emptyBox('Memuat data penjualan…');
-  try { const [t9, t7] = await Promise.all([loadKind('tul309'), loadKind('tul307')]);
-    if (!t9 && !t7) { el.innerHTML = emptyBox('Belum ada data penjualan. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>TUL 309</b> dan <b>TUL 307</b>, lalu Simpan.'); $('#pjTtl').textContent = ''; return; }
-    PJD = pjBuild(t9, t7); const ms = PJD.months, ths = [...new Set(ms.map(m => m.slice(0, 4)))];
+async function renderPenjualan(scrollTo, src) {
+  if (src && src !== PJ.src) { PJ.src = src; PJD = null; PJ.m = ''; PJ.gol = ''; }
+  const el = $('#pjBody'), S = PJSRC[PJ.src]; $('#pjSrc').textContent = S.s; if (!PJD) el.innerHTML = emptyBox('Memuat data…');
+  try { const t = await loadKind(PJ.src);
+    if (!t) { PJD = null; el.innerHTML = emptyBox(`Belum ada data ${S.e}. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>${S.e}</b>, lalu Simpan.`); $('#pjTtl').textContent = S.t; return; }
+    PJD = pjBuild(t, null); const ms = PJD.months, ths = [...new Set(ms.map(m => m.slice(0, 4)))];
     if (!ms.includes(PJ.m)) PJ.m = ms.at(-1); PJ.th = PJ.m.slice(0, 4);
     $('#pjTh').innerHTML = ths.map(t => `<option ${t === PJ.th ? 'selected' : ''}>${t}</option>`).reverse().join('');
     $('#pjBln').innerHTML = ms.filter(m => m.startsWith(PJ.th)).map(m => `<option value="${m}" ${m === PJ.m ? 'selected' : ''}>${BLNF[+m.slice(5) - 1]}</option>`).reverse().join('');
-    document.querySelectorAll('#pjJenis button').forEach(b => b.setAttribute('aria-pressed', b.dataset.j === PJ.j));
     drawPenjualan(); if (scrollTo) setTimeout(() => { const t = document.getElementById(scrollTo); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
@@ -1017,17 +1018,16 @@ function drawPenjualan() {
   const ms = PJD.months, m = PJ.m, i = ms.indexOf(m), prev = ms[i - 1], yo = ms.find(x => x === (+m.slice(0, 4) - 1) + m.slice(4)), j = PJ.j, G = PJ.gol, d = PJD.D[m];
   const cur = pjSum(m, j, G), pv = prev ? pjSum(prev, j, G) : null, last13 = ms.slice(Math.max(0, i - 12), i + 1), ser = f => last13.map(x => pjSum(x, j, G)[f]);
   const ytd = ms.filter(x => x.slice(0, 4) === m.slice(0, 4) && x <= m), cum = f => ytd.reduce((s, x) => s + pjSum(x, j, G)[f], 0), pl = prev ? 'vs ' + BLN[+prev.slice(5) - 1] : '';
-  $('#pjTtl').innerHTML = `${ymFull(m)} <span class="pill up" style="font-size:14px;vertical-align:middle">${d.has9 ? '✓ TUL III-09' : '✗ TUL III-09 belum ada'}</span> <span class="pill ${d.has7 ? 'up' : 'dn'}" style="font-size:14px;vertical-align:middle">${d.has7 ? '✓ TUL III-07 (pasca)' : '✗ TUL III-07 belum ada'}</span>${G ? ` <button id="pjGolX" class="pill" style="min-height:0;border:1px solid var(--ln)">Golongan: ${esc(GOLN[G] || G)} ✕</button>` : ''}`;
+  $('#pjTtl').innerHTML = `${esc(PJSRC[PJ.src].t)} · ${ymFull(m)}${G ? ` <button id="pjGolX" class="pill" style="min-height:0;border:1px solid var(--ln)">Golongan: ${esc(GOLN[G] || G)} ✕</button>` : ''}`;
   const card = (c, ico, ttl, val, unit, a, b, extra, s) => `<div class="kc kc2" style="--c:${c}"><div class="hd"><span class="ico">${ico}</span>${ttl}</div><b>${val}<small>${unit}</small></b>${pill(a, b, pl)}${extra ? `<span class="d mut" style="font-weight:400">${extra}</span>` : ''}${spark(s, c)}</div>`;
   const rpk = x => x.kwh ? x.rp / x.kwh : 0;
   const trend = ms.filter((x, k) => k <= i && k >= i - 12);
-  const tv = x => { const a = pjSum(x, 'pas', G), b = pjSum(x, 'pra', G), f = PJ.tm; return f === 'rpk' ? [rpk(a), rpk(b), rpk(pjSum(x, 'tot', G))] : [a[f], b[f], a[f] + b[f]]; };
-  const tvals = trend.map(tv), mxT = Math.max(...tvals.map(v => PJ.tm === 'rpk' ? Math.max(v[0], v[1], v[2]) : v[2]), 1), n = trend.length, W = Math.max(380, n * 56), H = 210, bw = W / n, rw = Math.min(bw * .62, 44);
+  const tv = x => { const a = pjSum(x, 'tot', G), f = PJ.tm; const v = f === 'rpk' ? rpk(a) : a[f]; return [v, 0, v]; };
+  const tvals = trend.map(tv), mxT = Math.max(...tvals.map(v => v[2]), 1), n = trend.length, W = Math.max(380, n * 56), H = 210, bw = W / n, rw = Math.min(bw * .62, 44);
   const fT = v => PJ.tm === 'rp' ? fmtRp(v) : PJ.tm === 'rpk' ? 'Rp ' + fmt(v) : PJ.tm === 'kwh' ? fmt(v) + ' kWh' : fmt(v) + ' plg';
   const bars = trend.map((x, k) => { const [a, b, t] = tvals[k], X = k * bw + (bw - rw) / 2, sel = x === m, op = sel ? 1 : .55;
-    if (PJ.tm === 'rpk') { const ha = a / mxT * H, hb = b / mxT * H; return `<g class="stk" data-m="${x}"><title>${ymFull(x)}\nPascabayar: Rp ${fmt(a)}/kWh\nPrabayar: Rp ${fmt(b)}/kWh</title><rect x="${X}" y="${H - ha + 20}" width="${rw / 2 - 1}" height="${ha}" rx="3" fill="#2a7bd6" opacity="${op}"/><rect x="${X + rw / 2 + 1}" y="${H - hb + 20}" width="${rw / 2 - 1}" height="${hb}" rx="3" fill="#ea6a35" opacity="${op}"/><text x="${X + rw / 2}" y="${H + 38}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${BLN[+x.slice(5) - 1]}</text></g>`; }
     const ha = a / mxT * H, hb = b / mxT * H;
-    return `<g class="stk" data-m="${x}"><title>${ymFull(x)}\nPascabayar: ${fT(a)}\nPrabayar: ${fT(b)}\nTotal: ${fT(t)}</title><rect x="${X}" y="${H - ha + 20}" width="${rw}" height="${ha}" fill="#2a7bd6" opacity="${op}"/><rect x="${X}" y="${H - ha - hb + 20}" width="${rw}" height="${hb}" rx="3" fill="#ea6a35" opacity="${op}"/>${sel ? `<text x="${X + rw / 2}" y="${H - ha - hb + 14}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${esc(PJ.tm === 'rp' ? fmt(t / 1e9, 2) + ' M' : PJ.tm === 'kwh' ? fmt(t / 1e6, 2) + ' jt' : fmt(t))}</text>` : ''}<text x="${X + rw / 2}" y="${H + 38}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${BLN[+x.slice(5) - 1]}</text></g>`; }).join('');
+    return `<g class="stk" data-m="${x}"><title>${ymFull(x)}: ${fT(t)}</title><rect x="${X}" y="${H - ha + 20}" width="${rw}" height="${ha}" rx="4" fill="${PJ.src === 'tul307' ? '#2a7bd6' : '#0b7fc0'}" opacity="${op}"/>${sel ? `<text x="${X + rw / 2}" y="${H - ha + 14}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${esc(PJ.tm === 'rp' ? fmt(t / 1e9, 2) + ' M' : PJ.tm === 'kwh' ? fmt(t / 1e6, 2) + ' jt' : PJ.tm === 'rpk' ? fmt(t) : fmt(t))}</text>` : ''}<text x="${X + rw / 2}" y="${H + 38}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${BLN[+x.slice(5) - 1]}</text></g>`; }).join('');
   // komposisi golongan
   const gm = PJ.gm, range = PJ.gs === 'ytd' ? ytd : [m], gsum = {}; range.forEach(x => (PJD.D[x] ? PJD.D[x].rows : []).forEach(r => { gsum[r.g] = (gsum[r.g] || 0) + r[j][gm]; }));
   const gtot = Object.values(gsum).reduce((a, b) => a + b, 0) || 1, gl = Object.entries(gsum).filter(e => e[1]).sort((a, b) => b[1] - a[1]);
@@ -1043,36 +1043,35 @@ function drawPenjualan() {
     ${card('#2e7d4f', '$', 'Pendapatan', 'Rp ' + fmt(cur.rp / 1e9, 2), 'M', cur.rp, pv && pv.rp, 'Kumulatif Rp ' + fmt(cum('rp') / 1e9, 2) + ' M', ser('rp'))}
     ${card('#c8371e', '🏷️', 'Harga jual rata-rata', 'Rp ' + fmt(rpk(cur)), '/kWh', rpk(cur), pv && rpk(pv), '', last13.map(x => rpk(pjSum(x, j, G))))}
   </div>
-  ${j === 'tot' ? `<p class="sm mut" style="margin:8px 2px 0">Pascabayar ${fmt(pjSum(m, 'pas', G).pel)} plg · Prabayar ${fmt(pjSum(m, 'pra', G).pel)} plg${yo ? ` · vs ${ymFull(yo)}: kWh ${pct(cur.kwh, pjSum(yo, j, G).kwh) >= 0 ? '+' : ''}${fmt(pct(cur.kwh, pjSum(yo, j, G).kwh), 1)}%` : ''}</p>` : ''}
+  ${yo ? `<p class="sm mut" style="margin:8px 2px 0">Dibanding ${ymFull(yo)}: kWh ${pct(cur.kwh, pjSum(yo, j, G).kwh) >= 0 ? '+' : ''}${fmt(pct(cur.kwh, pjSum(yo, j, G).kwh), 1)}% · Rupiah ${pct(cur.rp, pjSum(yo, j, G).rp) >= 0 ? '+' : ''}${fmt(pct(cur.rp, pjSum(yo, j, G).rp), 1)}%</p>` : ''}
   <section class="panel" id="pj-tren" style="margin-top:14px"><h2 class="secH">Tren bulanan</h2><p class="sm mut" style="margin:0 0 10px">Ketuk batang untuk memilih bulan</p>
     ${segB('pjTm', [['kwh', 'kWh'], ['rp', 'Rupiah'], ['pel', 'Pelanggan'], ['rpk', 'Rp/kWh']], PJ.tm)}
-    <div class="legd" style="margin:10px 0 0"><span><i style="background:#2a7bd6"></i>Pascabayar</span><span><i style="background:#ea6a35"></i>Prabayar</span></div>
     <div class="chart" id="pjChart"><svg viewBox="0 0 ${W} ${H + 46}">${bars}</svg></div></section>
   <div class="g2">
   <section class="panel" id="pj-gol"><h2 class="secH">Komposisi per golongan</h2><p class="sm mut" style="margin:0 0 10px">Ketuk golongan untuk menyaring seluruh halaman</p>
     <div class="row2">${segB('pjGm', [['kwh', 'kWh'], ['rp', 'Rupiah'], ['pel', 'Pelanggan']], gm)}${segB('pjGs', [['bln', 'Bulan ini'], ['ytd', 's.d. bulan ini']], PJ.gs)}</div>
     <div class="cbar">${gl.map(([g, v]) => `<i style="width:${v / gtot * 100}%;background:${GOLC[g] || '#999'}" title="${esc(GOLN[g] || g)} ${fmt(v / gtot * 100, 1)}%"></i>`).join('')}</div>
     <div id="pjGl">${gl.map(([g, v]) => `<button class="hbar" data-g="${g}" style="width:100%;border:0;background:${G === g ? 'var(--bg)' : 'transparent'};min-height:34px;padding:2px 6px;font-weight:400;color:var(--ink);grid-template-columns:minmax(0,9em) minmax(0,1fr) 9em"><span style="text-align:start"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GOLC[g] || '#999'};margin-right:6px"></i>${esc(GOLN[g] || g)}</span><i style="width:${v / gl[0][1] * 100}%;background:${GOLC[g] || '#999'}"></i><b>${fG(v)} · ${fmt(v / gtot * 100, 1)}%</b></button>`).join('')}</div></section>
-  <section class="panel" id="pj-top"><h2 class="secH">10 tarif terbesar</h2><p class="sm mut" style="margin:0 0 6px">${JN[j]} · ${ymFull(m)}</p>
+  <section class="panel" id="pj-top"><h2 class="secH">10 tarif terbesar</h2><p class="sm mut" style="margin:0 0 6px">${ymFull(m)}</p>
     <h3 style="margin:8px 0 4px">Menurut kWh</h3>${hbars(top.map(r => [r.t, Math.round(r.v.kwh)]))}
     <h3 style="margin:12px 0 4px">Menurut rupiah (juta)</h3>${hbars(topR.map(r => [r.t, Math.round(r.v.rp / 1e6)]))}</section></div>
   <section class="panel" id="pj-det" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h2 class="secH">Detail per tarif</h2><input type="search" id="pjQ" placeholder="Cari tarif, mis. R.1 / 900" style="max-width:260px"></div>
-    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Tarif / daya</th><th class="n">Pelanggan</th><th class="n">Daya (kVA)</th><th class="n">kWh</th><th class="n">Rupiah</th><th class="n">Rp/kWh</th><th class="n">kWh ${prev ? BLN[+prev.slice(5) - 1] : 'bln lalu'}</th><th class="n">Δ bln</th><th class="n">Δ thn</th>${j === 'tot' ? '<th class="n">% prabayar (plg)</th>' : ''}</tr></thead><tbody id="pjT">
+    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Tarif / daya</th><th class="n">Pelanggan</th><th class="n">Daya (kVA)</th><th class="n">kWh</th><th class="n">Rupiah</th><th class="n">Rp/kWh</th><th class="n">kWh ${prev ? BLN[+prev.slice(5) - 1] : 'bln lalu'}</th><th class="n">Δ bln</th><th class="n">Δ thn</th></tr></thead><tbody id="pjT">
     ${rows.sort((a, b) => b.v.kwh - a.v.kwh).map(r => { const pp = r.p && r.p.kwh ? pct(r.v.kwh, r.p.kwh) : null, py = r.y && r.y.kwh ? pct(r.v.kwh, r.y.kwh) : null;
-      return `<tr data-t="${esc(r.t.toLowerCase())}"><td>${esc(r.t)}</td><td class="n">${fmt(r.v.pel)}</td><td class="n">${fmt(r.v.daya / 1000)}</td><td class="n">${fmt(r.v.kwh)}</td><td class="n">${fmt(r.v.rp)}</td><td class="n">${fmt(rpk(r.v))}</td><td class="n">${r.p ? fmt(r.p.kwh) : '–'}</td><td class="n ${pp >= 0 ? 'up' : 'dn'}">${pp == null ? '–' : fmt(pp, 1) + '%'}</td><td class="n ${py >= 0 ? 'up' : 'dn'}">${py == null ? '–' : fmt(py, 1) + '%'}</td>${j === 'tot' ? `<td class="n">${r.tot.pel ? fmt(r.pra.pel / r.tot.pel * 100, 0) + '%' : '–'}</td>` : ''}</tr>`; }).join('')}
-    <tr class="hl"><td>Jumlah${G ? ' ' + esc(GOLN[G] || G) : ''}</td><td class="n">${fmt(cur.pel)}</td><td class="n">${fmt(cur.daya / 1000)}</td><td class="n">${fmt(cur.kwh)}</td><td class="n">${fmt(cur.rp)}</td><td class="n">${fmt(rpk(cur))}</td><td class="n">${pv ? fmt(pv.kwh) : '–'}</td><td class="n">${pv && pv.kwh ? fmt(pct(cur.kwh, pv.kwh), 1) + '%' : '–'}</td><td class="n"></td>${j === 'tot' ? `<td class="n">${cur.pel ? fmt(pjSum(m, 'pra', G).pel / cur.pel * 100, 0) + '%' : ''}</td>` : ''}</tr></tbody></table></div>
-    <p class="sm mut" style="margin:8px 0 0">Total = TUL III-09 · Pascabayar = TUL III-07 · Prabayar = selisih keduanya (perkiraan).</p></section>`;
+      return `<tr data-t="${esc(r.t.toLowerCase())}"><td>${esc(r.t)}</td><td class="n">${fmt(r.v.pel)}</td><td class="n">${fmt(r.v.daya / 1000)}</td><td class="n">${fmt(r.v.kwh)}</td><td class="n">${fmt(r.v.rp)}</td><td class="n">${fmt(rpk(r.v))}</td><td class="n">${r.p ? fmt(r.p.kwh) : '–'}</td><td class="n ${pp >= 0 ? 'up' : 'dn'}">${pp == null ? '–' : fmt(pp, 1) + '%'}</td><td class="n ${py >= 0 ? 'up' : 'dn'}">${py == null ? '–' : fmt(py, 1) + '%'}</td></tr>`; }).join('')}
+    <tr class="hl"><td>Jumlah${G ? ' ' + esc(GOLN[G] || G) : ''}</td><td class="n">${fmt(cur.pel)}</td><td class="n">${fmt(cur.daya / 1000)}</td><td class="n">${fmt(cur.kwh)}</td><td class="n">${fmt(cur.rp)}</td><td class="n">${fmt(rpk(cur))}</td><td class="n">${pv ? fmt(pv.kwh) : '–'}</td><td class="n">${pv && pv.kwh ? fmt(pct(cur.kwh, pv.kwh), 1) + '%' : '–'}</td><td class="n"></td></tr></tbody></table></div>
+    <p class="sm mut" style="margin:8px 0 0">${esc(PJSRC[PJ.src].s)}</p></section>`;
   const seg = (id, key) => $('#' + id).onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { PJ[key] = b.dataset.v; drawPenjualan(); } };
   seg('pjTm', 'tm'); seg('pjGm', 'gm'); seg('pjGs', 'gs');
   $('#pjChart').onclick = e => { const g = e.target.closest('.stk'); if (g) { PJ.m = g.dataset.m; renderPenjualan(); } };
   $('#pjGl').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { PJ.gol = PJ.gol === b.dataset.g ? '' : b.dataset.g; drawPenjualan(); } };
   if ($('#pjGolX')) $('#pjGolX').onclick = () => { PJ.gol = ''; drawPenjualan(); };
   $('#pjQ').oninput = e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('#pjT tr[data-t]').forEach(tr => tr.hidden = q && !tr.dataset.t.includes(q)); };
-  $('#pjXls').onclick = () => xlsDownload(`Penjualan_${JN[j]}_${m}.xlsx`, [['Tarif / daya', 'Golongan', 'Pelanggan', 'Daya (VA)', 'kWh', 'Rupiah', 'kWh bln lalu', 'kWh thn lalu']].concat(rows.map(r => [r.t, GOLN[r.g] || r.g, r.v.pel, r.v.daya, r.v.kwh, r.v.rp, r.p ? r.p.kwh : '', r.y ? r.y.kwh : ''])), JN[j] + ' ' + m);
+  $('#pjXls').onclick = () => xlsDownload(`${PJ.src === 'tul307' ? 'Rekening_TUL307' : 'Penjualan_TUL309'}_${m}.xlsx`, [['Tarif / daya', 'Golongan', 'Pelanggan', 'Daya (VA)', 'kWh', 'Rupiah', 'kWh bln lalu', 'kWh thn lalu']].concat(rows.map(r => [r.t, GOLN[r.g] || r.g, r.v.pel, r.v.daya, r.v.kwh, r.v.rp, r.p ? r.p.kwh : '', r.y ? r.y.kwh : ''])), PJSRC[PJ.src].e + ' ' + m);
 }
 $('#pjTh').onchange = e => { const ms = PJD.months.filter(m => m.startsWith(e.target.value)); PJ.m = ms.includes(PJ.th === e.target.value ? PJ.m : '') ? PJ.m : ms.at(-1); renderPenjualan(); };
 $('#pjBln').onchange = e => { PJ.m = e.target.value; renderPenjualan(); };
-$('#pjJenis').onclick = e => { const b = e.target.closest('button[data-j]'); if (b) { PJ.j = b.dataset.j; document.querySelectorAll('#pjJenis button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawPenjualan(); } };
+
 
 // ---------- Mon Billing ----------
 let BT = 'ana', BF = { q: '', jenis: 'naik', thr: 50, kp: '' }, BTUL = '';
