@@ -1037,7 +1037,7 @@ function addExtra(x) {
   else if (x.kind === 'lbkb') { const d = EXTRA.lbkb || (EXTRA.lbkb = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
   else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm, rbmKwh: x.rbmKwh, rbmDay: x.rbmDay }; }
   else if (x.kind === 'baca') { const d = EXTRA.baca || (EXTRA.baca = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
-  else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs }; }
+  else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs, survey: x.survey }; }
   else if (x.kind === 'ped') { EXTRA.ped = { tables: x.tables }; }
   else if (x.kind === 'dcsusut') { const d = EXTRA.dcsusut || (EXTRA.dcsusut = { months: {} }); d.months[x._month] = x._data; }
 }
@@ -1306,13 +1306,16 @@ async function renderSusut() {
     const tsD = await loadKind('ts').catch(() => null); let p2 = null;
     const kinD = await loadKind('kinerja').catch(() => null); let kinS = null;
     if (kinD) { const kms = Object.keys(kinD.months).sort(), km = kms.filter(m => m.startsWith(s.value)).at(-1) || kms.at(-1), kd = km ? kinD.months[km] : null; kinS = kd ? kd.ind.find(x => x.key === 'susut') : null; }
-    const tgt = (kinS && kinS.tgt != null) ? kinS.tgt : tgDup, realK = (kinS && kinS.real != null) ? kinS.real : mj.kml, capK = kinS ? kinS.cap : null, kpiSrc = kinS ? ' · KPI ULP Majene' : '';
+    const TGKUM = { '2026': [7.33, 7.18, 7.04, 6.89, 6.74, 6.6, 6.51, 6.43, 6.35, 6.27, 6.19, 6.11] };
+    const tgCurve = TGKUM[s.value] || null;
+    const tgt = tgCurve ? (tgCurve[last >= 0 ? last : 11] ?? tgCurve[11]) : ((tgDup != null) ? tgDup : (kinS ? kinS.tgt : null)), realK = (mj.kml != null) ? mj.kml : (kinS ? kinS.real : null), capK = kinS ? kinS.cap : null, kpiSrc = ' (RKAP)';
     const dcD = await loadKind('dcsusut').catch(() => null); let dc = null, dcm = '', dcPrev = null;
     if (dcD) { const akeys = Object.keys(dcD.months).sort(), dms = akeys.filter(m => m.startsWith(s.value)); if (dms.length) { dcm = dms.at(-1); dc = dcD.months[dcm]; const pi = akeys.indexOf(dcm); dcPrev = pi > 0 ? dcD.months[akeys[pi - 1]] : null; } }
-    if (tsD) { const yms = Object.keys(tsD.months).filter(m => m.startsWith(s.value)).sort(); if (yms.length) { const all = yms.flatMap(m => tsD.months[m]);
+    const noD = arr => arr.filter(r => String(r.gol || '').trim().toUpperCase() !== 'DKRP');
+    if (tsD) { const yms = Object.keys(tsD.months).filter(m => m.startsWith(s.value)).sort(); if (yms.length) { const all = noD(yms.flatMap(m => tsD.months[m]));
       const GPORD = ['K2', 'P1', 'P2', 'P3', 'P4'], gpm = {}; all.forEach(r => { const g = String(r.gol || '').trim().toUpperCase() || '(lain)'; (gpm[g] = gpm[g] || { n: 0, kwh: 0, rp: 0 }); gpm[g].n++; gpm[g].kwh += r.kwh; gpm[g].rp += r.tot; });
       const gpk = [...GPORD.filter(k => gpm[k]), ...Object.keys(gpm).filter(k => !GPORD.includes(k)).sort()];
-      p2 = { n: all.length, kwh: all.reduce((a, r) => a + r.kwh, 0), rp: all.reduce((a, r) => a + r.tot, 0), perM: yms.map(m => tsD.months[m].reduce((a, r) => a + r.tot, 0)), perKwh: yms.map(m => tsD.months[m].reduce((a, r) => a + r.kwh, 0)), yms, gp: gpm, gpk }; } }
+      p2 = { n: all.length, kwh: all.reduce((a, r) => a + r.kwh, 0), rp: all.reduce((a, r) => a + r.tot, 0), perM: yms.map(m => noD(tsD.months[m]).reduce((a, r) => a + r.tot, 0)), perKwh: yms.map(m => noD(tsD.months[m]).reduce((a, r) => a + r.kwh, 0)), yms, gp: gpm, gpk }; } }
     el.innerHTML = `<div class="kgrid"><div class="kc"><span>${esc(mj.u)} · ${last >= 0 ? BLNF[last] : ''}</span><b>${last >= 0 ? fmt(mj.m[last], 2) + '%' : '–'}</b>${last > 0 && mj.m[last - 1] != null ? `<span class="d ${mj.m[last] <= mj.m[last - 1] ? 'up' : 'dn'}">${mj.m[last] <= mj.m[last - 1] ? '▼ turun' : '▲ naik'} ${fmt(Math.abs(mj.m[last] - mj.m[last - 1]), 2)} poin</span>` : ''}</div>
       <div class="kc"><span>Pencapaian kumulatif${kpiSrc} ${s.value}</span><b>${fmt(realK, 2)}%</b>${capK != null ? `<span class="d ${realK <= tgt ? 'up' : 'dn'}">Capaian ${fmt(capK, 0)}%</span>` : ''}</div><div class="kc"><span>Target kumulatif${kpiSrc}</span><b>${fmt(tgt, 2)}%</b><span class="d ${realK <= tgt ? 'up' : 'dn'}">${realK <= tgt ? 'Di bawah target (baik)' : 'Di atas target'}</span></div></div>
       ${p2 ? `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>⚡ Realisasi P2TL ${s.value} (penekan susut)</h3><a class="d" href="#ts" style="color:var(--br);font-weight:600">Detail Tagihan Susulan →</a></div><p class="sm mut" style="margin:2px 0 8px">Perolehan P2TL dari pembayaran tagihan susulan (folder PENBAYARAN P2TL). Sumber penurunan susut non-teknis.</p>
@@ -1337,7 +1340,7 @@ async function renderSusut() {
       <tr class="hl"><td>Jumlah non-teknik</td><td class="n">${fmt(dc.kwh.nonteknis)}</td><td class="n">${fmt(dc.pct.nonteknis * 100, 2)}%</td></tr>
       <tr class="hl"><td>Susut total</td><td class="n">${fmt(dc.kwh.total)}</td><td class="n">${fmt(dc.pct.total * 100, 2)}%</td></tr>
       </tbody></table></div></section>` : ''}
-      <section class="panel" style="margin-top:12px"><h3>Susut bulanan &amp; kumulatif ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: 'Susut bulanan', v: mj.m, c: 'var(--br)', dot: 1 }].concat(mj.kumM ? [{ name: 'Susut kumulatif', v: mj.kumM, c: '#7a3db8', dot: 1, w: 2 }] : []).concat([{ name: 'Target ' + fmt(tgt, 2) + '%', v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }]))}</section>
+      <section class="panel" style="margin-top:12px"><h3>Susut bulanan &amp; kumulatif ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: 'Susut bulanan', v: mj.m, c: 'var(--br)', dot: 1 }].concat(mj.kumM ? [{ name: 'Susut kumulatif', v: mj.kumM, c: '#7a3db8', dot: 1, w: 2 }] : []).concat([{ name: tgCurve ? 'Target kumulatif (RKAP)' : 'Target ' + fmt(tgt, 2) + '%', v: tgCurve ? tgCurve.slice() : BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }]))}</section>
       ${MJ ? susutMjnBlock(MJ, s.value) : ''}
       <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Susut Majene &amp; ringkasan (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
       ${U.filter(u => /MAJENE|KUMULATIF|TARGET|REAL/i.test(String(u.u))).map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
@@ -1461,11 +1464,12 @@ function parseTS(wb, name) {
 async function renderTS() {
   const el = $('#tsBody'), S = $('#tsTh'); el.innerHTML = emptyBox('Memuat…');
   try { const d = await loadKind('ts'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>PENBAYARAN P2TL</b> (Laporan P2TL Tagihan Susulan), lalu Simpan.');
-    const ms = Object.keys(d.months).sort(), all = ms.flatMap(m => d.months[m].map(r => ({ ...r, bln: m })));
+    const noD = arr => arr.filter(r => String(r.gol || '').trim().toUpperCase() !== 'DKRP');
+    const ms = Object.keys(d.months).sort(), all = ms.flatMap(m => noD(d.months[m]).map(r => ({ ...r, bln: m })));
     const years = [...new Set(ms.map(m => m.slice(0, 4)))]; if (!S.dataset.init) { S.innerHTML = '<option value="">Semua tahun</option>' + years.map(y => `<option>${y}</option>`).join(''); S.dataset.init = '1'; S.onchange = renderTS; }
     const yf = S.value, view = all.filter(r => !yf || r.bln.startsWith(yf));
     const sum = k => view.reduce((s, r) => s + r[k], 0), tunai = view.filter(r => r.tn > 0 && r.ang <= 0).length;
-    const perM = ms.filter(m => !yf || m.startsWith(yf)); const mv = perM.map(m => d.months[m].reduce((s, r) => s + r.tot, 0)), mc = perM.map(m => d.months[m].length), mk = perM.map(m => d.months[m].reduce((s, r) => s + r.kwh, 0));
+    const perM = ms.filter(m => !yf || m.startsWith(yf)); const mv = perM.map(m => noD(d.months[m]).reduce((s, r) => s + r.tot, 0)), mc = perM.map(m => noD(d.months[m]).length), mk = perM.map(m => noD(d.months[m]).reduce((s, r) => s + r.kwh, 0));
     const gp = {}; view.forEach(r => { const g = (r.gol || '?').toString().trim().toUpperCase() || '?'; (gp[g] = gp[g] || { n: 0, kwh: 0, tot: 0 }); gp[g].n++; gp[g].kwh += r.kwh; gp[g].tot += r.tot; });
     const gpOrder = ['K2', 'P1', 'P2', 'P3', 'P4'], gpKeys = [...gpOrder.filter(k => gp[k]), ...Object.keys(gp).filter(k => !gpOrder.includes(k)).sort()];
     el.innerHTML = `<div class="kgrid">
@@ -1521,7 +1525,7 @@ async function renderPJU() {
     const kabs = Object.keys(d.kabs); const tabs = ['Semua'].concat(['Majene', 'Polman'].filter(k => kabs.includes(k)));
     if (!tabs.includes(PJUK)) PJUK = 'Semua';
     const recs = PJUK === 'Semua' ? kabs.flatMap(k => d.kabs[k].map(r => ({ ...r, kab: k }))) : d.kabs[PJUK].map(r => ({ ...r, kab: PJUK }));
-    if (d.survey === true) {
+    if (d.survey === true || (recs[0] && 'j' in recs[0])) {
       const nyala = recs.filter(r => /NYALA/.test(r.m)).length, padam = recs.filter(r => /PADAM/.test(r.m)).length;
       const dayaW = recs.reduce((s, r) => s + (r.d || 0), 0), kvaT = recs.reduce((s, r) => s + (r.v || 0), 0);
       const cnt = key => { const o = {}; recs.forEach(r => { const k = r[key] || '-'; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
@@ -1574,7 +1578,8 @@ async function renderPJU() {
       const sat = L.tileLayer('https:\/\/server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' });
       pjuMap = L.map('pjuMap', { preferCanvas: true, layers: [osm] }).setView([-3.47, 119.1], 9);
       L.control.layers({ 'Peta jalan': osm, 'Satelit': sat }).addTo(pjuMap);
-      (PJUK === 'Semua' ? ['Majene', 'Polman'] : [PJUK]).filter(k => kabs.includes(k)).forEach(k => { const c = KABCTR[k]; if (c) L.marker(c).addTo(pjuMap).bindPopup('<b>' + k + '</b><br>' + fmt(d.kabs[k].length) + ' titik PJU'); });
+      const mk = (PJUK === 'Semua' ? ['Majene', 'Polman'] : [PJUK]).filter(k => kabs.includes(k)).map(k => { const c = KABCTR[k]; if (!c) return null; const rs = d.kabs[k]; const isSv = rs[0] && 'j' in rs[0]; const pop = isSv ? `<b>${k}</b><br>${fmt(rs.length)} titik PJU<br>${fmt(rs.reduce((s, r) => s + (r.d || 0), 0) / 1000, 1)} kW · ${fmt(rs.filter(r => /NYALA/.test(r.m || '')).length)} nyala siang` : `<b>${k}</b><br>${fmt(rs.length)} titik PJU`; return L.marker(c).addTo(pjuMap).bindPopup(pop); }).filter(Boolean);
+      if (mk.length) pjuMap.fitBounds(L.featureGroup(mk).getBounds().pad(0.5), { maxZoom: 11 });
     } catch (e) {} }, 60);
     $('#pjuLoc').onclick = () => { const msg = t => $('#pjuLocMsg').textContent = t;
       if (pjuWatch != null) { navigator.geolocation.clearWatch(pjuWatch); pjuWatch = null; if (pjuDot) { pjuMap.removeLayer(pjuDot); pjuDot = null; } msg('Lokasi dimatikan.'); return; }
