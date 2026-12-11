@@ -1077,8 +1077,10 @@ function pjBuild(t9, t7) {
 const pjSum = (m, j, gol) => { const o = { pel: 0, daya: 0, kwh: 0, rp: 0 }; (PJD.D[m] ? PJD.D[m].rows : []).forEach(r => { if (gol && r.g !== gol) return; KS.forEach(f => o[f] += r[j][f]); }); return o; };
 function spark(vals, c) { const v = vals.map(x => +x || 0), mx = Math.max(...v), mn = Math.min(...v), W = 300, H = 46, X = i => 4 + i * (W - 8) / Math.max(1, v.length - 1), Y = x => 6 + (H - 12) * (1 - (mx === mn ? .5 : (x - mn) / (mx - mn)));
   const pts = v.map((x, i) => X(i).toFixed(1) + ',' + Y(x).toFixed(1)).join(' ');
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.2" vector-effect="non-scaling-stroke"/><circle cx="${X(v.length - 1)}" cy="${Y(v.at(-1))}" r="3.5" fill="${c}"/></svg>`; }
-const pill = (a, b, lab) => { const p = pct(a, b); return p == null || !isFinite(p) ? '' : `<span class="pill ${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '▲' : '▼'} ${fmt(Math.abs(p), 1)}% ${lab || ''}</span>`; };
+  const gid = 'sg' + Math.random().toString(36).slice(2, 8);
+  const area = `M${X(0).toFixed(1)},${H} L` + v.map((x, i) => X(i).toFixed(1) + ',' + Y(x).toFixed(1)).join(' L') + ` L${X(v.length - 1).toFixed(1)},${H} Z`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#${gid})" stroke="none"/><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${X(v.length - 1)}" cy="${Y(v.at(-1))}" r="3.5" fill="${c}"/></svg>`; }
+const pill = (a, b, lab, df) => { const p = pct(a, b); if (p == null || !isFinite(p)) return ''; const dd = (df && a != null && b != null) ? ' (' + (a - b >= 0 ? '+' : '−') + df(Math.abs(a - b)) + ')' : ''; return `<span class="pill ${p >= 0 ? 'up' : 'dn'}">${p >= 0 ? '▲' : '▼'} ${fmt(Math.abs(p), 1)}%${dd} ${lab || ''}</span>`; };
 async function renderPenjualan(scrollTo, src) {
   if (src && src !== PJ.src) { PJ.src = src; PJD = null; PJ.m = ''; PJ.gol = ''; }
   const el = $('#pjBody'), S = PJSRC[PJ.src]; $('#pjSrc').textContent = S.s; if (!PJD) el.innerHTML = emptyBox('Memuat data…');
@@ -1096,42 +1098,42 @@ function drawPenjualan() {
   const cur = pjSum(m, j, G), pv = prev ? pjSum(prev, j, G) : null, last13 = ms.slice(Math.max(0, i - 12), i + 1), ser = f => last13.map(x => pjSum(x, j, G)[f]);
   const ytd = ms.filter(x => x.slice(0, 4) === m.slice(0, 4) && x <= m), cum = f => ytd.reduce((s, x) => s + pjSum(x, j, G)[f], 0), pl = prev ? 'vs ' + BLN[+prev.slice(5) - 1] : '';
   $('#pjTtl').innerHTML = `${esc(PJSRC[PJ.src].t)} · ${ymFull(m)}${G ? ` <button id="pjGolX" class="pill" style="min-height:0;border:1px solid var(--ln)">Golongan: ${esc(GOLN[G] || G)} ✕</button>` : ''}`;
-  const card = (c, ico, ttl, val, unit, a, b, extra, s) => `<div class="kc kc2" style="--c:${c}"><div class="hd"><span class="ico">${ico}</span>${ttl}</div><b>${val}<small>${unit}</small></b>${pill(a, b, pl)}${extra ? `<span class="d mut" style="font-weight:400">${extra}</span>` : ''}${spark(s, c)}</div>`;
+  const card = (c, ico, ttl, val, unit, a, b, df, extra, s) => `<div class="kc kc2" style="--c:${c}"><div class="hd"><span class="ico">${ico}</span>${ttl}</div><b>${val}<small>${unit}</small></b>${pill(a, b, pl, df)}${extra ? `<span class="d mut" style="font-weight:400">${extra}</span>` : ''}${spark(s, c)}</div>`;
   const rpk = x => x.kwh ? x.rp / x.kwh : 0;
   const trend = ms.filter((x, k) => k <= i && k >= i - 12);
-  const tv = x => { const a = pjSum(x, 'tot', G), f = PJ.tm; const v = f === 'rpk' ? rpk(a) : a[f]; return [v, 0, v]; };
+  const tv = x => { const a = pjSum(x, 'tot', G), f = PJ.tm; const v = f === 'rpk' ? rpk(a) : f === 'mva' ? a.daya : a[f]; return [v, 0, v]; };
   const tvals = trend.map(tv), mxT = Math.max(...tvals.map(v => v[2]), 1), n = trend.length, W = Math.max(380, n * 56), H = 210, bw = W / n, rw = Math.min(bw * .62, 44);
-  const fT = v => PJ.tm === 'rp' ? fmtRp(v) : PJ.tm === 'rpk' ? 'Rp ' + fmt(v) : PJ.tm === 'kwh' ? fmt(v) + ' kWh' : fmt(v) + ' plg';
+  const fT = v => PJ.tm === 'rp' ? fmtRp(v) : PJ.tm === 'rpk' ? 'Rp ' + fmt(v) : PJ.tm === 'kwh' ? fmt(v) + ' kWh' : PJ.tm === 'mva' ? fmt(v / 1e6, 2) + ' MVA' : fmt(v) + ' plg';
   const bars = trend.map((x, k) => { const [a, b, t] = tvals[k], X = k * bw + (bw - rw) / 2, sel = x === m, op = sel ? 1 : .55;
     const ha = a / mxT * H, pt = k > 0 ? tvals[k - 1][2] : null, dd = pt == null ? null : t - pt, dc = pt ? pct(t, pt) : null, sg = x => x > 0 ? '+' : x < 0 ? '−' : '', tip = dd == null ? '' : ' · Δ ' + sg(dd) + fT(Math.abs(dd)) + ' (' + sg(dc) + fmt(Math.abs(dc), 1) + '%)';
-    return `<g class="stk" data-m="${x}"><title>${ymFull(x)}: ${fT(t)}${tip}</title><rect x="${X}" y="${H - ha + 20}" width="${rw}" height="${ha}" rx="4" fill="${PJ.src === 'tul307' ? '#2a7bd6' : '#0b7fc0'}" opacity="${op}"/>${sel ? `<text x="${X + rw / 2}" y="${H - ha + 14}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${esc(PJ.tm === 'rp' ? fmt(t / 1e9, 2) + ' M' : PJ.tm === 'kwh' ? fmt(t / 1e6, 2) + ' jt' : PJ.tm === 'rpk' ? fmt(t) : fmt(t))}</text>` : ''}<text x="${X + rw / 2}" y="${H + 38}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${BLN[+x.slice(5) - 1]}</text></g>`; }).join('');
-  const tmL = PJ.tm === 'kwh' ? 'kWh' : PJ.tm === 'rp' ? 'Rupiah' : PJ.tm === 'pel' ? 'Pelanggan' : 'Rp/kWh', sgT = x => x > 0 ? '+' : x < 0 ? '−' : '';
+    return `<g class="stk" data-m="${x}"><title>${ymFull(x)}: ${fT(t)}${tip}</title><rect x="${X}" y="${H - ha + 20}" width="${rw}" height="${ha}" rx="5" fill="url(#pjgrad)" opacity="${op}"/>${sel ? `<text x="${X + rw / 2}" y="${H - ha + 14}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${esc(PJ.tm === 'rp' ? fmt(t / 1e9, 2) + ' M' : PJ.tm === 'kwh' ? fmt(t / 1e6, 2) + ' jt' : PJ.tm === 'mva' ? fmt(t / 1e6, 2) + ' MVA' : PJ.tm === 'rpk' ? fmt(t) : fmt(t))}</text>` : ''}<text x="${X + rw / 2}" y="${H + 38}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${BLN[+x.slice(5) - 1]}</text></g>`; }).join('');
+  const tmL = PJ.tm === 'kwh' ? 'kWh' : PJ.tm === 'rp' ? 'Rupiah' : PJ.tm === 'pel' ? 'Pelanggan' : PJ.tm === 'mva' ? 'Daya (MVA)' : 'Rp/kWh', sgT = x => x > 0 ? '+' : x < 0 ? '−' : '';
   const selTbl = `<details open style="margin-top:8px"><summary class="sm mut" style="cursor:pointer;user-select:none">Selisih angka tiap bulan (dibanding bulan sebelumnya)</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Bulan</th><th class="n">${tmL}</th><th class="n">Δ vs bln lalu</th><th class="n">Δ %</th></tr></thead><tbody>${trend.map((x, k) => { const t = tvals[k][2], pt = k > 0 ? tvals[k - 1][2] : null, dd = pt == null ? null : t - pt, dc = pt ? pct(t, pt) : null; return { x, t, dd, dc }; }).reverse().map(r => `<tr${r.x === m ? ' class="hl"' : ''}><td>${ymLab(r.x)}</td><td class="n">${fT(r.t)}</td><td class="n ${r.dd == null ? '' : r.dd >= 0 ? 'up' : 'dn'}">${r.dd == null ? '–' : sgT(r.dd) + fT(Math.abs(r.dd))}</td><td class="n ${r.dc == null ? '' : r.dc >= 0 ? 'up' : 'dn'}">${r.dc == null ? '–' : sgT(r.dc) + fmt(Math.abs(r.dc), 1) + '%'}</td></tr>`).join('')}</tbody></table></div></details>`;
   // komposisi golongan
   const gm = PJ.gm, range = PJ.gs === 'ytd' ? ytd : [m], gsum = {}; range.forEach(x => (PJD.D[x] ? PJD.D[x].rows : []).forEach(r => { gsum[r.g] = (gsum[r.g] || 0) + r[j][gm]; }));
   const gtot = Object.values(gsum).reduce((a, b) => a + b, 0) || 1, gl = Object.entries(gsum).filter(e => e[1]).sort((a, b) => b[1] - a[1]);
-  const fG = v => gm === 'rp' ? fmtRp(v) : gm === 'kwh' ? fmtBig(v) + ' kWh' : fmt(v) + ' plg';
+  const fG = v => gm === 'rp' ? fmtRp(v) : gm === 'kwh' ? fmtBig(v) + ' kWh' : gm === 'daya' ? fmt(v / 1e6, 2) + ' MVA' : fmt(v) + ' plg';
   // tarif
   const rows = d.rows.filter(r => !G || r.g === G).map(r => ({ ...r, v: r[j], p: prev && PJD.D[prev] ? (PJD.D[prev].rows.find(x => normT(x.t) === normT(r.t)) || {})[j] : null, y: yo && PJD.D[yo] ? (PJD.D[yo].rows.find(x => normT(x.t) === normT(r.t)) || {})[j] : null }));
   const top = rows.slice().sort((a, b) => b.v.kwh - a.v.kwh).slice(0, 10), topR = rows.slice().sort((a, b) => b.v.rp - a.v.rp).slice(0, 10);
   const segB = (id, opts, val) => `<div class="seg" id="${id}" style="flex:0 1 auto">${opts.map(([k, l]) => `<button data-v="${k}" aria-pressed="${k === val}">${l}</button>`).join('')}</div>`;
   $('#pjBody').innerHTML = `<div class="kgrid">
-    ${card('#1d6fb8', '👥', 'Jumlah pelanggan', fmt(cur.pel), 'plg', cur.pel, pv && pv.pel, '', ser('pel'))}
-    ${card('#7a3db8', '⏻', 'Daya tersambung', fmt(cur.daya / 1e6, 2), 'MVA', cur.daya, pv && pv.daya, '', ser('daya'))}
-    ${card('#d98a00', '⚡', 'Penjualan energi', fmt(cur.kwh / 1e6, 2), 'GWh', cur.kwh, pv && pv.kwh, 'Kumulatif ' + m.slice(0, 4) + ': ' + fmt(cum('kwh') / 1e6, 2) + ' GWh', ser('kwh'))}
-    ${card('#2e7d4f', '$', 'Pendapatan', 'Rp ' + fmt(cur.rp / 1e9, 2), 'M', cur.rp, pv && pv.rp, 'Kumulatif Rp ' + fmt(cum('rp') / 1e9, 2) + ' M', ser('rp'))}
-    ${card('#c8371e', '🏷️', 'Harga jual rata-rata', 'Rp ' + fmt(rpk(cur)), '/kWh', rpk(cur), pv && rpk(pv), '', last13.map(x => rpk(pjSum(x, j, G))))}
+    ${card('#1d6fb8', '👥', 'Jumlah pelanggan', fmt(cur.pel), 'plg', cur.pel, pv && pv.pel, v => fmt(v) + ' plg', '', ser('pel'))}
+    ${card('#7a3db8', '⏻', 'Daya tersambung', fmt(cur.daya / 1e6, 2), 'MVA', cur.daya, pv && pv.daya, v => fmt(v / 1e6, 2) + ' MVA', '', ser('daya'))}
+    ${card('#d98a00', '⚡', 'Penjualan energi', fmt(cur.kwh / 1e6, 2), 'GWh', cur.kwh, pv && pv.kwh, v => fmt(v / 1e6, 2) + ' GWh', 'Kumulatif ' + m.slice(0, 4) + ': ' + fmt(cum('kwh') / 1e6, 2) + ' GWh', ser('kwh'))}
+    ${card('#2e7d4f', '$', 'Pendapatan', 'Rp ' + fmt(cur.rp / 1e9, 2), 'M', cur.rp, pv && pv.rp, v => 'Rp ' + fmt(v / 1e9, 2) + ' M', 'Kumulatif Rp ' + fmt(cum('rp') / 1e9, 2) + ' M', ser('rp'))}
+    ${card('#c8371e', '🏷️', 'Harga jual rata-rata', 'Rp ' + fmt(rpk(cur)), '/kWh', rpk(cur), pv && rpk(pv), v => 'Rp ' + fmt(v), '', last13.map(x => rpk(pjSum(x, j, G))))}
   </div>
   ${yo ? `<p class="sm mut" style="margin:8px 2px 0">Dibanding ${ymFull(yo)}: kWh ${pct(cur.kwh, pjSum(yo, j, G).kwh) >= 0 ? '+' : ''}${fmt(pct(cur.kwh, pjSum(yo, j, G).kwh), 1)}% · Rupiah ${pct(cur.rp, pjSum(yo, j, G).rp) >= 0 ? '+' : ''}${fmt(pct(cur.rp, pjSum(yo, j, G).rp), 1)}%</p>` : ''}
   <section class="panel" id="pj-tren" style="margin-top:14px"><h2 class="secH">Tren bulanan</h2><p class="sm mut" style="margin:0 0 10px">Ketuk batang untuk memilih bulan</p>
-    ${segB('pjTm', [['kwh', 'kWh'], ['rp', 'Rupiah'], ['pel', 'Pelanggan'], ['rpk', 'Rp/kWh']], PJ.tm)}
-    <div class="chart" id="pjChart"><svg viewBox="0 0 ${W} ${H + 46}">${bars}</svg></div>
+    ${segB('pjTm', [['kwh', 'kWh'], ['rp', 'Rupiah'], ['pel', 'Pelanggan'], ['mva', 'Daya'], ['rpk', 'Rp/kWh']], PJ.tm)}
+    <div class="chart" id="pjChart"><svg viewBox="0 0 ${W} ${H + 46}"><defs><linearGradient id="pjgrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a9ad9"/><stop offset="1" stop-color="#0b7fc0"/></linearGradient></defs>${bars}</svg></div>
     ${selTbl}</section>
   <div class="g2">
   <section class="panel" id="pj-gol"><h2 class="secH">Komposisi per golongan</h2><p class="sm mut" style="margin:0 0 10px">Ketuk golongan untuk menyaring seluruh halaman</p>
-    <div class="row2">${segB('pjGm', [['kwh', 'kWh'], ['rp', 'Rupiah'], ['pel', 'Pelanggan']], gm)}${segB('pjGs', [['bln', 'Bulan ini'], ['ytd', 's.d. bulan ini']], PJ.gs)}</div>
+    <div class="row2">${segB('pjGm', [['kwh', 'kWh'], ['rp', 'Rupiah'], ['pel', 'Pelanggan'], ['daya', 'Daya']], gm)}${segB('pjGs', [['bln', 'Bulan ini'], ['ytd', 's.d. bulan ini']], PJ.gs)}</div>
     <div class="cbar">${gl.map(([g, v]) => `<i style="width:${v / gtot * 100}%;background:${GOLC[g] || '#999'}" title="${esc(GOLN[g] || g)} ${fmt(v / gtot * 100, 1)}%"></i>`).join('')}</div>
-    <div id="pjGl">${gl.map(([g, v]) => `<button class="hbar" data-g="${g}" style="width:100%;border:0;background:${G === g ? 'var(--bg)' : 'transparent'};min-height:34px;padding:2px 6px;font-weight:400;color:var(--ink);grid-template-columns:minmax(0,9em) minmax(0,1fr) 9em"><span style="text-align:start"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GOLC[g] || '#999'};margin-right:6px"></i>${esc(GOLN[g] || g)}</span><i style="width:${v / gl[0][1] * 100}%;background:${GOLC[g] || '#999'}"></i><b>${fG(v)} · ${fmt(v / gtot * 100, 1)}%</b></button>`).join('')}</div></section>
+    <div id="pjGl">${gl.map(([g, v]) => `<button class="hbar" data-g="${g}" style="width:100%;border:0;background:${G === g ? 'var(--bg)' : 'transparent'};min-height:34px;padding:2px 6px;font-weight:400;color:var(--ink);grid-template-columns:minmax(0,9em) minmax(0,1fr) 9em"><span style="text-align:start"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GOLC[g] || '#999'};margin-right:6px"></i>${esc(GOLN[g] || g)}</span><i style="width:${v / gl[0][1] * 100}%;background:${GOLC[g] || '#999'}"></i><b>${fG(v)} · ${fmt(v / gtot * 100, 1)}%</b></button>`).join('')}</div><div class="row2" style="justify-content:space-between;margin-top:8px;font-weight:700;border-top:1px solid #0001;padding-top:8px"><span class="mut sm" style="font-weight:600">Total ${PJ.gs === 'ytd' ? 's.d. ' + esc(ymLab(m)) : esc(ymLab(m))}${G ? ' · ' + esc(GOLN[G] || G) : ''}</span><span>${fG(gtot)}</span></div></section>
   <section class="panel" id="pj-top"><h2 class="secH">10 tarif terbesar</h2><p class="sm mut" style="margin:0 0 6px">${ymFull(m)}</p>
     <h3 style="margin:8px 0 4px">Menurut kWh</h3>${hbars(top.map(r => [r.t, Math.round(r.v.kwh)]))}
     <h3 style="margin:12px 0 4px">Menurut rupiah (juta)</h3>${hbars(topR.map(r => [r.t, Math.round(r.v.rp / 1e6)]))}</section></div>
@@ -1276,8 +1278,8 @@ async function renderSusut() {
       <tr class="hl"><td>Susut total</td><td class="n">${fmt(dc.kwh.total)}</td><td class="n">${fmt(dc.pct.total * 100, 2)}%</td></tr>
       </tbody></table></div></section>` : ''}
       <section class="panel" style="margin-top:12px"><h3>Susut bulanan ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: mj.u, v: mj.m, c: 'var(--br)', dot: 1 }, { name: 'Target', v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }])}</section>
-      <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Semua unit (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
-      ${U.map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
+      <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Susut Majene &amp; ringkasan (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
+      ${U.filter(u => /MAJENE|KUMULATIF|TARGET|REAL/i.test(String(u.u))).map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 $('#ssTh').onchange = renderSusut;
@@ -1675,11 +1677,11 @@ async function renderLBKB() {
   try { const d = await loadKind('lbkb'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>GANGGUAN BACA DLPD DAN GANGGUA METER</b> (file sudah dibuka proteksinya), lalu Simpan.');
     const ms = Object.keys(d.months).sort(); if (!ms.includes(LBKBM)) LBKBM = ms.at(-1);
     const sel = `<select id="lbM" style="width:auto">${ms.map(m => `<option ${m === LBKBM ? 'selected' : ''}>${m}</option>`).reverse().join('')}</select>`;
-    const recs = d.months[LBKBM], agg = lbkbAgg(recs), baca = agg.filter(a => !a.meter), meter = agg.filter(a => a.meter);
+    const recs = d.months[LBKBM].filter(r => String(r.kb).toUpperCase() !== 'F'), agg = lbkbAgg(recs), baca = agg.filter(a => !a.meter), meter = agg.filter(a => a.meter);
     const totB = baca.reduce((s, a) => s + a.n, 0), totM = meter.reduce((s, a) => s + a.n, 0);
-    const trend = ms.map(m => d.months[m].length);
+    const trend = ms.map(m => d.months[m].filter(r => String(r.kb).toUpperCase() !== 'F').length);
     const miIdx = m => { const [y, mm] = m.split('-').map(Number); return y * 12 + (mm - 1); };
-    const presence = {}; ms.forEach(m => { const seen = new Set(); d.months[m].forEach(r => { if (seen.has(r.i)) return; seen.add(r.i); (presence[r.i] = presence[r.i] || { i: r.i, n: '', months: [] }); presence[r.i].months.push(m); if (!presence[r.i].n) presence[r.i].n = r.n; }); });
+    const presence = {}; ms.forEach(m => { const seen = new Set(); d.months[m].filter(r => String(r.kb).toUpperCase() !== 'F').forEach(r => { if (seen.has(r.i)) return; seen.add(r.i); (presence[r.i] = presence[r.i] || { i: r.i, n: '', months: [] }); presence[r.i].months.push(m); if (!presence[r.i].n) presence[r.i].n = r.n; }); });
     const lastIdx = miIdx(ms.at(-1));
     const berulang = Object.values(presence).map(p => { const idxs = p.months.map(miIdx).sort((a, b) => a - b); let best = 1, cur = 1, curEnd = idxs[0]; for (let i = 1; i < idxs.length; i++) { if (idxs[i] === idxs[i - 1] + 1) { cur++; } else { cur = 1; } if (cur >= best) { best = cur; curEnd = idxs[i]; } }
       let run = 1; for (let i = idxs.length - 1; i > 0; i--) { if (idxs[i] === idxs[i - 1] + 1) run++; else break; } const aktif = idxs.at(-1) === lastIdx;
@@ -1688,7 +1690,7 @@ async function renderLBKB() {
     const tbl = (list, tot, title) => `<section class="panel"><h3>${title}</h3><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Kode</th><th>Keterangan</th><th class="n">Pelanggan</th><th class="n">kWh</th></tr></thead><tbody>
       ${list.map(a => `<tr><td><b>${esc(a.kb)}</b></td><td>${esc(a.ket)}</td><td class="n">${fmt(a.n)}</td><td class="n">${fmt(a.kwh)}</td></tr>`).join('')}
       <tr class="hl"><td></td><td>TOTAL</td><td class="n">${fmt(tot)}</td><td class="n"></td></tr></tbody></table></div></section>`;
-    el.innerHTML = `<div class="row2" style="justify-content:space-between;margin-bottom:10px"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">Gangguan baca ${esc(ymFull(LBKBM))}</h1><p class="sm mut" style="margin:2px 0 0">Pelanggan DLPD / kelainan baca meter. Di luar kode ini = baca normal.</p></div><div class="row2">${sel}<button id="lbXls">Unduh Excel</button></div></div>
+    el.innerHTML = `<div class="row2" style="justify-content:space-between;margin-bottom:10px"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">Gangguan Baca &amp; Meter ${esc(ymFull(LBKBM))}</h1><p class="sm mut" style="margin:2px 0 0">Gabungan gangguan baca + gangguan meter (DLPD). Kode F (rumah kosong) tidak dihitung. Di luar kode ini = baca normal.</p></div><div class="row2">${sel}<button id="lbXls">Unduh Excel</button></div></div>
     <div class="kgrid"><div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">⚠️</span>Total DLPD</div><b>${fmt(recs.length)}</b><span class="d mut">${baca.length + meter.length} jenis kode</span></div>
       <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📖</span>Gangguan baca</div><b>${fmt(totB)}</b></div>
       <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">🔧</span>Gangguan meter</div><b>${fmt(totM)}</b></div>
@@ -1717,7 +1719,7 @@ async function renderLBKB() {
 async function renderSwacam() {
   const el = $('#swBody'); el.innerHTML = emptyBox('Memuat…');
   try { const d = await loadKind('swacam'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>Swacam</b> (baca meter mandiri), lalu Simpan.');
-    const ms = Object.keys(d.months).sort(), last = ms.at(-1), t = d.months[last], prev = ms.at(-2) ? d.months[ms.at(-2)] : null;
+    const CY = new Date().getFullYear(); const ms = Object.keys(d.months).filter(m => { const y = +String(m).slice(0, 4); return y >= 2020 && y <= CY + 1; }).sort(), last = ms.at(-1), t = d.months[last], prev = ms.at(-2) ? d.months[ms.at(-2)] : null;
     const rbm = t.rbm || {}; const topr = Object.entries(rbm).sort((a, b) => b[1] - a[1]).slice(0, 14);
     const dim = (() => { const [y, mm] = last.split('-').map(Number); return new Date(y, mm, 0).getDate(); })();
     const gapOf = k => { const c = String(k).trim().toUpperCase().slice(-1); const i = c.charCodeAt(0) - 64; return (i >= 1 && i <= 5) ? (6 - i) : 0; };
