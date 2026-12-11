@@ -976,12 +976,17 @@ function parseBilling(wb, name) {
 function parseSusut(wb, name) {
   const sn = wb.SheetNames.find(s => s.trim().toUpperCase() === 'REKAP'); if (!sn) return null;
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
-  const h = rows.findIndex(r => r && r.some(c => String(c ?? '').trim().toUpperCase() === 'UNIT') && r.some(c => String(c ?? '').trim().toUpperCase() === 'JAN')); if (h < 0) return null;
+  const hdrs = []; rows.forEach((r, i) => { if (r && r.some(c => String(c ?? '').trim().toUpperCase() === 'UNIT') && r.some(c => String(c ?? '').trim().toUpperCase() === 'JAN')) hdrs.push(i); });
+  const h = hdrs[0]; if (h == null) return null;
   const R = rows[h].map(c => String(c ?? '').trim().toUpperCase()), cu = R.indexOf('UNIT'), cj = R.indexOf('JAN'), ck = R.indexOf('KML'), ct = R.indexOf('TRG');
   const ctg = R.findIndex(x => x.startsWith('TARGET')), yr = ((R[ctg] || '').match(/20\d{2}/) || String(name).match(/20\d{2}/) || [''])[0];
   const v = x => typeof x === 'number' && isFinite(x) ? x : null, units = [];
   for (let i = h + 1; i < rows.length; i++) { const r = rows[i] || [], u = String(r[cu] ?? '').trim(); if (!u) { if (units.length) break; continue; }
     units.push({ u, tg: v(r[ctg]), m: Array.from({ length: 12 }, (_, k) => v(r[cj + k])), kml: v(r[ck]), trg: v(r[ct]) }); }
+  // blok 2 REKAP = % susut KUMULATIF per bulan → lampirkan kumM[] ke tiap unit
+  if (hdrs[1] != null) { const h2 = hdrs[1], R2 = rows[h2].map(c => String(c ?? '').trim().toUpperCase()), cu2 = R2.indexOf('UNIT'), cj2 = R2.indexOf('JAN'), kumMap = {};
+    for (let i = h2 + 1; i < rows.length; i++) { const r = rows[i] || [], u = String(r[cu2] ?? '').trim(); if (!u) { if (Object.keys(kumMap).length) break; continue; } kumMap[u.toUpperCase()] = Array.from({ length: 12 }, (_, k) => v(r[cj2 + k])); }
+    units.forEach(u => { const km = kumMap[u.u.toUpperCase()]; if (km) { const lr = u.m.reduce((a, x, k) => x != null ? k : a, -1); u.kumM = km.map((x, k) => k <= lr ? x : null); } }); }
   return units.length ? { kind: 'susut', year: yr, units, mjn: parseSusutMJN(wb), label: `Susut distribusi ${yr} · ${units.length} unit` } : null;
 }
 function parseSusutMJN(wb) {
@@ -1332,7 +1337,7 @@ async function renderSusut() {
       <tr class="hl"><td>Jumlah non-teknik</td><td class="n">${fmt(dc.kwh.nonteknis)}</td><td class="n">${fmt(dc.pct.nonteknis * 100, 2)}%</td></tr>
       <tr class="hl"><td>Susut total</td><td class="n">${fmt(dc.kwh.total)}</td><td class="n">${fmt(dc.pct.total * 100, 2)}%</td></tr>
       </tbody></table></div></section>` : ''}
-      <section class="panel" style="margin-top:12px"><h3>Susut bulanan ${esc(mj.u)} (%)</h3>${lineChart(BLN, MJ ? [{ name: 'Susut bulanan', v: MJ.susutPct, c: 'var(--br)', dot: 1 }, { name: 'Susut kumulatif', v: MJ.kumPct, c: '#7a3db8', dot: 1, w: 2 }, { name: 'Target ' + fmt((MJ.target || []).find(v => v != null), 2) + '%', v: BLN.map(() => (MJ.target || []).find(v => v != null)), c: '#c8371e', dash: 1, w: 1.5 }] : [{ name: mj.u, v: mj.m, c: 'var(--br)', dot: 1 }, { name: 'Target kumulatif' + (kinS ? ' (KPI Majene)' : ''), v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }])}</section>
+      <section class="panel" style="margin-top:12px"><h3>Susut bulanan &amp; kumulatif ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: 'Susut bulanan', v: mj.m, c: 'var(--br)', dot: 1 }].concat(mj.kumM ? [{ name: 'Susut kumulatif', v: mj.kumM, c: '#7a3db8', dot: 1, w: 2 }] : []).concat([{ name: 'Target ' + fmt(tgt, 2) + '%', v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }]))}</section>
       ${MJ ? susutMjnBlock(MJ, s.value) : ''}
       <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Susut Majene &amp; ringkasan (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
       ${U.filter(u => /MAJENE|KUMULATIF|TARGET|REAL/i.test(String(u.u))).map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
@@ -1485,24 +1490,25 @@ async function renderTS() {
 function parsePJU(wb, name) {
   const sheets = wb.SheetNames.filter(s => /SKEMA\s+(POLMAN|MAJENE)/i.test(s));
   if (!sheets.length) return null;
+  const S = v => String(v ?? '').trim();
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
+  const njen = s => { const u = s.toUpperCase(); if (u.startsWith('MERCURY')) return 'Mercury'; if (u === 'LHE') return 'LHE'; if (u.startsWith('TIDAK') || u === '') return 'Tidak ada'; if (u === 'NEON') return 'Neon'; if (u === 'MLL') return 'MLL'; return s; };
   const kabs = {};
   for (const sn of sheets) {
     const kab = /MAJENE/i.test(sn) ? 'Majene' : 'Polman';
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
-    const h = rows.findIndex(r => r && r.some(c => /^IDPEL$/i.test(String(c ?? '').trim())) && r.some(c => /METERISASI/i.test(String(c ?? ''))));
+    const h = rows.findIndex(r => r && r.some(c => /JENIS\s*LAMPU/i.test(S(c))) && r.some(c => /NAMA\s*PETUGAS/i.test(S(c))));
     if (h < 0) continue;
-    const H = rows[h].map(c => String(c ?? '').trim().toUpperCase()), ix = re => H.findIndex(x => re.test(x));
-    const c = { id: ix(/^IDPEL$/), pet: ix(/KODE ?UNIT/), nm: ix(/^NAMA$/), lok: ix(/NAMAPNJ/), tf: ix(/^TARIF$/), dy: ix(/^DAYA$/), tg: ix(/TAGIHAN/), met: ix(/METERISASI/) };
-    if (c.id < 0) continue;
+    const H = rows[h].map(c => S(c).toUpperCase()), ix = re => H.findIndex(x => re.test(x));
+    const c = { titik: ix(/TITIK\s*KWH/), cl: ix(/CLUSTER/), pet: ix(/NAMA\s*PETUGAS/), al: ix(/ALAMAT/), jen: ix(/JENIS\s*LAMPU/), ket: ix(/KETERANGAN/), dy: ix(/^DAYA$/), sum: ix(/SUMBER/), met: ix(/METERISASI/), men: ix(/MENYALA/), kva: ix(/KONVERSI\s*VA$/) };
+    if (c.kva < 0) c.kva = ix(/KONVERSI\s*VA/); if (c.jen < 0 || c.pet < 0) continue;
     const recs = [];
-    for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue;
-      const tf = String(r[c.tf] ?? '').trim(), daya = num(r[c.dy]), tg = num(r[c.tg]); const billed = tg > 0 && /^P\d/i.test(tf);
-      recs.push({ i: id, pet: String(r[c.pet] ?? '').trim(), nm: String(r[c.nm] ?? '').trim(), lok: String(r[c.lok] ?? '').trim(), tf, daya, tg, met: String(r[c.met] ?? '').trim(), billed }); }
+    for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r) continue; const pet = S(r[c.pet]), al = S(r[c.al]), jen = S(r[c.jen]); if (!pet && !al && !jen) continue; if (/NAMA\s*PETUGAS/i.test(pet) || /JENIS\s*LAMPU/i.test(jen)) continue;
+      recs.push({ t: S(r[c.titik]), cl: S(r[c.cl]), a: al, j: njen(jen), k: S(r[c.ket]), d: num(r[c.dy]), s: S(r[c.sum]) || '-', m: S(r[c.men]).toUpperCase() || '-', p: pet || '-', v: num(r[c.kva]), met: S(r[c.met]) || '-' }); }
     if (recs.length) kabs[kab] = recs;
   }
   if (!Object.keys(kabs).length) return null;
-  return { kind: 'pju', kabs };
+  return { kind: 'pju', survey: true, kabs };
 }
 const KABCTR = { Majene: [-3.5536, 118.9707], Polman: [-3.4306, 119.3425] };
 let PJUK = 'Semua', pjuMap = null, pjuWatch = null, pjuDot = null;
@@ -1512,6 +1518,31 @@ async function renderPJU() {
     const kabs = Object.keys(d.kabs); const tabs = ['Semua'].concat(['Majene', 'Polman'].filter(k => kabs.includes(k)));
     if (!tabs.includes(PJUK)) PJUK = 'Semua';
     const recs = PJUK === 'Semua' ? kabs.flatMap(k => d.kabs[k].map(r => ({ ...r, kab: k }))) : d.kabs[PJUK].map(r => ({ ...r, kab: PJUK }));
+    if (d.survey === true) {
+      const nyala = recs.filter(r => /NYALA/.test(r.m)).length, padam = recs.filter(r => /PADAM/.test(r.m)).length;
+      const dayaW = recs.reduce((s, r) => s + (r.d || 0), 0), kvaT = recs.reduce((s, r) => s + (r.v || 0), 0);
+      const cnt = key => { const o = {}; recs.forEach(r => { const k = r[key] || '-'; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+      const byJen = cnt('j'), byCl = cnt('cl'), byPet = cnt('p'), bySum = cnt('s'), byAl = cnt('a');
+      el.innerHTML = `<div class="row2" style="justify-content:space-between"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">PJU Non Meter</h1><p class="sm mut" style="margin:2px 0 0">Survei titik lampu PJU (SKEMA MAJENE 1) — tiap baris = 1 titik lampu existing, semua belum bermeter.</p></div><button id="pjuXls">Unduh Excel</button></div>
+        <div class="vtabs" id="pjuTabs">${tabs.map(t => `<button data-k="${t}" class="${t === PJUK ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="kgrid"><div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">💡</span>Total titik PJU</div><b>${fmt(recs.length)}</b><span class="d mut">semua non-meter</span></div>
+          <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Total daya lampu</div><b>${fmt(dayaW / 1000, 1)}<small>kW</small></b></div>
+          <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">🔌</span>Konversi VA (meterisasi)</div><b>${fmt(kvaT / 1000, 1)}<small>kVA</small></b></div>
+          <div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🌞</span>Nyala siang (boros)</div><b>${fmt(nyala)}</b><span class="d dn">${fmt(recs.length ? nyala / recs.length * 100 : 0, 1)}% dari titik</span></div></div>
+        <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>🗺️ Peta &amp; lokasi lapangan</h3><button id="pjuLoc" class="pri">◎ Lokasi saya (HP)</button></div><p class="sm mut" style="margin:4px 0 8px">File survei belum memuat koordinat GPS per titik, jadi titik per tiang belum bisa diplot. Gunakan tombol lokasi untuk menandai posisi HP Anda; penanda kabupaten sebagai orientasi.</p><div id="pjuMap" style="height:min(55vh,460px);border-radius:8px;z-index:0"></div><p class="sm mut" id="pjuLocMsg" style="margin-top:6px"></p></section>
+        <div class="g2"><section class="panel" style="margin-top:12px"><h3>Jenis lampu</h3>${hbars(byJen.slice(0, 10))}</section>
+          <section class="panel" style="margin-top:12px"><h3>Nyala siang vs padam</h3>${hbars([['PADAM', padam], ['NYALA (boros)', nyala]])}</section></div>
+        <div class="g2"><section class="panel" style="margin-top:12px"><h3>Titik per cluster</h3>${hbars(byCl.slice(0, 14))}</section>
+          <section class="panel" style="margin-top:12px"><h3>Titik per petugas survei</h3>${hbars(byPet.slice(0, 12))}</section></div>
+        <div class="g2"><section class="panel" style="margin-top:12px"><h3>Sumber listrik</h3>${hbars(bySum.slice(0, 8))}</section>
+          <section class="panel" style="margin-top:12px"><h3>Titik per alamat/desa</h3>${hbars(byAl.slice(0, 14))}</section></div>
+        <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar titik PJU (${fmt(recs.length)})</h3><input type="search" id="pjuQ" placeholder="Cari titik / alamat / cluster / petugas / jenis" style="width:auto"></div><div class="tbl" id="pjuT" style="margin-top:8px"></div></section>`;
+      const draw = () => { const q = $('#pjuQ').value.trim().toLowerCase(); const L = recs.filter(r => !q || (r.t + ' ' + r.a + ' ' + r.cl + ' ' + r.p + ' ' + r.j).toLowerCase().includes(q));
+        $('#pjuT').innerHTML = `<table><thead><tr><th>Titik KWH</th><th>Kab</th><th>Cluster</th><th>Alamat</th><th>Jenis</th><th class="n">Daya(W)</th><th>Sumber</th><th>Nyala siang</th><th>Petugas</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr><td>${esc(r.t || '–')}</td><td>${esc(r.kab)}</td><td>${esc(r.cl)}</td><td>${esc(r.a)}</td><td>${esc(r.j)}</td><td class="n">${r.d ? fmt(r.d) : '–'}</td><td>${esc(r.s)}</td><td>${/NYALA/.test(r.m) ? '🌞 nyala' : 'padam'}</td><td>${esc(r.p)}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? `<p class="sm mut" style="padding:6px">400 dari ${fmt(L.length)} baris.</p>` : ''}`; };
+      draw(); $('#pjuQ').oninput = draw;
+      $('#pjuTabs').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; PJUK = b.dataset.k; renderPJU(); };
+      $('#pjuXls').onclick = () => xlsDownload('PJU_titik_' + PJUK + '.xlsx', [['Titik KWH', 'Kabupaten', 'Cluster', 'Alamat', 'Jenis lampu', 'Keterangan', 'Daya (W)', 'Sumber', 'Meterisasi', 'Nyala siang', 'Konversi VA', 'Petugas']].concat(recs.map(r => [r.t, r.kab, r.cl, r.a, r.j, r.k, r.d, r.s, r.met, r.m, r.v, r.p])), 'PJU ' + PJUK);
+    } else {
     const billed = recs.filter(r => r.billed), survey = recs.filter(r => !r.billed);
     const daya = billed.reduce((s, r) => s + r.daya, 0), tag = billed.reduce((s, r) => s + r.tg, 0);
     const byLok = {}; recs.forEach(r => { const l = (r.lok || '-').toUpperCase(); byLok[l] = (byLok[l] || 0) + 1; });
@@ -1533,6 +1564,7 @@ async function renderPJU() {
     draw(); $('#pjuQ').oninput = draw;
     $('#pjuTabs').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; PJUK = b.dataset.k; renderPJU(); };
     $('#pjuXls').onclick = () => xlsDownload('PJU_' + PJUK + '.xlsx', [['IDPEL', 'Kabupaten', 'Nama', 'Lokasi', 'Tarif', 'Daya', 'Tagihan', 'Meterisasi', 'Petugas']].concat(recs.map(r => [r.i, r.kab, r.nm, r.lok, r.tf, r.daya, r.tg, r.met, r.pet])), 'PJU ' + PJUK);
+    }
     setTimeout(() => { try {
       if (pjuWatch != null) { navigator.geolocation.clearWatch(pjuWatch); pjuWatch = null; } pjuDot = null;
       const osm = L.tileLayer('https:\/\/tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
