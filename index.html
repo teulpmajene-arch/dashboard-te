@@ -1499,6 +1499,8 @@ function parsePJU(wb, name) {
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
   const njen = s => { const u = s.toUpperCase(); if (u.startsWith('MERCURY')) return 'Mercury'; if (u === 'LHE') return 'LHE'; if (u.startsWith('TIDAK') || u === '') return 'Tidak ada'; if (u === 'NEON') return 'Neon'; if (u === 'MLL') return 'MLL'; return s; };
   const kabOf = u => /TINAMBUNG|PAMBUSUANG|TUTALLU|LALAMPANUA|POLEWALI|LUYO|WONOMULYO|CAMPALAGIAN|MAPILLI|LIMBORO|BALANIPA|MATAKALI|TAPANGO|BINUANG/i.test(String(u)) ? 'Polman' : 'Majene';
+  const daW = v => { const d = num(v); return (d >= 0 && d <= 1000) ? d : 0; };
+  const kvaFromDaya = d => d <= 0 ? 0 : d <= 50 ? 50 : d <= 100 ? 100 : d <= 150 ? 200 : d <= 250 ? 500 : 1000;
   const cre = /(-?\d+[.,]\d{3,})\s*[,; ]+\s*(-?\d+[.,]\d{3,})/;
   const hdrOf = rows => rows.findIndex(r => r && r.some(c => /JENIS\s*LAMPU/i.test(S(c))) && r.some(c => /NAMA\s*PETUGAS/i.test(S(c))));
   const rd = { titik: /TITIK\s*KWH/, cl: /CLUSTER/, pet: /NAMA\s*PETUGAS/, unit: /^UNIT$/, al: /ALAMAT/, jen: /JENIS\s*LAMPU/, ket: /KETERANGAN/, dy: /^DAYA$/, sum: /SUMBER/, met: /METERISASI/, men: /MENYALA/, kva: /KONVERSI\s*VA$/, kor: /TIKOR|KOORDINAT|^LAT/ };
@@ -1511,7 +1513,7 @@ function parsePJU(wb, name) {
     const ix = re => H.findIndex(x => re.test(x)), c = {}; for (const k in rd) c[k] = ix(rd[k]); if (c.kva < 0) c.kva = H.findIndex(x => /KONVERSI\s*VA/.test(x));
     for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r) continue; const pet = S(r[c.pet]), al = S(r[c.al]), jen = S(r[c.jen]); if (!pet && !al && !jen) continue; if (/NAMA\s*PETUGAS/i.test(pet) || /JENIS\s*LAMPU/i.test(jen)) continue;
       let lat = null, lon = null; const mk = cre.exec(S(r[c.kor]).replace(/ /g, ' ')); if (mk) { const la = +mk[1].replace(',', '.'), lo = +mk[2].replace(',', '.'); if (la < -1 && la > -5 && lo > 117 && lo < 121) { lat = la; lon = lo; } }
-      const kab = kabOf(r[c.unit]); (kabs[kab] = kabs[kab] || []).push({ t: S(r[c.titik]), cl: S(r[c.cl]), a: al, j: njen(jen), k: S(r[c.ket]), d: num(r[c.dy]), s: S(r[c.sum]) || '-', m: S(r[c.men]).toUpperCase() || '-', p: pet || '-', v: num(r[c.kva]), met: S(r[c.met]) || '-', lat, lon }); }
+      const kab = kabOf(r[c.unit]), dd = daW(r[c.dy]); (kabs[kab] = kabs[kab] || []).push({ t: S(r[c.titik]), cl: S(r[c.cl]), a: al, j: njen(jen), k: S(r[c.ket]), d: dd, s: S(r[c.sum]) || '-', m: S(r[c.men]).toUpperCase() || '-', p: pet || '-', v: num(r[c.kva]) || kvaFromDaya(dd), met: S(r[c.met]) || '-', lat, lon }); }
     if (Object.keys(kabs).length) return { kind: 'pju', survey: true, geo: true, kabs };
     break;
   }
