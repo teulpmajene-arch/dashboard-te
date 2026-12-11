@@ -1030,7 +1030,7 @@ function addExtra(x) {
   else if (x.kind === 'billing') { if (!EXTRA.billing || x.month >= EXTRA.billing.month) EXTRA.billing = { month: x.month, recs: x.recs }; }
   else if (x.kind === 'kinerja') { const d = EXTRA.kinerja || (EXTRA.kinerja = { months: {} }); d.months[x.month] = x; }
   else if (x.kind === 'lbkb') { const d = EXTRA.lbkb || (EXTRA.lbkb = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
-  else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm, rbmKwh: x.rbmKwh }; }
+  else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm, rbmKwh: x.rbmKwh, rbmDay: x.rbmDay }; }
   else if (x.kind === 'baca') { const d = EXTRA.baca || (EXTRA.baca = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
   else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs }; }
   else if (x.kind === 'ped') { EXTRA.ped = { tables: x.tables }; }
@@ -1676,10 +1676,11 @@ function parseSwacam(wb, name) {
   if (c.id < 0) return null;
   const m = String(name).match(/(20\d{2})(\d{2})/); const month = m ? m[1] + '-' + m[2] : '';
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
-  let n = 0, kwh = 0; const rbm = {}, rbmKwh = {};
-  for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue; n++; const kv = num(r[c.kwh]); kwh += kv; const k = String(r[c.rbm] ?? '').trim(); if (k) { rbm[k] = (rbm[k] || 0) + 1; rbmKwh[k] = (rbmKwh[k] || 0) + kv; } }
+  const swDay = v => { if (v == null || v === '') return null; if (typeof v === 'number' && isFinite(v) && v > 1) { try { const o = XLSX.SSF.parse_date_code(v); if (o && o.d) return o.d; } catch (e) {} const dt = new Date(Math.round((v - 25569) * 86400000)); return dt.getUTCDate() || null; } const s = String(v).trim(); let m2 = s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/); if (m2) return +m2[3]; m2 = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/); if (m2) return +m2[1]; return null; };
+  let n = 0, kwh = 0; const rbm = {}, rbmKwh = {}, rbmDay = {};
+  for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue; n++; const kv = num(r[c.kwh]); kwh += kv; const k = String(r[c.rbm] ?? '').trim(); if (k) { rbm[k] = (rbm[k] || 0) + 1; rbmKwh[k] = (rbmKwh[k] || 0) + kv; const dy = c.tgl >= 0 ? swDay(r[c.tgl]) : null; if (dy != null) { const dd = rbmDay[k] || (rbmDay[k] = {}); const e = dd[dy] || (dd[dy] = [0, 0]); e[0]++; e[1] += kv; } } }
   if (!n || !month) return null;
-  return { kind: 'swacam', _month: month, n, kwh, rbm, rbmKwh };
+  return { kind: 'swacam', _month: month, n, kwh, rbm, rbmKwh, rbmDay };
 }
 // ---------- Baca Ulang (pasca) ----------
 function parseBacaUlang(wb, name) {
@@ -1779,15 +1780,25 @@ async function renderSwacam() {
     const rbm = t.rbm || {}; const topr = Object.entries(rbm).sort((a, b) => b[1] - a[1]).slice(0, 14);
     const dim = (() => { const [y, mm] = last.split('-').map(Number); return new Date(y, mm, 0).getDate(); })();
     const gapOf = k => { const c = String(k).trim().toUpperCase().slice(-1); const i = c.charCodeAt(0) - 64; return (i >= 1 && i <= 5) ? (6 - i) : 0; };
-    const rk = t.rbmKwh || null; let potTot = 0, potN = 0; const potRows = [];
-    if (rk) { Object.keys(rk).forEach(k => { const g = gapOf(k), p = dim ? (rk[k] / dim) * g : 0; potTot += p; potN += (rbm[k] || 0) * (g > 0 ? 1 : 0); if (p > 0) potRows.push([k + ' · ' + g + ' hr', Math.round(p)]); }); potRows.sort((a, b) => b[1] - a[1]); }
-    const potHtml = rk ? `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>⚡ Potensi kWh tidak tertagih bulan berjalan</h3></div>
-      <p class="sm mut" style="margin:2px 0 8px">Swacam dicatat lebih awal (jendela 5 hari kerja berakhir H-1). Hari baca dari huruf akhir kode RBM (A=paling awal → selisih 5 hari, E=1 hari). Estimasi kWh = (kWh bulan ÷ ${dim} hari) × selisih hari. <b>kWh ini masuk tagihan bulan berikutnya.</b></p>
+    const JAD = (() => { try { return Math.min(31, Math.max(1, +localStorage.getItem('sw-jad') || 25)); } catch (e) { return 25; } })();
+    const rd = t.rbmDay && Object.keys(t.rbmDay).length ? t.rbmDay : null;
+    const rk = t.rbmKwh || null; let potTot = 0, potN = 0, selSum = 0, selCnt = 0; const potRows = [];
+    if (rd) { const rbmPot = {}; Object.keys(rd).forEach(k => { const dd = rd[k]; Object.keys(dd).forEach(dy => { const cn = dd[dy][0], kw = dd[dy][1], sel = JAD - (+dy); if (sel > 0) { const p = (kw / 30) * sel; potTot += p; potN += cn; selSum += sel * cn; selCnt += cn; rbmPot[k] = (rbmPot[k] || 0) + p; } }); }); Object.entries(rbmPot).forEach(([k, v]) => potRows.push([k, Math.round(v)])); potRows.sort((a, b) => b[1] - a[1]); }
+    else if (rk) { Object.keys(rk).forEach(k => { const g = gapOf(k), p = dim ? (rk[k] / dim) * g : 0; potTot += p; potN += (rbm[k] || 0) * (g > 0 ? 1 : 0); if (p > 0) potRows.push([k + ' · ' + g + ' hr', Math.round(p)]); }); potRows.sort((a, b) => b[1] - a[1]); }
+    const avgSel = selCnt ? selSum / selCnt : 0;
+    const potHtml = rd ? `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>⚡ Potensi kWh tidak tertagih bulan berjalan</h3></div>
+      <p class="sm mut" style="margin:2px 0 8px">Selisih hari = <b>jadwal baca</b> − tanggal kirim swacam (TGL KIRIM). Estimasi kWh = (pemakaian plg ÷ <b>30</b> hari) × selisih hari. Contoh: baca tgl 24, jadwal 25 → 1 hari; pemakaian 313 ÷ 30 = 10,4 kWh. <b>kWh ini masuk tagihan bulan berikutnya.</b></p>
+      <div class="row2" style="gap:8px;align-items:center;margin-bottom:8px"><label class="sm" style="font-weight:600">Jadwal baca tgl:</label><input id="swJad" type="number" min="1" max="31" value="${JAD}" style="width:5em;padding:4px 6px;border:1px solid var(--ln);border-radius:8px"><span class="sm mut">ubah bila jadwal RBM berbeda</span></div>
       <div class="kgrid"><div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">⚡</span>Estimasi kWh tertunda ${esc(ymLab(last))}</div><b>${fmt(Math.round(potTot))}</b><span class="d mut">≈ tambahan bln depan</span></div>
-        <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📱</span>Pelanggan baca awal</div><b>${fmt(potN)}</b><span class="d mut">dari ${fmt(t.n)} swacam</span></div>
+        <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📱</span>Pelanggan baca lebih awal</div><b>${fmt(potN)}</b><span class="d mut">dari ${fmt(t.n)} swacam · rata² ${fmt(avgSel, 1)} hari</span></div>
         <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">📈</span>% dari kWh swacam</div><b>${fmt(t.kwh ? potTot / t.kwh * 100 : 0, 1)}%</b></div></div>
-      <div style="margin-top:10px"><h3 style="font-size:14px;margin-bottom:6px">Estimasi kWh tertunda per kode RBM (selisih hari)</h3>${hbars(potRows.slice(0, 14))}</div></section>`
-      : `<section class="panel" style="margin-top:12px"><p class="sm mut" style="margin:0">ℹ️ Untuk analisa <b>potensi kWh tidak tertagih</b>, upload ulang file Swacam di <b>Admin › Olah data Excel</b> (versi dashboard terbaru menyimpan kWh per kode RBM).</p></section>`;
+      <div style="margin-top:10px"><h3 style="font-size:14px;margin-bottom:6px">Estimasi kWh tertunda per kode RBM</h3>${hbars(potRows.slice(0, 14))}</div></section>`
+      : rk ? `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>⚡ Potensi kWh tidak tertagih bulan berjalan</h3></div>
+      <p class="sm mut" style="margin:2px 0 8px">⚠️ Perkiraan lama (pakai huruf kode RBM ÷ ${dim} hari). Untuk metode akurat (selisih tanggal TGL KIRIM ÷ 30), upload ulang file Swacam di <b>Admin › Olah data Excel</b>.</p>
+      <div class="kgrid"><div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">⚡</span>Estimasi kWh tertunda ${esc(ymLab(last))}</div><b>${fmt(Math.round(potTot))}</b></div>
+        <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📱</span>Pelanggan baca awal</div><b>${fmt(potN)}</b><span class="d mut">dari ${fmt(t.n)}</span></div></div>
+      <div style="margin-top:10px">${hbars(potRows.slice(0, 14))}</div></section>`
+      : `<section class="panel" style="margin-top:12px"><p class="sm mut" style="margin:0">ℹ️ Untuk analisa <b>potensi kWh tidak tertagih</b>, upload ulang file Swacam di <b>Admin › Olah data Excel</b>.</p></section>`;
     el.innerHTML = `<div class="kgrid">
       <div class="kc kc2" style="--c:#1d6fb8"><div class="hd"><span class="ico">📱</span>Pelanggan baca mandiri ${esc(ymLab(last))}</div><b>${fmt(t.n)}</b>${prev ? pill(t.n, prev.n, 'vs bln lalu') : ''}</div>
       <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Total kWh swacam</div><b>${fmt(t.kwh)}</b></div>
@@ -1796,6 +1807,7 @@ async function renderSwacam() {
     <section class="panel" style="margin-top:12px"><h3>Per kode RBM (${esc(ymLab(last))})</h3>${hbars(topr)}</section>
     ${potHtml}
     <p class="sm mut" style="margin-top:8px">Sumber: BACA METER MANDIRI (Swacam) AP2T.</p>`;
+    const ji = $('#swJad'); if (ji) ji.onchange = () => { try { localStorage.setItem('sw-jad', Math.min(31, Math.max(1, +ji.value || 25))); } catch (e) {} renderSwacam(); };
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 
