@@ -1780,16 +1780,15 @@ async function renderSwacam() {
     const rbm = t.rbm || {}; const topr = Object.entries(rbm).sort((a, b) => b[1] - a[1]).slice(0, 14);
     const dim = (() => { const [y, mm] = last.split('-').map(Number); return new Date(y, mm, 0).getDate(); })();
     const gapOf = k => { const c = String(k).trim().toUpperCase().slice(-1); const i = c.charCodeAt(0) - 64; return (i >= 1 && i <= 5) ? (6 - i) : 0; };
-    const JADA = (() => { try { return Math.min(28, Math.max(1, +localStorage.getItem('sw-jad') || 25)); } catch (e) { return 25; } })();
-    const jadOf = k => { const m2 = String(k).toUpperCase().match(/([A-Z])[^A-Z]*$/); if (!m2) return null; const j = JADA + (m2[1].charCodeAt(0) - 65); return j >= 1 && j <= 31 ? j : null; };
+    const JADA = dim - 5;
+    const jadOf = k => { const m2 = String(k).toUpperCase().match(/([A-Z])[^A-Z]*$/); if (!m2) return null; const j = JADA + (m2[1].charCodeAt(0) - 65); return j >= 1 && j <= dim ? j : null; };
     const rd = t.rbmDay && Object.keys(t.rbmDay).length ? t.rbmDay : null;
     const rk = t.rbmKwh || null; let potTot = 0, potN = 0, selSum = 0, selCnt = 0; const potRows = [];
     if (rd) { const rbmPot = {}; Object.keys(rd).forEach(k => { const jad = jadOf(k); if (jad == null) return; const dd = rd[k]; Object.keys(dd).forEach(dy => { const cn = dd[dy][0], kw = dd[dy][1], sel = jad - (+dy); if (sel > 0) { const p = (kw / 30) * sel; potTot += p; potN += cn; selSum += sel * cn; selCnt += cn; rbmPot[k] = (rbmPot[k] || 0) + [p][0]; } }); }); Object.entries(rbmPot).forEach(([k, v]) => potRows.push([k + ' · jdwl ' + jadOf(k), Math.round(v)])); potRows.sort((a, b) => b[1] - a[1]); }
     else if (rk) { Object.keys(rk).forEach(k => { const g = gapOf(k), p = dim ? (rk[k] / dim) * g : 0; potTot += p; potN += (rbm[k] || 0) * (g > 0 ? 1 : 0); if (p > 0) potRows.push([k + ' · ' + g + ' hr', Math.round(p)]); }); potRows.sort((a, b) => b[1] - a[1]); }
     const avgSel = selCnt ? selSum / selCnt : 0;
     const potHtml = rd ? `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>⚡ Potensi kWh tidak tertagih bulan berjalan</h3></div>
-      <p class="sm mut" style="margin:2px 0 8px">Jadwal baca mengikuti <b>akhiran kode RBM</b> (A=tgl ${JADA}, B=${JADA + 1}, C=${JADA + 2}, dst). Selisih hari = jadwal − tanggal kirim swacam (TGL KIRIM). Estimasi kWh = (pemakaian plg ÷ <b>30</b> hari) × selisih hari. Contoh: akhiran A, baca tgl 24 → jadwal 25, selisih 1 hari; pemakaian 313 ÷ 30 = 10,4 kWh. <b>kWh ini masuk tagihan bulan berikutnya.</b></p>
-      <div class="row2" style="gap:8px;align-items:center;margin-bottom:8px"><label class="sm" style="font-weight:600">Tgl jadwal akhiran A:</label><input id="swJad" type="number" min="1" max="28" value="${JADA}" style="width:5em;padding:4px 6px;border:1px solid var(--ln);border-radius:8px"><span class="sm mut">B, C, dst otomatis +1 hari</span></div>
+      <p class="sm mut" style="margin:2px 0 8px">Hari baca pertama ikut <b>jumlah hari bulan</b>: akhiran <b>A = tgl ${JADA}</b> (bulan ${esc(ymLab(last))} = ${dim} hari, yaitu ${dim}−5); lalu B=${JADA + 1}, C=${JADA + 2}, dst (+1 hari tiap akhiran). Selisih hari = jadwal − tanggal kirim (TGL KIRIM). Estimasi kWh = (pemakaian plg ÷ <b>30</b> hari) × selisih hari. Contoh: akhiran A, baca tgl 24 → jadwal 25, selisih 1 hari; 313 ÷ 30 = 10,4 kWh. <b>kWh ini masuk tagihan bulan berikutnya.</b></p>
       <div class="kgrid"><div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">⚡</span>Estimasi kWh tertunda ${esc(ymLab(last))}</div><b>${fmt(Math.round(potTot))}</b><span class="d mut">≈ tambahan bln depan</span></div>
         <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📱</span>Pelanggan baca lebih awal</div><b>${fmt(potN)}</b><span class="d mut">dari ${fmt(t.n)} swacam · rata² ${fmt(avgSel, 1)} hari</span></div>
         <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">📈</span>% dari kWh swacam</div><b>${fmt(t.kwh ? potTot / t.kwh * 100 : 0, 1)}%</b></div></div>
@@ -1808,7 +1807,6 @@ async function renderSwacam() {
     <section class="panel" style="margin-top:12px"><h3>Per kode RBM (${esc(ymLab(last))})</h3>${hbars(topr)}</section>
     ${potHtml}
     <p class="sm mut" style="margin-top:8px">Sumber: BACA METER MANDIRI (Swacam) AP2T.</p>`;
-    const ji = $('#swJad'); if (ji) ji.onchange = () => { try { localStorage.setItem('sw-jad', Math.min(28, Math.max(1, +ji.value || 25))); } catch (e) {} renderSwacam(); };
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 
