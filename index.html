@@ -1030,7 +1030,7 @@ function extraParse(wb, name) {
 let EXTRA = {};
 function addExtra(x) {
   if (x.kind === 'tul309' || x.kind === 'tul307') { const d = EXTRA[x.kind] || (EXTRA[x.kind] = { months: {} }); d.months[x.month] = x.rows; }
-  else if (x.kind === 'susut') { const d = EXTRA.susut || (EXTRA.susut = { years: {} }); d.years[x.year] = x.units; if (x.mjn) { (d.mjn || (d.mjn = {}))[x.year] = x.mjn; } }
+  else if (x.kind === 'susut') { const d = EXTRA.susut || (EXTRA.susut = { years: {} }); const lastM = us => (us && us.length) ? Math.max(-1, ...us.map(u => (u.m || []).reduce((a, v, i) => v != null ? i : a, -1))) : -1; if (!d.years[x.year] || lastM(x.units) >= lastM(d.years[x.year])) { d.years[x.year] = x.units; if (x.mjn) { (d.mjn || (d.mjn = {}))[x.year] = x.mjn; } } }
   else if (x.kind === 'ts') { const d = EXTRA.ts || (EXTRA.ts = { months: {} }); Object.assign(d.months, x.months); }
   else if (x.kind === 'billing') { if (!EXTRA.billing || x.month >= EXTRA.billing.month) EXTRA.billing = { month: x.month, recs: x.recs }; }
   else if (x.kind === 'kinerja') { const d = EXTRA.kinerja || (EXTRA.kinerja = { months: {} }); d.months[x.month] = x; }
@@ -1052,7 +1052,7 @@ function finishExtras() {
 async function saveExtras() {
   const b = $('#btnSave2'), say = t => $('#saveMsg2').textContent = t; b.disabled = true;
   try { for (const k of Object.keys(EXTRA)) { say('Menyiapkan ' + k + '…'); let d = EXTRA[k]; const old = await loadKind(k, true).catch(() => null);
-      if (old && d.months) d = { months: { ...old.months, ...d.months } }; if (old && d.years) d = { years: { ...old.years, ...d.years }, mjn: { ...(old && old.mjn || {}), ...(d.mjn || {}) } };
+      if (old && d.months) d = { months: { ...old.months, ...d.months } }; if (old && d.years) { const lastM = us => (us && us.length) ? Math.max(-1, ...us.map(u => (u.m || []).reduce((a, v, i) => v != null ? i : a, -1))) : -1; const yrs = { ...old.years }; for (const y in d.years) { if (!yrs[y] || lastM(d.years[y]) >= lastM(yrs[y])) yrs[y] = d.years[y]; } d = { years: yrs, mjn: { ...(old && old.mjn || {}), ...(d.mjn || {}) } }; }
       await saveKind(k, d, say); }
     say('Tersimpan. Semua pengguna sekarang bisa melihat data ini.'); EXTRA = {};
   } catch (e) { say('Gagal menyimpan: ' + errText(e)); } b.disabled = false;
