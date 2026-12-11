@@ -982,7 +982,25 @@ function parseSusut(wb, name) {
   const v = x => typeof x === 'number' && isFinite(x) ? x : null, units = [];
   for (let i = h + 1; i < rows.length; i++) { const r = rows[i] || [], u = String(r[cu] ?? '').trim(); if (!u) { if (units.length) break; continue; }
     units.push({ u, tg: v(r[ctg]), m: Array.from({ length: 12 }, (_, k) => v(r[cj + k])), kml: v(r[ck]), trg: v(r[ct]) }); }
-  return units.length ? { kind: 'susut', year: yr, units, label: `Susut distribusi ${yr} · ${units.length} unit` } : null;
+  return units.length ? { kind: 'susut', year: yr, units, mjn: parseSusutMJN(wb), label: `Susut distribusi ${yr} · ${units.length} unit` } : null;
+}
+function parseSusutMJN(wb) {
+  const sn = wb.SheetNames.find(s => s.trim().toUpperCase() === 'MJN'); if (!sn) return null;
+  const R = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
+  const MC = [2, 3, 4, 6, 7, 8, 11, 12, 13, 16, 17, 18]; // kolom Jan..Des (lewati subtotal TW)
+  const num = x => typeof x === 'number' && isFinite(x) ? x : null;
+  const lab = i => String((R[i] || [])[1] ?? '').trim();
+  const find = rx => R.findIndex(r => r && rx.test(String(r[1] ?? '')));
+  const vals = i => i < 0 ? null : MC.map(c => num(R[i][c]));
+  const ti = find(/^TERIMA$/i), ki = find(/^KIRIM$/i), ni = find(/NETTO/i); if (ti < 0 || ki < 0) return null;
+  const sumRows = (a, b, rx) => { const idxs = []; for (let i = a + 1; i < b; i++) if (rx.test(lab(i))) idxs.push(i); return MC.map(c => { let s = null; idxs.forEach(i => { const v = num(R[i][c]); if (v != null) s = (s || 0) + v; }); return s; }); };
+  const add = (a, b) => MC.map((_, k) => { const x = a && a[k], y = b && b[k]; return x == null && y == null ? null : (x || 0) + (y || 0); });
+  const gi = vals(find(/GI\s*MAJENE/i)), eximMasuk = sumRows(ti, ki, /MALUNDA|PALIPIS/i), eximKirim = sumRows(ki, ni < 0 ? ki + 6 : ni, /MALUNDA|PALIPIS/i);
+  const siapJual = vals(find(/SIAP\s*JUAL/i)), jual = vals(R.findIndex(r => r && /^KWH JUAL$/i.test(String(r[1] ?? '').trim())));
+  const susutPct = vals(R.findIndex(r => r && /%\s*SUSUT/i.test(String(r[1] ?? '')) && !/KUMULAT/i.test(String(r[1] ?? ''))));
+  if (!susutPct || !susutPct.some(v => v != null)) return null;
+  const lr = susutPct.reduce((a, v, i) => v != null ? i : a, -1); const kpr = vals(find(/%\s*SUSUT.*KUMULAT/i)); const kumPct = kpr ? kpr.map((v, i) => i <= lr ? v : null) : kpr;
+  return { gi, eximMasuk, eximKirim, terima: add(gi, eximMasuk), kirim: eximKirim, netto: vals(ni), siapJual, jual, susutKwh: vals(find(/^SUSUT KWH/i)), susutPct, kumPct, target: vals(find(/TARGET\s*SUSUT/i)) };
 }
 function parseDC(wb, name) {
   const sn = wb.SheetNames.find(s => s.trim().toUpperCase() === 'DC'); if (!sn) return null;
@@ -1007,7 +1025,7 @@ function extraParse(wb, name) {
 let EXTRA = {};
 function addExtra(x) {
   if (x.kind === 'tul309' || x.kind === 'tul307') { const d = EXTRA[x.kind] || (EXTRA[x.kind] = { months: {} }); d.months[x.month] = x.rows; }
-  else if (x.kind === 'susut') { const d = EXTRA.susut || (EXTRA.susut = { years: {} }); d.years[x.year] = x.units; }
+  else if (x.kind === 'susut') { const d = EXTRA.susut || (EXTRA.susut = { years: {} }); d.years[x.year] = x.units; if (x.mjn) { (d.mjn || (d.mjn = {}))[x.year] = x.mjn; } }
   else if (x.kind === 'ts') { const d = EXTRA.ts || (EXTRA.ts = { months: {} }); Object.assign(d.months, x.months); }
   else if (x.kind === 'billing') { if (!EXTRA.billing || x.month >= EXTRA.billing.month) EXTRA.billing = { month: x.month, recs: x.recs }; }
   else if (x.kind === 'kinerja') { const d = EXTRA.kinerja || (EXTRA.kinerja = { months: {} }); d.months[x.month] = x; }
@@ -1029,7 +1047,7 @@ function finishExtras() {
 async function saveExtras() {
   const b = $('#btnSave2'), say = t => $('#saveMsg2').textContent = t; b.disabled = true;
   try { for (const k of Object.keys(EXTRA)) { say('Menyiapkan ' + k + '…'); let d = EXTRA[k]; const old = await loadKind(k, true).catch(() => null);
-      if (old && d.months) d = { months: { ...old.months, ...d.months } }; if (old && d.years) d = { years: { ...old.years, ...d.years } };
+      if (old && d.months) d = { months: { ...old.months, ...d.months } }; if (old && d.years) d = { years: { ...old.years, ...d.years }, mjn: { ...(old && old.mjn || {}), ...(d.mjn || {}) } };
       await saveKind(k, d, say); }
     say('Tersimpan. Semua pengguna sekarang bisa melihat data ini.'); EXTRA = {};
   } catch (e) { say('Gagal menyimpan: ' + errText(e)); } b.disabled = false;
@@ -1246,11 +1264,40 @@ function renderBillingSub(sub, d) {
 }
 
 // ---------- Susut ----------
+function susutMjnBlock(M, yr) {
+  const idx = []; for (let i = 0; i < 12; i++) if (M.susutPct && M.susutPct[i] != null) idx.push(i); if (!idx.length) return '';
+  const last = idx[idx.length - 1], prev = idx.length > 1 ? idx[idx.length - 2] : -1;
+  let ki = -1; for (let i = 11; i >= 0; i--) { if (M.kumPct && M.kumPct[i] != null) { ki = i; break; } }
+  const kum = ki >= 0 ? M.kumPct[ki] : null, tgt = (M.target || []).find(v => v != null) ?? null, gap = (kum != null && tgt != null) ? kum - tgt : null;
+  const vals = idx.map(i => M.susutPct[i]), mx = Math.max(...vals), mn = Math.min(...vals);
+  const dl = (a, b) => (a == null || b == null) ? null : a - b, sgn = v => v == null ? '–' : (v > 0 ? '+' : '') + fmt(v, 2), sgk = v => v == null ? '–' : (v > 0 ? '+' : '') + fmt(v);
+  let up = { d: -1e9 }, dn = { d: 1e9 }; for (let k = 1; k < idx.length; k++) { const i = idx[k], p = idx[k - 1], d = M.susutPct[i] - M.susutPct[p]; if (d > up.d) up = { d, i, p }; if (d < dn.d) dn = { d, i, p }; }
+  const why = (i, p) => { const dSJ = dl(M.siapJual[i], M.siapJual[p]), dJ = dl(M.jual[i], M.jual[p]); if (dSJ == null || dJ == null) return ''; return M.susutPct[i] > M.susutPct[p] ? `pasokan siap-jual ${sgk(dSJ)} kWh, penjualan hanya ${sgk(dJ)} kWh — selisihnya belum terbaca pada penjualan bulan itu` : `penjualan ${sgk(dJ)} kWh melampaui perubahan pasokan ${sgk(dSJ)} kWh — koreksi/susulan baca meter`; };
+  const cards = `<div class="kgrid"><div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">📉</span>Realisasi kumulatif s.d ${BLNF[ki]}</div><b>${fmt(kum, 2)}<small>%</small></b></div>
+    <div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🎯</span>Target susut (RKAP)</div><b>${fmt(tgt, 2)}<small>%</small></b></div>
+    <div class="kc kc2" style="--c:${gap != null && gap <= 0 ? '#2e7d4f' : '#c8371e'}"><div class="hd"><span class="ico">📊</span>Gap vs target</div><b>${sgn(gap)}<small> poin</small></b><span class="d ${gap != null && gap <= 0 ? 'up' : 'dn'}">${gap != null ? (gap <= 0 ? 'Di bawah target (baik)' : 'Di atas target') : ''}</span></div></div>`;
+  const trow = (lab, arr, f) => `<tr><td>${lab}</td>${idx.map(i => `<td class="n">${arr && arr[i] != null ? f(arr[i]) : ''}</td>`).join('')}</tr>`;
+  const table = `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Uraian (kWh)</th>${idx.map(i => `<th class="n">${BLN[i]}</th>`).join('')}</tr></thead><tbody>
+    ${trow('GI Majene', M.gi, v => fmt(v))}${trow('Exim masuk', M.eximMasuk, v => fmt(v))}${trow('Exim kirim', M.eximKirim, v => fmt(v))}${trow('Siap jual', M.siapJual, v => fmt(v))}${trow('kWh jual', M.jual, v => fmt(v))}${trow('Susut kWh', M.susutKwh, v => fmt(v))}
+    <tr class="hl"><td>% Susut bulanan</td>${idx.map(i => `<td class="n">${fmt(M.susutPct[i], 2)}</td>`).join('')}</tr>${trow('% Kumulatif', M.kumPct, v => fmt(v, 2))}</tbody></table></div>`;
+  const li = s => `<li style="margin:3px 0">${s}</li>`;
+  const narasi = `<div class="panel" style="margin-top:10px"><h4 style="margin:0 0 6px">📝 Analisa penyebab naik-turun susut</h4><ul class="sm" style="margin:0;padding-left:18px">
+    ${li(`<b>Status:</b> susut kumulatif s.d <b>${BLNF[ki]} ${yr}</b> <b>${fmt(kum, 2)}%</b>, ${gap != null && gap <= 0 ? 'di bawah' : 'di atas'} target ${fmt(tgt, 2)}% (gap ${sgn(gap)} poin) — ${gap != null && gap <= 0 ? 'kinerja terjaga' : 'perlu perhatian'}.`)}
+    ${li(`<b>Pola bulanan:</b> berayun ${fmt(mn, 2)}%–${fmt(mx, 2)}% dan bergantian naik-turun. Pola gigi-gergaji ini khas perbedaan waktu tutup baca (stand) meter: pasokan di GI Majene &amp; Exim tercatat harian, sedangkan kWh jual mengikuti jadwal baca RBM — jadi lonjakan bulanan umumnya soal waktu baca, bukan kenaikan rugi jaringan.`)}
+    ${up.i != null ? li(`<b>Naik tertinggi — ${BLNF[up.i]}</b> (${sgn(up.d)} poin vs ${BLN[up.p]}): ${why(up.i, up.p)}.`) : ''}
+    ${dn.i != null ? li(`<b>Turun terdalam — ${BLNF[dn.i]}</b> (${sgn(dn.d)} poin vs ${BLN[dn.p]}): ${why(dn.i, dn.p)}.`) : ''}
+    ${prev >= 0 ? li(`<b>Bulan terakhir — ${BLNF[last]}:</b> susut ${fmt(M.susutPct[last], 2)}%, ${M.susutPct[last] >= M.susutPct[prev] ? 'naik' : 'turun'} dari ${fmt(M.susutPct[prev], 2)}% (${BLN[prev]}). GI Majene ${fmt(M.gi[last])} (${sgk(dl(M.gi[last], M.gi[prev]))}), siap jual ${fmt(M.siapJual[last])} (${sgk(dl(M.siapJual[last], M.siapJual[prev]))}), kWh jual ${fmt(M.jual[last])} (${sgk(dl(M.jual[last], M.jual[prev]))}) → susut ${fmt(M.susutKwh[last])} kWh. ${why(last, prev)}.`) : ''}
+    ${li(`<b>Faktor tetap:</b> rugi teknik jaringan (JTM, trafo/gardu, JTR, SR) + non-teknik (P2TL &amp; APP/meter). Penekan non-teknik utama = realisasi P2TL (lihat bagian di atas). Exim Palipis mengirim ±2,2–2,4 jt kWh/bln ke Wonomulyo dan sudah dikurangkan dari pasokan — akurasi meter Exim penting agar susut Majene tidak bias.`)}
+    </ul></div>`;
+  return `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Realisasi vs Target kumulatif (Perhitungan Susut)</h3><span class="sm mut">sheet MJN · s.d ${esc(BLNF[last])} ${esc(yr)}</span></div>
+    <p class="sm mut" style="margin:2px 0 8px">Berdasarkan penerimaan GI Majene &amp; Exim (masuk) dikurangi Exim kirim, terhadap kWh jual.</p>${cards}${table}${narasi}</section>`;
+}
 async function renderSusut() {
   const el = $('#ssBody'); el.innerHTML = emptyBox('Memuat…');
   try { const d = await loadKind('susut'); if (!d) return el.innerHTML = emptyBox('Belum ada data susut. Admin: olah file <b>Laporan Susut Distribusi UP3 …xlsx</b> (folder DUPPON CHART) di menu Olah data Excel.');
     const ys = Object.keys(d.years).sort(), s = $('#ssTh'), cur = s.value; s.innerHTML = ys.map(y => `<option>${y}</option>`).reverse().join(''); s.value = ys.includes(cur) ? cur : ys.at(-1);
     const Uall = d.years[s.value], U = Uall.filter(u => !/\bDC\b|DAYA\s*CABANG|GARDU|PENYULANG|\bGI\b/i.test(String(u.u))), mj = U.find(u => /MAJENE/i.test(u.u)) || U[0], last = mj.m.reduce((a, v, i) => v != null ? i : a, -1), tgDup = mj.trg ?? mj.tg;
+    const MJ = (d.mjn && d.mjn[s.value]) || null;
     const tsD = await loadKind('ts').catch(() => null); let p2 = null;
     const kinD = await loadKind('kinerja').catch(() => null); let kinS = null;
     if (kinD) { const kms = Object.keys(kinD.months).sort(), km = kms.filter(m => m.startsWith(s.value)).at(-1) || kms.at(-1), kd = km ? kinD.months[km] : null; kinS = kd ? kd.ind.find(x => x.key === 'susut') : null; }
@@ -1285,7 +1332,8 @@ async function renderSusut() {
       <tr class="hl"><td>Jumlah non-teknik</td><td class="n">${fmt(dc.kwh.nonteknis)}</td><td class="n">${fmt(dc.pct.nonteknis * 100, 2)}%</td></tr>
       <tr class="hl"><td>Susut total</td><td class="n">${fmt(dc.kwh.total)}</td><td class="n">${fmt(dc.pct.total * 100, 2)}%</td></tr>
       </tbody></table></div></section>` : ''}
-      <section class="panel" style="margin-top:12px"><h3>Susut bulanan ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: mj.u, v: mj.m, c: 'var(--br)', dot: 1 }, { name: 'Target kumulatif' + (kinS ? ' (KPI Majene)' : ''), v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }])}</section>
+      <section class="panel" style="margin-top:12px"><h3>Susut bulanan ${esc(mj.u)} (%)</h3>${lineChart(BLN, MJ ? [{ name: 'Susut bulanan', v: MJ.susutPct, c: 'var(--br)', dot: 1 }, { name: 'Susut kumulatif', v: MJ.kumPct, c: '#7a3db8', dot: 1, w: 2 }, { name: 'Target ' + fmt((MJ.target || []).find(v => v != null), 2) + '%', v: BLN.map(() => (MJ.target || []).find(v => v != null)), c: '#c8371e', dash: 1, w: 1.5 }] : [{ name: mj.u, v: mj.m, c: 'var(--br)', dot: 1 }, { name: 'Target kumulatif' + (kinS ? ' (KPI Majene)' : ''), v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }])}</section>
+      ${MJ ? susutMjnBlock(MJ, s.value) : ''}
       <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Susut Majene &amp; ringkasan (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
       ${U.filter(u => /MAJENE|KUMULATIF|TARGET|REAL/i.test(String(u.u))).map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
