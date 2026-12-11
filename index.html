@@ -1254,7 +1254,7 @@ async function renderSusut() {
     const tsD = await loadKind('ts').catch(() => null); let p2 = null;
     const kinD = await loadKind('kinerja').catch(() => null); let kinS = null;
     if (kinD) { const kms = Object.keys(kinD.months).sort(), km = kms.filter(m => m.startsWith(s.value)).at(-1) || kms.at(-1), kd = km ? kinD.months[km] : null; kinS = kd ? kd.ind.find(x => x.key === 'susut') : null; }
-    const tgt = (kinS && kinS.tgt != null) ? kinS.tgt : tgDup, realK = (kinS && kinS.real != null) ? kinS.real : mj.kml, capK = kinS ? kinS.cap : null, kpiSrc = kinS ? ' · KPI UP3' : '';
+    const tgt = (kinS && kinS.tgt != null) ? kinS.tgt : tgDup, realK = (kinS && kinS.real != null) ? kinS.real : mj.kml, capK = kinS ? kinS.cap : null, kpiSrc = kinS ? ' · KPI ULP Majene' : '';
     const dcD = await loadKind('dcsusut').catch(() => null); let dc = null, dcm = '', dcPrev = null;
     if (dcD) { const akeys = Object.keys(dcD.months).sort(), dms = akeys.filter(m => m.startsWith(s.value)); if (dms.length) { dcm = dms.at(-1); dc = dcD.months[dcm]; const pi = akeys.indexOf(dcm); dcPrev = pi > 0 ? dcD.months[akeys[pi - 1]] : null; } }
     if (tsD) { const yms = Object.keys(tsD.months).filter(m => m.startsWith(s.value)).sort(); if (yms.length) { const all = yms.flatMap(m => tsD.months[m]); p2 = { n: all.length, kwh: all.reduce((a, r) => a + r.kwh, 0), rp: all.reduce((a, r) => a + r.tot, 0), perM: yms.map(m => tsD.months[m].reduce((a, r) => a + r.tot, 0)), perKwh: yms.map(m => tsD.months[m].reduce((a, r) => a + r.kwh, 0)), yms }; } }
@@ -1280,7 +1280,7 @@ async function renderSusut() {
       <tr class="hl"><td>Jumlah non-teknik</td><td class="n">${fmt(dc.kwh.nonteknis)}</td><td class="n">${fmt(dc.pct.nonteknis * 100, 2)}%</td></tr>
       <tr class="hl"><td>Susut total</td><td class="n">${fmt(dc.kwh.total)}</td><td class="n">${fmt(dc.pct.total * 100, 2)}%</td></tr>
       </tbody></table></div></section>` : ''}
-      <section class="panel" style="margin-top:12px"><h3>Susut bulanan ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: mj.u, v: mj.m, c: 'var(--br)', dot: 1 }, { name: 'Target kumulatif' + (kinS ? ' (KPI)' : ''), v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }])}</section>
+      <section class="panel" style="margin-top:12px"><h3>Susut bulanan ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: mj.u, v: mj.m, c: 'var(--br)', dot: 1 }, { name: 'Target kumulatif' + (kinS ? ' (KPI Majene)' : ''), v: BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }])}</section>
       <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Susut Majene &amp; ringkasan (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
       ${U.filter(u => /MAJENE|KUMULATIF|TARGET|REAL/i.test(String(u.u))).map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
