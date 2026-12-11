@@ -1449,8 +1449,10 @@ function parseTS(wb, name) {
   const mm = String(name).match(/(\d{4})[-_]?(\d{2})/); const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
   const parseDate = v => { const s = String(v ?? ''); let m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/); if (m) return m[3] + '-' + m[2]; m = s.match(/(\d{4})-(\d{2})/); return m ? m[1] + '-' + m[2] : ''; };
   const recs = [];
-  for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue;
-    recs.push({ i: id, ag: c.ag < 0 ? '' : String(r[c.ag] ?? ''), n: c.nm < 0 ? '' : String(r[c.nm] ?? ''), gol: c.gol < 0 ? '' : String(r[c.gol] ?? ''), a: c.al < 0 ? '' : String(r[c.al] ?? ''), t: c.tf < 0 ? '' : String(r[c.tf] ?? ''), d: num(r[c.dy]), kwh: num(r[c.kwh]), ts: num(r[c.ts]), tot: num(r[c.tot]), tn: num(r[c.tn]), ang: num(r[c.ag2]), bln: parseDate(r[c.reg]) || (mm ? mm[1] + '-' + mm[2] : '') }); }
+  for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r) continue; const id = idp(r[c.id] ?? ''); const ag = c.ag < 0 ? '' : String(r[c.ag] ?? '');
+    const okAg = /P2TL\s*\//i.test(ag) || /\/\d{6,8}\//.test(ag); if (!/^\d{6,}$/.test(id) && !okAg) continue;
+    const agM = ag.match(/\/(\d{4})(\d{2})\d{2}\//);
+    recs.push({ i: /^\d{6,}$/.test(id) ? id : (String(r[c.id] ?? '').trim() || '–'), ag, n: c.nm < 0 ? '' : String(r[c.nm] ?? ''), gol: c.gol < 0 ? '' : String(r[c.gol] ?? ''), a: c.al < 0 ? '' : String(r[c.al] ?? ''), t: c.tf < 0 ? '' : String(r[c.tf] ?? ''), d: num(r[c.dy]), kwh: num(r[c.kwh]), ts: num(r[c.ts]), tot: num(r[c.tot]), tn: num(r[c.tn]), ang: num(r[c.ag2]), bln: parseDate(r[c.reg]) || (agM ? agM[1] + '-' + agM[2] : '') || (mm ? mm[1] + '-' + mm[2] : '') }); }
   if (!recs.length) return null;
   const by = {}; recs.forEach(r => { (by[r.bln] = by[r.bln] || []).push(r); });
   return { kind: 'ts', months: by, label: 'Tagihan Susulan P2TL · ' + recs.length + ' temuan (' + Object.keys(by).sort().map(ymLab).join(', ') + ')' };
