@@ -1574,7 +1574,7 @@ async function renderTS() {
 
 
 // ---------- PJU Non Meter (dashboard + peta GPS) ----------
-const RABV = 'RAB-3 (12 Des)';
+const RABV = 'RAB-4 (12 Des)';
 function parsePJU(wb, name) {
   const S = v => String(v ?? '').trim();
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
@@ -1605,8 +1605,11 @@ function parsePJU(wb, name) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
     const cell = (r, c) => rows[r] ? rows[r][c] : null, T = (r, c) => S(cell(r, c)).toUpperCase(), val = v => (v == null || v === '') ? null : (typeof v === 'number' ? v : S(v));
     const out = {};
-    const table = (r0, c0) => { let c1 = c0; while (S(cell(r0, c1 + 1))) c1++; const rs = []; let r = r0 + 1;
-      for (; r < rows.length && r < r0 + 400; r++) { const k = S(cell(r, c0)); if (!k) break; const row = []; for (let c = c0; c <= c1 + 1; c++) row.push(val(cell(r, c))); rs.push(row); if (/^GRAND\s*TOTAL$/i.test(k)) break; }
+    const table = (r0, c0) => { let c1 = c0; for (let c = c0 + 1; c <= c0 + 25; c++) if (S(cell(r0, c)) && !(c > c1 + 2)) c1 = c; const rs = []; let r = r0 + 1, gap = 0;
+      // judul kolom boleh berselang satu-dua sel kosong; baris dibaca sampai Grand Total, baris tanpa nama cluster tetap diambil bila berisi angka
+      for (; r < rows.length && r < r0 + 400; r++) { const k = S(cell(r, c0)), row = []; for (let c = c0; c <= c1 + 1; c++) row.push(val(cell(r, c)));
+        if (!k) { if (row.slice(1).some(v => v != null)) { row[0] = '(tanpa nama)'; rs.push(row); gap = 0; continue; } if (++gap >= 2 || rs.some(x => /^GRAND\s*TOTAL$/i.test(String(x[0])))) break; continue; }
+        if (/^(CLUSTER|ROW LABELS|LABEL BARIS)$/i.test(k)) break; gap = 0; rs.push(row); if (/^GRAND\s*TOTAL$/i.test(k)) break; }
       const extra = rs.some(x => x[x.length - 1] != null), head = []; for (let c = c0; c <= c1; c++) head.push(S(cell(r0, c))); if (extra) head.push('Total'); else rs.forEach(x => x.pop());
       return { head, rows: rs }; };
     for (let r = 0; r < rows.length; r++) { const R = rows[r]; if (!R) continue;
@@ -1708,7 +1711,8 @@ async function renderPJU() {
       return `<section class="panel rabP" style="margin:14px auto 0;max-width:1180px"><h3 style="text-align:center;font-size:19px">RAB meterisasi PJU · Kab. ${k === 'Polman' ? 'Polewali Mandar' : 'Majene'}</h3><p class="sm mut" style="text-align:center;margin:2px 0 10px">Dari sheet Skema 1 ${esc(k)}: biaya pasang meter per cluster dan perkiraan penghematan rekening.</p>
         ${cards ? `<div class="kgrid">${cards}</div>` : ''}${sv[0] != null && eksT != null ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Hemat setahun = rekening sekarang − rekening setelah meter. Saving tahun 1 sudah dikurangi investasi.</p>` : ''}
         ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR') + tHtml(tb) : ''}${C && !tb ? h4('Titik per cluster') + tHtml(C) : ''}
-        ${SK ? h4(esc(SK.title)) + skHtml : ''}</section>`; };
+        ${SK ? h4(esc(SK.title)) + skHtml : ''}
+        <p class="sm mut" style="text-align:center;margin:10px 0 0">Terbaca dari file: tabel biaya ${P ? fmt(P.rows.filter(r => !/^GRAND/i.test(String(r[0]))).length) + ' cluster' : 'tidak ditemukan'} · tabel titik ${C ? fmt(C.rows.filter(r => !/^GRAND/i.test(String(r[0]))).length) + ' cluster' : 'tidak ditemukan'} · kotak skema ${SK ? fmt(SK.grid.length) + ' baris' : 'tidak ditemukan'} · ${RABV}</p></section>`; };
     const RI = d.rabInfo, fnd = { pivot: 'biaya per cluster', count: 'titik per cluster', skema: 'kotak skema' };
     const riList = RI ? RI.sheets.map(x => `<li>${esc(x.sn)}: ${x.found.length ? x.found.map(f => fnd[f]).join(', ') + (x.kab ? ' → ' + esc(x.kab) : ' → kabupaten tidak dikenali') : 'tidak ada tabel RAB'}</li>`).join('') : '';
     const rabWhy = !RI ? `Unggahan terakhir dibuat dengan versi halaman lama, jadi tabel RAB belum ikut terbaca. Muat ulang halaman (tutup lalu buka lagi, atau Ctrl+F5) sampai tulisan versi di bawah muncul, lalu unggah ulang <b>PJU 32930.xlsx</b> di <b>Admin › Olah data Excel</b> dan Simpan.`
