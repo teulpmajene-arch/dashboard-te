@@ -1609,7 +1609,6 @@ function parsePJU(wb, name) {
   // RAB meterisasi per kabupaten (pivot per CLUSTER, jumlah titik per cluster, kotak SKEMA METERISASI) dari sheet SKEMA MAJENE/POLMAN
   const rab = {};
   for (const sn of wb.SheetNames) {
-    const kab = /POLMAN|POLEWALI/i.test(sn) ? 'Polman' : /MAJENE/i.test(sn) ? 'Majene' : null; if (!kab) continue;
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
     const cell = (r, c) => rows[r] ? rows[r][c] : null, T = (r, c) => S(cell(r, c)).toUpperCase(), val = v => (v == null || v === '') ? null : (typeof v === 'number' ? v : S(v));
     const out = {};
@@ -1619,15 +1618,20 @@ function parsePJU(wb, name) {
       return { head, rows: rs }; };
     for (let r = 0; r < rows.length; r++) { const R = rows[r]; if (!R) continue;
       for (let c = 0; c < R.length; c++) { const t = S(R[c]).toUpperCase(); if (!t) continue;
-        if (t === 'CLUSTER' && /SUM\s*OF\s*KONVERSI/.test(T(r, c + 1)) && !out.pivot) out.pivot = table(r, c);
-        else if (t === 'CLUSTER' && /COUNTA/.test(T(r, c + 1)) && !out.count) out.count = table(r, c);
+        if (/^(SUM|JUMLAH|TOTAL)\s*(OF|DARI)?\s*KONVERSI/.test(T(r, c + 1)) && !/KONVERSI/.test(t) && !out.pivot) out.pivot = table(r, c);
+        else if (/^(COUNTA?|HITUNG\w*|JUMLAH)\s*(OF|DARI)\s*CLUSTER/.test(T(r, c + 1)) && !out.count) out.count = table(r, c);
         else if (/SKEMA\s+METERISASI/.test(t) && !out.skema) {
           let r1 = r + 1; for (; r1 < rows.length && r1 < r + 25; r1++) if (rows[r1] && rows[r1].some(v => /SAVING\s*TAHUN\s*3/i.test(S(v)))) break;
           let cl = c, cr = c; for (let i = r + 1; i <= r1; i++) (rows[i] || []).forEach((v, j) => { if (j < c - 8 || j > c + 12 || !S(v)) return; if (j < c && !/KONDISI|SAVING|REKENING|INVESTASI/i.test(S(v))) return; cl = Math.min(cl, j); cr = Math.max(cr, j); });
           const grid = []; for (let i = r + 1; i <= r1; i++) { const g = []; for (let j = cl; j <= cr; j++) g.push(val(cell(i, j))); if (g.some(v => v != null)) grid.push(g); }
           const keep = grid[0] ? grid[0].map((_, j) => grid.some(g => g[j] != null)) : []; out.skema = { title: S(R[c]), grid: grid.map(g => g.filter((_, j) => keep[j])) }; }
       } }
-    if (out.pivot || out.count || out.skema) rab[kab] = out;
+    if (!(out.pivot || out.count || out.skema)) continue;
+    // kabupaten: dari nama sheet, lalu judul kotak skema (… KAB MAJENE / KAB POLEWALI MANDAR), lalu IDPEL di sheet yang sama
+    const tk = out.skema ? out.skema.title.toUpperCase().split(/\bKAB(?:UPATEN)?\.?\s+/)[1] || '' : '';
+    const ik = Object.keys(idpel).filter(k => idpel[k].some(x => x.sh === sn));
+    const kab = /POLMAN|POLEWALI/i.test(sn) ? 'Polman' : /MAJENE/i.test(sn) ? 'Majene' : /POLMAN|POLEWALI/.test(tk) ? 'Polman' : /MAJENE/.test(tk) ? 'Majene' : ik.length === 1 ? ik[0] : null;
+    if (kab && !rab[kab]) rab[kab] = out;
   }
   const withId = o => { if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; return o; };
   // 1) utamakan sheet berkoordinat (kolom TIKOR)
