@@ -237,6 +237,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 <main id="v-olah" class="band" hidden><div class="wrap" style="max-width:860px">
   <h2>⚡ Pusat Olah Data</h2>
   <p>Cukup <b>pilih folder</b> atau <b>seret file Excel</b> ke sini — sistem mengenali sendiri jenis datanya dan langsung mengolahnya jadi dashboard. Didukung: <b>Pembelian Token</b>, <b>TUL 309 &amp; 307</b>, <b>Hasil Billing</b>, <b>Susut Distribusi</b> (DUPPON), <b>Kinerja</b>, <b>DLPD/LBKB</b>, <b>Swacam</b>, <b>Baca Ulang</b>, <b>PJU</b>, serta <b>Pemeliharaan Meter</b> (Gamet &amp; AMR).</p>
+  <p class="sm mut" style="margin-top:-4px">🔑 File berpassword (mis. <b>Baca Ulang</b> &amp; <b>Swacam</b>) boleh langsung dipilih tanpa dibuka di Excel dulu. Dashboard akan meminta password file itu sekali; password tidak disimpan.</p>
   <p class="sm mut" style="margin-top:-4px">🔒 <b>Aman &amp; privat:</b> file dibaca sepenuhnya di perangkat ini. Yang tersimpan ke Drive hanya hasil analisa agregat — <b>tanpa</b> NIK, NPWP, nomor HP, maupun email pelanggan (sesuai UU PDP).</p>
   <div class="drop"><div class="row2" style="justify-content:center">
     <label><input type="file" id="inDir" webkitdirectory multiple hidden><button type="button" class="pri" onclick="this.previousElementSibling.click()">Pilih folder</button></label>
@@ -324,6 +325,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 <details><summary>Supaya lokasi di peta muncul</summary><ol><li>Nyalakan <b>GPS/Lokasi</b> di HP.</li><li>Di peta, ketuk tombol <b>◎</b> lalu pilih <b>Izinkan</b> saat browser meminta lokasi.</li><li>Kalau ditolak, buka pengaturan situs di browser → Lokasi → Izinkan.</li></ol></details>
 </div>
 <div class="row2"><button type="button" onclick="this.closest('dialog').close()">Tutup</button></div></div></dialog>
+<dialog id="dlgXpw"><div class="db" style="display:grid;gap:10px"><h2>🔒 File Excel berpassword</h2><p class="sm" style="margin:0">File <b id="xpwFile"></b> dikunci dengan password. Masukkan password file ini (sama seperti saat membukanya di Excel).</p><input type="password" id="xpwIn" autocomplete="off" placeholder="Password file Excel" aria-label="Password file Excel"><p id="xpwMsg" class="sm" style="margin:0" role="status"></p><div class="row2"><button type="button" class="pri" id="xpwOk">Buka file</button><button type="button" id="xpwSkip">Lewati file ini</button></div><p class="sm mut" style="margin:0">Password hanya dipakai di perangkat ini untuk membuka file. Tidak disimpan dan tidak dikirim ke mana pun.</p></div></dialog>
 <dialog id="dlgPw"><form class="db" id="fPw" style="display:grid;gap:10px"><h2>Ganti password</h2><input type="password" id="pwOld" placeholder="Password lama" autocomplete="current-password" required><input type="password" id="pwNew" placeholder="Password baru (min. 8)" minlength="8" autocomplete="new-password" required><div class="row2"><button class="pri">Simpan</button><button type="button" onclick="this.closest('dialog').close()">Batal</button></div><p id="pwMsg" class="sm"></p></form></dialog>
 <div id="toast" hidden></div>
 <div id="errBox" hidden style="position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto"></div>
@@ -837,23 +839,109 @@ function renderSet() {
 $('#set').addEventListener('change', e => { const k = e.target.dataset.k; if (k) P[k] = Math.max(0, +e.target.value || 0); if (e.target.id === 'rCt') P.riwayatCt = e.target.checked; try { localStorage.setItem('p2tl-set', JSON.stringify(P)); } catch (x) {} recompute(); });
 $('#set').addEventListener('click', e => { if (e.target.id === 'rst') { P = { ...Core.DEF }; try { localStorage.removeItem('p2tl-set'); } catch (x) {} renderSet(); recompute(); } });
 
+// ---------- buka file Excel berpassword (ECMA-376 Agile & Standard), sepenuhnya di browser ----------
+// Password hanya dipakai di memori untuk membuka file; tidak disimpan, tidak dikirim, tidak dicatat.
+const OffDec = (() => {
+  const S = () => crypto.subtle, te = s => { const b = new Uint8Array(s.length * 2); for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); b[2 * i] = c & 255; b[2 * i + 1] = c >> 8; } return b; };
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+  const le32 = n => new Uint8Array([n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]);
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const fit = (b, n, pad) => { if (b.length >= n) return b.slice(0, n); const o = new Uint8Array(n).fill(pad); o.set(b); return o; };
+  const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const HASH = { SHA1: 'SHA-1', 'SHA-1': 'SHA-1', SHA256: 'SHA-256', 'SHA-256': 'SHA-256', SHA384: 'SHA-384', 'SHA-384': 'SHA-384', SHA512: 'SHA-512', 'SHA-512': 'SHA-512' };
+  const dig = async (alg, d) => new Uint8Array(await S().digest(alg, d));
+  const key = k => S().importKey('raw', k, 'AES-CBC', false, ['encrypt', 'decrypt']);
+  const u8 = x => x instanceof Uint8Array ? x : new Uint8Array(x);
+  // AES-CBC tanpa padding (WebCrypto selalu pakai PKCS#7): tambahkan satu blok padding palsu yang valid lalu dekripsi.
+  async function cbcRaw(k, iv, data) {
+    if (!data.length) return data; if (data.length % 16) throw new Error('Data terenkripsi tidak utuh.');
+    const last = data.slice(-16), pad = new Uint8Array(await S().encrypt({ name: 'AES-CBC', iv: last }, k, new Uint8Array(16).fill(16))).slice(0, 16);
+    return new Uint8Array(await S().decrypt({ name: 'AES-CBC', iv }, k, cat(data, pad)));
+  }
+  async function ecbRaw(k, data) { const o = await cbcRaw(k, new Uint8Array(16), data); for (let i = 16; i < o.length; i++) o[i] ^= data[i - 16]; return o; }
+  // ambil file dalam kontainer CFB (format file Office terenkripsi)
+  function streams(buf) {
+    const b = u8(buf); if (!(b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0)) return null;
+    let c; try { c = XLSX.CFB.read(b, { type: 'array' }); } catch (e) { return null; }
+    const f = n => { const e = XLSX.CFB.find(c, n) || XLSX.CFB.find(c, '/' + n); return e && e.content ? u8(e.content) : null; };
+    const info = f('EncryptionInfo'), pkg = f('EncryptedPackage'); return info && pkg ? { info, pkg } : null;
+  }
+  const isEncrypted = buf => !!streams(buf);
+  const attrs = (xml, tag) => { const m = xml.match(new RegExp('<(?:[\\w-]+:)?' + tag + '\\b([^>]*)>')); if (!m) return null; const o = {}; m[1].replace(/([\w:-]+)\s*=\s*"([^"]*)"/g, (_, k, v) => { o[k] = v; }); return o; };
+  async function agile(info, pkg, pw) {
+    const xml = new TextDecoder().decode(info.slice(8)), kd = attrs(xml, 'keyData'), ke = attrs(xml, 'encryptedKey');
+    if (!kd || !ke) throw new Error('Format enkripsi tidak dikenali.');
+    const H = HASH[ke.hashAlgorithm], HK = HASH[kd.hashAlgorithm]; if (!H || !HK) throw new Error('Algoritma ' + ke.hashAlgorithm + ' belum didukung.');
+    if (!/AES/i.test(ke.cipherAlgorithm || 'AES') || !/CBC/i.test(ke.cipherChaining || 'CBC')) throw new Error('Jenis enkripsi ' + ke.cipherAlgorithm + ' belum didukung.');
+    const spin = +ke.spinCount, kb = +ke.keyBits / 8, bs = +ke.blockSize || 16, salt = b64(ke.saltValue);
+    let h = await dig(H, cat(salt, te(pw))); for (let i = 0; i < spin; i++) h = await dig(H, cat(le32(i), h));
+    const iv = fit(salt, bs, 0x36), dk = async blk => key(fit(await dig(H, cat(h, blk)), kb, 0x36));
+    const vIn = (await cbcRaw(await dk(Uint8Array.of(0xfe, 0xa7, 0xd2, 0x76, 0x3b, 0x4b, 0x9e, 0x79)), iv, b64(ke.encryptedVerifierHashInput))).slice(0, salt.length);
+    const vHash = await cbcRaw(await dk(Uint8Array.of(0xd7, 0xaa, 0x0f, 0x6d, 0x30, 0x61, 0x34, 0x4e)), iv, b64(ke.encryptedVerifierHashValue));
+    const want = await dig(H, vIn); if (!eq(want, vHash.slice(0, want.length))) return null; // password salah
+    const sk = await key((await cbcRaw(await dk(Uint8Array.of(0x14, 0x6e, 0x0b, 0xe7, 0xab, 0xac, 0xd0, 0xd6)), iv, b64(ke.encryptedKeyValue))).slice(0, +kd.keyBits / 8));
+    const size = new DataView(pkg.buffer, pkg.byteOffset).getUint32(0, true), ks = b64(kd.saltValue), kbs = +kd.blockSize || 16, out = new Uint8Array(Math.ceil((pkg.length - 8) / 16) * 16);
+    for (let o = 8, i = 0; o < pkg.length; o += 4096, i++) { const seg = pkg.slice(o, Math.min(o + 4096, pkg.length)); out.set(await cbcRaw(sk, fit(await dig(HK, cat(ks, le32(i))), kbs, 0x36), seg.length % 16 ? fit(seg, Math.ceil(seg.length / 16) * 16, 0) : seg), o - 8); }
+    return out.slice(0, size);
+  }
+  async function standard(info, pkg, pw) {
+    const v = new DataView(info.buffer, info.byteOffset, info.byteLength), hs = v.getUint32(8, true), alg = v.getUint32(20, true), bits = v.getUint32(28, true);
+    if (![0x660E, 0x660F, 0x6610].includes(alg)) throw new Error('Jenis enkripsi lama (RC4) belum didukung. Simpan ulang file di Excel sebagai .xlsx.');
+    let p = 12 + hs; const ss = v.getUint32(p, true), salt = info.slice(p + 4, p + 4 + ss); p += 4 + ss;
+    const ev = info.slice(p, p + 16), hsz = v.getUint32(p + 16, true), evh = info.slice(p + 20, p + 52);
+    let h = await dig('SHA-1', cat(salt, te(pw))); for (let i = 0; i < 50000; i++) h = await dig('SHA-1', cat(le32(i), h));
+    h = await dig('SHA-1', cat(h, le32(0)));
+    const x = n => { const b = new Uint8Array(64).fill(n); for (let i = 0; i < h.length; i++) b[i] ^= h[i]; return b; };
+    const k = await key(cat(await dig('SHA-1', x(0x36)), await dig('SHA-1', x(0x5c))).slice(0, (bits || 128) / 8));
+    const vf = await ecbRaw(k, ev), vh = await ecbRaw(k, evh); if (!eq(await dig('SHA-1', vf), vh.slice(0, hsz))) return null; // password salah
+    const size = new DataView(pkg.buffer, pkg.byteOffset).getUint32(0, true), body = pkg.slice(8);
+    return (await ecbRaw(k, body.slice(0, body.length - body.length % 16))).slice(0, size);
+  }
+  // hasil: Uint8Array (isi .xlsx biasa) atau null bila password salah
+  async function decrypt(buf, pw) {
+    const s = streams(buf); if (!s) throw new Error('Bukan file Office terenkripsi.');
+    const v = new DataView(s.info.buffer, s.info.byteOffset, s.info.byteLength), maj = v.getUint16(0, true), min = v.getUint16(2, true);
+    if (maj === 4 && min === 4) return agile(s.info, s.pkg, pw);
+    if ((maj === 3 || maj === 4) && min === 2) return standard(s.info, s.pkg, pw);
+    throw new Error('Versi enkripsi ' + maj + '.' + min + ' belum didukung.');
+  }
+  return { isEncrypted, decrypt };
+})();
+let XPW = null; // password file Excel, hanya di memori selama satu kali proses lalu dihapus
+function askXlsPw(name, check) {
+  return new Promise((res, rej) => { const d = $('#dlgXpw'), inp = $('#xpwIn'), msg = $('#xpwMsg'), ok = $('#xpwOk'), sk = $('#xpwSkip'); let busy = false;
+    $('#xpwFile').textContent = name; inp.value = ''; msg.textContent = ''; ok.disabled = sk.disabled = false;
+    const end = (v, e) => { ok.onclick = sk.onclick = inp.onkeydown = d.oncancel = null; inp.value = ''; if (d.open) d.close(); e ? rej(e) : res(v); };
+    const go = async () => { if (busy) return; const pw = inp.value; if (!pw) return inp.focus(); busy = true; ok.disabled = sk.disabled = true; msg.style.color = ''; msg.textContent = 'Memeriksa password… (beberapa detik)';
+      let out; try { out = await check(pw); } catch (e) { busy = false; return end(null, e); } busy = false; ok.disabled = sk.disabled = false;
+      if (out) return end(out); msg.style.color = 'var(--p1)'; msg.textContent = 'Password salah. Coba lagi.'; inp.select(); };
+    ok.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; sk.onclick = () => { if (!busy) end(null); }; d.oncancel = e => { e.preventDefault(); if (!busy) end(null); };
+    d.showModal(); inp.focus(); });
+}
+async function openLocked(name, buf) {
+  if (!(window.crypto && crypto.subtle)) throw new Error('browser ini tidak bisa membuka file berpassword. Buka dashboard lewat Chrome (alamat https).');
+  $('#progTxt').textContent = `Membuka kunci ${name}…`; await sleep(30);
+  const first = await OffDec.decrypt(buf, XPW || 'VelvetSweatshop'); if (first) return first; // coba password yang barusan dipakai (atau kunci bawaan Excel)
+  return askXlsPw(name, async pw => { const out = await OffDec.decrypt(buf, pw); if (out) XPW = pw; return out; });
+}
 // ---------- olah data (admin) ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function log(t, col) { const l = $('#log'); l.hidden = false; const li = document.createElement('li'); li.textContent = t; if (col) li.style.color = col; l.appendChild(li); l.scrollTop = l.scrollHeight; }
 async function runProcess(files) {
   files = [...files].filter(f => /\.(xlsx|xls|csv)$/i.test(f.name) && !f.name.startsWith('~$')); if (!files.length) return;
-  $('#saveBox').hidden = true; EXTRA = {}; finishExtras(); $('#log').innerHTML = ''; $('#prog').style.width = '0';
+  XPW = null; $('#saveBox').hidden = true; EXTRA = {}; finishExtras(); $('#log').innerHTML = ''; $('#prog').style.width = '0';
   for (let i = 0; i < 100 && !window.XLSX; i++) await sleep(100); if (!window.XLSX) return log('Pustaka Excel gagal dimuat. Periksa internet lalu muat ulang.', 'var(--br)');
   const S = Core.newStore(), tot = files.reduce((s, f) => s + f.size, 0); let done = 0;
   for (const f of files) {
     $('#progTxt').textContent = `Membaca ${f.name} (${fmt(f.size / 1048576, 1)} MB)…`; await sleep(30);
-    try { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false, cellNF: false, cellHTML: false, cellText: false }); let type = null; const ex = extraParse(wb, f.name); if (ex) { addExtra(ex); log('✓ ' + f.name + ' → ' + ex.label); done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; continue; }
+    try { let buf = await f.arrayBuffer(); if (OffDec.isEncrypted(buf)) { buf = await openLocked(f.name, buf); if (!buf) { log(`– ${f.name}: berpassword, dilewati`, 'var(--mut)'); done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; continue; } log(`🔓 ${f.name}: password diterima, file dibuka`); $('#progTxt').textContent = `Membaca ${f.name}…`; }
+      const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellNF: false, cellHTML: false, cellText: false }); let type = null; const ex = extraParse(wb, f.name); if (ex) { addExtra(ex); log('✓ ' + f.name + ' → ' + (ex.label || ({ lbkb: 'LBKB gangguan baca', swacam: 'Swacam', baca: 'Baca Ulang', pju: 'PJU' })[ex.kind] || ex.kind)); done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; continue; }
       for (const sn of wb.SheetNames) { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false }); type = Core.ingest(S, rows, f.name); if (type) break; }
       const L = S.files.at(-1); log(type ? `✓ ${f.name} → ${({ dil: 'DATA DIL', pasca: 'pemakaian pasca', token: 'pembelian token', tb: 'tidak beli token', ct: 'daftar CT', ktpasca: 'KWH tua pasca', lpb: 'LPB kWh tua' })[type]} (${fmt(L.n)} IDPEL)` : `– ${f.name}: tidak dikenali, dilewati`, type ? '' : 'var(--mut)');
     } catch (e) { log(`✗ ${f.name}: ${errText(e)}`, 'var(--br)'); }
     done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; await sleep(10);
   }
-  finishExtras(); if (!S.files.some(x => x.type !== '?')) { $('#progTxt').textContent = 'Selesai.'; return; }
+  XPW = null; finishExtras(); if (!S.files.some(x => x.type !== '?')) { $('#progTxt').textContent = 'Selesai.'; return; }
   if (!S.dil.size) log('Peringatan: DATA DIL tidak ditemukan.', 'var(--br)');
   $('#progTxt').textContent = 'Menggabungkan per IDPEL…'; await sleep(30);
   const R = Core.finalize(S, { all: true }); setData(R, true);
@@ -1438,7 +1526,7 @@ const setTheme = t => { if (t) document.documentElement.dataset.theme = t; else 
 try { setTheme(localStorage.getItem('te-theme') || ''); } catch (e) {}
 $('#btnTheme').onclick = () => { const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme:dark)').matches); setTheme(dark ? 'light' : 'dark'); };
 $('#topQ').addEventListener('submit', e => { e.preventDefault(); const v = $('#topQin').value.trim(); if (!v) return; $('#cBy').value = /^\d{6,}$/.test(v.replace(/\s/g, '')) ? 'i' : 'n'; $('#q2').value = v; CUR = 'pelanggan'; route('pelanggan'); cari(); });
-if (window.__TEST__) window.__te = { extraParse, addExtra, finishExtras, saveExtras };
+if (window.__TEST__) window.__te = { extraParse, addExtra, finishExtras, saveExtras, OffDec };
 
 // ---------- Realisasi Tagihan Susulan P2TL ----------
 function parseTS(wb, name) {
@@ -1727,7 +1815,7 @@ function parseLBKB(wb, name) {
 function parseSwacam(wb, name) {
   const sn = wb.SheetNames.find(s => /BACA METER MANDIRI|MANDIRI/i.test(s)) || wb.SheetNames[0];
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
-  const h = rows.findIndex(r => r && r.some(c => /^IDPEL$/i.test(String(c ?? '').trim())) && r.some(c => /PEMKWH|STAND KIRIM/i.test(String(c ?? ''))));
+  const h = rows.findIndex(r => r && r.some(c => /^IDPEL$/i.test(String(c ?? '').trim())) && r.some(c => /PEMKWH|STAND KIRIM/i.test(String(c ?? ''))) && !r.some(c => /PEMKWH ?BU|STAN METER BU/i.test(String(c ?? '')))); // kolom ...BU = file Baca Ulang, bukan Swacam
   if (h < 0) return null;
   const H = rows[h].map(c => String(c ?? '').trim().toUpperCase()), ix = re => H.findIndex(x => re.test(x));
   const c = { id: ix(/^IDPEL$/), nm: ix(/^NAMA$/), tf: ix(/^TARIF$/), dy: ix(/^DAYA$/), rbm: ix(/KODE RBM/), tgl: ix(/TGL KIRIM/), kwh: ix(/PEMKWH/), jn: ix(/JAM NYALA/) };
@@ -1762,7 +1850,7 @@ function parseBacaUlang(wb, name) {
 let BACAM = '';
 async function renderBacaUlang() {
   const el = $('#baBody'); el.innerHTML = emptyBox('Memuat…');
-  try { const d = await loadKind('baca'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>BACA ULANG</b> (file sudah dibuka proteksinya), lalu Simpan.');
+  try { const d = await loadKind('baca'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>BACA ULANG</b> (file berpassword boleh langsung dipilih), lalu Simpan.');
     const ms = Object.keys(d.months).sort(); if (!ms.includes(BACAM)) BACAM = ms.at(-1);
     const recs = d.months[BACAM];
     const sel = `<select id="baM" style="width:auto">${ms.map(m => `<option ${m === BACAM ? 'selected' : ''}>${m}</option>`).reverse().join('')}</select>`;
