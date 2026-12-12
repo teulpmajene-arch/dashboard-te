@@ -1574,7 +1574,7 @@ async function renderTS() {
 
 
 // ---------- PJU Non Meter (dashboard + peta GPS) ----------
-const RABV = 'RAB-5 (12 Des)';
+const RABV = 'RAB-6 (12 Des)';
 function parsePJU(wb, name) {
   const S = v => String(v ?? '').trim();
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
@@ -1624,7 +1624,7 @@ function parsePJU(wb, name) {
           const grid = []; for (let i = r + 1; i <= r1; i++) { const g = []; for (let j = cl; j <= cr; j++) g.push(val(cell(i, j))); if (g.some(v => v != null)) grid.push(g); }
           const keep = grid[0] ? grid[0].map((_, j) => grid.some(g => g[j] != null)) : []; out.skema.push({ title: S(R[c]), grid: grid.map(g => g.filter((_, j) => keep[j])) }); }
       } }
-    const info = { sn, found: ['pivot', 'count', 'skema'].filter(k => out[k].length) }; if (rabInfo.sheets.length < 30) rabInfo.sheets.push(info);
+    const info = { sn, found: ['pivot', 'count', 'skema'].filter(k => out[k].length), n: { pivot: out.pivot.length, count: out.count.length, skema: out.skema.length } }; if (rabInfo.sheets.length < 30) rabInfo.sheets.push(info);
     if (!info.found.length) continue;
     // kabupaten sheet: dari nama sheet, lalu judul kotak skema (… KAB MAJENE / KAB POLEWALI MANDAR), lalu IDPEL di sheet yang sama
     const tks = [...new Set(out.skema.map(x => tkab(x.title)).filter(Boolean))], ik = Object.keys(idpel).filter(k => idpel[k].some(x => x.sh === sn));
@@ -1637,7 +1637,10 @@ function parsePJU(wb, name) {
       if (x.ty === 'skema') kab = tkab(x.t.title);
       else { const v = {}; x.t.rows.forEach(r => { const o = vote[String(r[0] ?? '').toUpperCase()]; if (o) for (const k in o) v[k] = (v[k] || 0) + o[k]; }); const best = Object.entries(v).sort((a, b) => b[1] - a[1])[0]; kab = best ? best[0] : null; }
       kab = kab || x.sk; x.info.kab = [...new Set([...(x.info.kab ? x.info.kab.split(', ') : []), kab || '?'])].join(', ');
-      if (kab && !(rab[kab] && rab[kab][x.ty])) (rab[kab] = rab[kab] || {})[x.ty] = x.t; } };
+      // pilih tabel terbaik per kabupaten: tabel rekap (ada Grand Total, judul SUM of …, nama cluster unik) mengalahkan tabel data mentah
+      x.kab = kab; x.sc = x.ty === 'skema' ? 1 : (x.t.rows.some(r => /^GRAND\s*TOTAL$/i.test(String(r[0]))) ? 4 : 0) + (/^(SUM|JUMLAH|COUNTA?|HITUNG)/i.test(String(x.t.head[1] || '')) ? 2 : 0) + (new Set(x.t.rows.map(r => String(r[0]))).size === x.t.rows.length ? 2 : 0) + (x.t.rows.length <= 80 ? 1 : 0); }
+    for (const x of cand) { if (!x.kab) continue; const cur = rab[x.kab] && rab[x.kab]['_' + x.ty]; if (!cur || x.sc > cur) { (rab[x.kab] = rab[x.kab] || {})[x.ty] = x.t; rab[x.kab]['_' + x.ty] = x.sc; } }
+    for (const k in rab) for (const ty of ['pivot', 'count', 'skema']) delete rab[k]['_' + ty]; };
   const withId = o => { placeRab(o.kabs || {}); if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; o.rabInfo = rabInfo; return o; };
   // 1) utamakan sheet berkoordinat (kolom TIKOR)
   for (const sn of wb.SheetNames) {
@@ -1717,13 +1720,13 @@ async function renderPJU() {
         eksT != null ? card('📄', '#c8371e', 'Rekening setahun sekarang', eksT, 'tanpa meter · Rp ' + fmt(eksT)) : '', renT != null ? card('🔌', '#d98a00', 'Rekening setahun setelah meter', renT, 'Rp ' + fmt(renT)) : '',
         ...sv.map((v, i) => v != null ? card(i ? '📈' : '💰', v < 0 ? '#c8371e' : '#1f8a4c', 'Saving tahun ' + (i + 1), v, i ? 'hemat rekening setahun' : 'hemat setahun dikurangi investasi') : '')].join('');
       const ctr = html => `<div style="display:flex;justify-content:center;margin-top:6px"><div class="tbl rabT" style="width:fit-content;max-width:100%;max-height:none">${html}</div></div>`;
-      const tHtml = t => ctr(`<table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''} style="white-space:normal;min-width:${j ? 90 : 70}px">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => { const gt = /^GRAND\s*TOTAL$/i.test(String(r[0])); return `<tr${gt ? ' class="gt"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${rv(v)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`);
+      const tHtml = t => ctr(`<table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''} style="white-space:normal;min-width:${j ? 90 : 70}px">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => { const gt = /^GRAND\s*TOTAL$/i.test(String(r[0])); return `<tr${gt ? ' class="gt"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${j && (v == null || v === '') ? '<span class="mut">–</span>' : rv(v)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`);
       const skHtml = SK ? ctr(`<table><tbody>${SK.grid.map((g, i) => `<tr${i ? '' : ' class="hd"'}>${g.map(v => `<td${isN(v) ? ' class="n"' : ''}${/^(TOTAL|INVESTASI|REKENING TAHUNAN)$/i.test(String(v ?? '')) || /^SAVING/i.test(String(v ?? '')) || /^KONDISI/i.test(String(v ?? '')) ? ' style="font-weight:700"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`) : '';
       const h4 = (t, sub) => `<h3 style="font-size:16px;text-align:center;margin:18px 0 0">${t}</h3>${sub ? `<p class="sm mut" style="text-align:center;margin:2px 0 0">${sub}</p>` : ''}`;
       return `<section class="panel rabP" style="margin:14px auto 0;max-width:1180px"><h3 style="text-align:center;font-size:19px">RAB meterisasi PJU · Kab. ${k === 'Polman' ? 'Polewali Mandar' : 'Majene'}</h3><p class="sm mut" style="text-align:center;margin:2px 0 10px">Dari sheet Skema 1 ${esc(k)}: biaya pasang meter per cluster dan perkiraan penghematan rekening.</p>
         ${cards ? `<div class="kgrid">${cards}</div>` : ''}${sv[0] != null && eksT != null ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Hemat setahun = rekening sekarang − rekening setelah meter. Saving tahun 1 sudah dikurangi investasi.</p>` : ''}
-        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR') + tHtml(tb) : ''}${C && !tb ? h4('Titik per cluster') + tHtml(C) : ''}
-        ${SK ? h4(esc(SK.title)) + skHtml : ''}
+        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR. Sel kosong ditandai –.') + tHtml(tb) : ''}
+        <div class="g2" style="align-items:start;margin-top:6px">${C ? `<div>${h4('Titik per cluster', 'Jumlah titik PJU di tiap cluster')}${tHtml({ head: ['Cluster', 'Jumlah titik'], rows: C.rows.map(r => [/^GRAND/i.test(String(r[0])) ? 'Grand Total' : r[0], r[1]]) })}</div>` : ''}${SK ? `<div>${h4(esc(SK.title), 'Rekening sebelum dan sesudah meterisasi')}${skHtml}</div>` : ''}</div>
         <p class="sm mut" style="text-align:center;margin:10px 0 0">Terbaca dari file: tabel biaya ${P ? fmt(P.rows.filter(r => !/^GRAND/i.test(String(r[0]))).length) + ' cluster' : 'tidak ditemukan'} · tabel titik ${C ? fmt(C.rows.filter(r => !/^GRAND/i.test(String(r[0]))).length) + ' cluster' : 'tidak ditemukan'} · kotak skema ${SK ? fmt(SK.grid.length) + ' baris' : 'tidak ditemukan'} · ${RABV}</p></section>`; };
     const RI = d.rabInfo, fnd = { pivot: 'biaya per cluster', count: 'titik per cluster', skema: 'kotak skema' };
     const riList = RI ? RI.sheets.map(x => `<li>${esc(x.sn)}: ${x.found.length ? x.found.map(f => fnd[f]).join(', ') + (x.kab ? ' → ' + esc(x.kab) : ' → kabupaten tidak dikenali') : 'tidak ada tabel RAB'}</li>`).join('') : '';
