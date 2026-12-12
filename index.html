@@ -118,6 +118,7 @@ button.iconbtn{min-height:40px;min-width:40px;padding:0 10px;border-color:var(--
 .scrim{position:fixed;inset:0;background:#0007;z-index:900}
 @media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:0;bottom:0;width:284px;z-index:1000;transform:translateX(-105%);transition:transform .2s}.side.open{transform:none;box-shadow:0 0 40px #0005}.topq,#who,#btnPw{display:none}}
 @media(min-width:901px){#sideX{display:none}.shell.mini{grid-template-columns:minmax(0,1fr)}.shell.mini .side{display:none}}
+.rabT table{border-collapse:collapse}.rabT th{background:color-mix(in srgb,#0b7fc0 12%,var(--pn));color:var(--ink)}.rabT tr.gt td{font-weight:700;border-top:2px solid var(--ink);background:color-mix(in srgb,#0b7fc0 8%,var(--pn))}.rabT tr.hd td{font-weight:700;background:color-mix(in srgb,#0bb5c0 18%,var(--pn))}.rabT tbody tr:nth-child(even):not(.gt) td{background:color-mix(in srgb,var(--ln) 25%,transparent)}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .kc{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px;box-shadow:var(--sh);display:block;text-decoration:none;color:var(--ink)}
 .kc b{display:block;font-size:clamp(22px,2.6vw,28px);line-height:1.15;font-variant-numeric:tabular-nums}.kc span{font-size:13.5px;color:var(--mut)}.kc .d{display:block;font-size:13px;font-weight:600;margin-top:2px}
@@ -1610,7 +1611,7 @@ function parsePJU(wb, name) {
       return { head, rows: rs }; };
     for (let r = 0; r < rows.length; r++) { const R = rows[r]; if (!R) continue;
       for (let c = 0; c < R.length; c++) { const t = S(R[c]).toUpperCase(); if (!t) continue;
-        if (/^(SUM|JUMLAH|TOTAL)\s*(OF|DARI)?\s*KONVERSI/.test(T(r, c + 1)) && !/KONVERSI/.test(t) && !out.pivot) out.pivot = table(r, c);
+        if (!out.pivot && !/KONVERSI/.test(t) && (/^(SUM|JUMLAH|TOTAL)\s*(OF|DARI)?\s*KONVERSI/.test(T(r, c + 1)) || (t === 'CLUSTER' && R.slice(c + 1, c + 14).some(v => /DAYA\s*TERDEKAT|RP\s*SR|UJL/i.test(S(v)))))) out.pivot = table(r, c);
         else if (/^(COUNTA?|HITUNG\w*|JUMLAH)\s*(OF|DARI)\s*CLUSTER/.test(T(r, c + 1)) && !out.count) out.count = table(r, c);
         else if (/SKEMA\s+METERISASI/.test(t) && !out.skema) {
           let r1 = r + 1; for (; r1 < rows.length && r1 < r + 25; r1++) if (rows[r1] && rows[r1].some(v => /SAVING\s*TAHUN\s*3/i.test(S(v)))) break;
@@ -1678,6 +1679,36 @@ async function renderPJU() {
     const rv = v => typeof v === 'number' ? fmt(v, Number.isInteger(v) ? 0 : 2) : esc(v ?? '');
     const rTab = (t, bold) => t ? `<div class="tbl"><table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr${/^GRAND\s*TOTAL$/i.test(String(r[0])) ? ' style="font-weight:700"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
     const rSk = sk => sk ? `<div class="tbl"><table><tbody>${sk.grid.map(g => `<tr>${g.map(v => `<td${typeof v === 'number' ? ' class="n"' : ''}${/^(TOTAL|DAYA|JAM NYALA|RP\/KWH)$/i.test(String(v ?? '')) ? ' style="font-weight:700"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+    const rabSec = k => { const R = d.rab[k], P = R.pivot, C = R.count, SK = R.skema, isN = v => typeof v === 'number';
+      // angka kunci dari kotak skema (urutan baris: eksisting lalu rencana)
+      const skv = re => !SK ? [] : SK.grid.filter(g => g.some(v => re.test(String(v ?? '')))).map(g => { const ns = g.filter(isN); return ns.length ? ns[ns.length - 1] : null; });
+      const thn = skv(/REKENING\s*TAHUNAN/i), bln = skv(/REKENING\s*BULANAN/i), inv = skv(/^INVESTASI/i)[0], sv = [1, 2, 3].map(i => skv(new RegExp('SAVING\\s*TAHUN\\s*' + i, 'i'))[0]);
+      const eksT = thn[0] ?? (bln[0] != null ? bln[0] * 12 : null), renT = thn[1] ?? (bln[1] != null ? bln[1] * 12 : null);
+      const gtOf = t => t && t.rows.find(r => /^GRAND\s*TOTAL$/i.test(String(r[0])));
+      const cnt = {}; if (C) C.rows.forEach(r => { cnt[String(r[0]).toUpperCase()] = r[1]; }); const titik = gtOf(C) ? gtOf(C)[1] : null;
+      // tabel biaya per cluster: judul kolom dibuat mudah dibaca, jumlah titik digabung, total biaya = BP + UJL + SLO + biaya SR
+      let tb = null;
+      if (P) { const H = P.head.map(h => String(h).toUpperCase()), fi = re => H.findIndex(h => re.test(h));
+        const ix = { bp: fi(/^BP$/), ujl: fi(/UJL/), rps: fi(/RP\s*SR/), ext: H.length - 1 }; const hasExt = H[ix.ext] === 'TOTAL' && ix.ext > 0, canSum = ix.bp > 0 && ix.ujl > 0 && ix.rps > 0;
+        const lab = h => { const u = String(h).toUpperCase().replace(/^(SUM|JUMLAH|TOTAL)\s*(OF|DARI)\s*/, '');
+          return u === 'CLUSTER' || /ROW LABELS|LABEL BARIS/.test(u) ? 'Cluster' : /KONVERSI VA MIN/.test(u) ? 'Konversi VA min' : /KONVERSI VA MAX/.test(u) ? 'Konversi VA max' : /KONVERSI VA/.test(u) ? 'Konversi VA' : /DAYA TERDEKAT/.test(u) ? 'Daya terdekat (VA)' : u === 'BP' ? 'BP (Rp)' : /UJL/.test(u) ? 'UJL + SLO (Rp)' : /^SR\s*\(M\)/.test(u) ? 'Panjang SR (m)' : /RP\s*SR/.test(u) ? 'Biaya SR (Rp)' : String(h); };
+        const cols = P.head.map((h, j) => j).filter(j => !(hasExt && j === ix.ext));
+        const head = [lab(P.head[0])].concat(C ? ['Jumlah titik'] : [], cols.slice(1).map(j => lab(P.head[j])), canSum || hasExt ? ['Total biaya (Rp)'] : []);
+        const rows = P.rows.map(r => { const gt = /^GRAND\s*TOTAL$/i.test(String(r[0])); const tot = gt && hasExt && isN(r[ix.ext]) ? r[ix.ext] : canSum ? [ix.bp, ix.ujl, ix.rps].reduce((a, j) => a + (isN(r[j]) ? r[j] : 0), 0) : (hasExt ? r[ix.ext] : null);
+          return [gt ? 'Grand Total' : r[0]].concat(C ? [cnt[String(r[0]).toUpperCase()] ?? null] : [], cols.slice(1).map(j => r[j]), canSum || hasExt ? [tot] : []); });
+        tb = { head, rows }; }
+      const card = (ico, c, t, v, sub) => `<div class="kc kc2" style="--c:${c}"><div class="hd"><span class="ico">${ico}</span>${t}</div><b style="${isN(v) && v < 0 ? 'color:#c8371e' : ''}">${v == null ? '–' : t === 'Titik PJU' ? fmt(v) : fmtRp(v)}</b><span class="d mut">${sub}</span></div>`;
+      const cards = [titik != null ? card('💡', '#0b7fc0', 'Titik PJU', titik, 'akan dimeterisasi') : '', inv != null ? card('🧾', '#7a4cc2', 'Investasi', inv, isN(inv) ? 'Rp ' + fmt(inv) : '') : '',
+        eksT != null ? card('📄', '#c8371e', 'Rekening setahun sekarang', eksT, 'tanpa meter · Rp ' + fmt(eksT)) : '', renT != null ? card('🔌', '#d98a00', 'Rekening setahun setelah meter', renT, 'Rp ' + fmt(renT)) : '',
+        ...sv.map((v, i) => v != null ? card(i ? '📈' : '💰', v < 0 ? '#c8371e' : '#1f8a4c', 'Saving tahun ' + (i + 1), v, i ? 'hemat rekening setahun' : 'hemat setahun dikurangi investasi') : '')].join('');
+      const ctr = html => `<div style="display:flex;justify-content:center;margin-top:6px"><div class="tbl rabT" style="width:fit-content;max-width:100%;max-height:none">${html}</div></div>`;
+      const tHtml = t => ctr(`<table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''} style="white-space:normal;min-width:${j ? 90 : 70}px">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => { const gt = /^GRAND\s*TOTAL$/i.test(String(r[0])); return `<tr${gt ? ' class="gt"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${rv(v)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`);
+      const skHtml = SK ? ctr(`<table><tbody>${SK.grid.map((g, i) => `<tr${i ? '' : ' class="hd"'}>${g.map(v => `<td${isN(v) ? ' class="n"' : ''}${/^(TOTAL|INVESTASI|REKENING TAHUNAN)$/i.test(String(v ?? '')) || /^SAVING/i.test(String(v ?? '')) || /^KONDISI/i.test(String(v ?? '')) ? ' style="font-weight:700"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`) : '';
+      const h4 = (t, sub) => `<h3 style="font-size:16px;text-align:center;margin:18px 0 0">${t}</h3>${sub ? `<p class="sm mut" style="text-align:center;margin:2px 0 0">${sub}</p>` : ''}`;
+      return `<section class="panel rabP" style="margin:14px auto 0;max-width:1180px"><h3 style="text-align:center;font-size:19px">RAB meterisasi PJU · Kab. ${k === 'Polman' ? 'Polewali Mandar' : 'Majene'}</h3><p class="sm mut" style="text-align:center;margin:2px 0 10px">Dari sheet Skema 1 ${esc(k)}: biaya pasang meter per cluster dan perkiraan penghematan rekening.</p>
+        ${cards ? `<div class="kgrid">${cards}</div>` : ''}${sv[0] != null && eksT != null ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Hemat setahun = rekening sekarang − rekening setelah meter. Saving tahun 1 sudah dikurangi investasi.</p>` : ''}
+        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR') + tHtml(tb) : ''}${C && !tb ? h4('Titik per cluster') + tHtml(C) : ''}
+        ${SK ? h4(esc(SK.title)) + skHtml : ''}</section>`; };
     const RI = d.rabInfo, fnd = { pivot: 'biaya per cluster', count: 'titik per cluster', skema: 'kotak skema' };
     const riList = RI ? RI.sheets.map(x => `<li>${esc(x.sn)}: ${x.found.length ? x.found.map(f => fnd[f]).join(', ') + (x.kab ? ' → ' + esc(x.kab) : ' → kabupaten tidak dikenali') : 'tidak ada tabel RAB'}</li>`).join('') : '';
     const rabWhy = !RI ? `Unggahan terakhir dibuat dengan versi halaman lama, jadi tabel RAB belum ikut terbaca. Muat ulang halaman (tutup lalu buka lagi, atau Ctrl+F5) sampai tulisan versi di bawah muncul, lalu unggah ulang <b>PJU 32930.xlsx</b> di <b>Admin › Olah data Excel</b> dan Simpan.`
@@ -1685,8 +1716,7 @@ async function renderPJU() {
     const rabMiss = ['Majene', 'Polman'].filter(k => (PJUK === 'Semua' || PJUK === k) && !(d.rab && d.rab[k]));
     const rabNote = rabMiss.length ? `<section class="panel" style="margin-top:12px"><h3>RAB meterisasi PJU · ${rabMiss.join(' & ')}</h3><p class="sm mut" style="margin:4px 0 0">${rabWhy}</p><p class="sm mut" style="margin:6px 0 0">Versi pembaca: ${RABV}</p></section>` : '';
     const rabHtml = !d.rab ? rabNote
-      : rabNote + rabKabs.map(k => { const R = d.rab[k]; return `<section class="panel" style="margin-top:12px"><h3>RAB meterisasi PJU · ${esc(k)}</h3>${R.pivot ? `<p class="sm mut" style="margin:4px 0 6px">Biaya per cluster: daya terdekat, BP, UJL + SLO, panjang SR dan biaya SR.</p>${rTab(R.pivot)}` : ''}
-        <div class="g2" style="margin-top:10px"><div>${R.count ? `<h3 style="font-size:15px">Titik per cluster</h3>${rTab(R.count)}` : ''}</div><div>${R.skema ? `<h3 style="font-size:15px">${esc(R.skema.title)}</h3>${rSk(R.skema)}` : ''}</div></div></section>`; }).join('');
+      : rabNote + rabKabs.map(rabSec).join('');
     const kabNote = geoN ? `<p class="sm mut" style="margin:6px 0 0">Wilayah tiap titik ditentukan dari koordinat GPS (batas Kabupaten Majene): Majene ${fmt(all.filter(r => r.kab === 'Majene').length)} titik, Polman ${fmt(all.filter(r => r.kab === 'Polman').length)} titik.${mvUP || mvUM ? ` Kolom UNIT tidak cocok dengan koordinat pada ${mvUP ? fmt(mvUP) + ' titik (UNIT Polman, lokasi Majene)' : ''}${mvUP && mvUM ? ' dan ' : ''}${mvUM ? fmt(mvUM) + ' titik (UNIT Majene, lokasi Polman)' : ''}; yang dipakai koordinatnya.` : ''}${geoN < all.length ? ` ${fmt(all.length - geoN)} titik tanpa koordinat memakai kolom UNIT.` : ''}</p>` : '';
     if (d.survey === true || (recs[0] && 'j' in recs[0])) {
       const nyala = recs.filter(r => /NYALA/.test(r.m)).length, padam = recs.filter(r => /PADAM/.test(r.m)).length;
