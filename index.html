@@ -1001,7 +1001,7 @@ function lineChart(labels, series, o = {}) {
     <div class="leg">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join('')}</div>`;
 }
 const hbars = (pairs, tot) => { const mx = Math.max(...pairs.map(p => p[1]), 1); return pairs.map(([k, v]) => `<div class="hbar"><span title="${esc(k)}">${esc(k || '(kosong)')}</span><i style="width:${(v / mx * 100).toFixed(1)}%"></i><b>${fmt(v)}</b></div>`).join(''); };
-function xlsDownload(name, aoa, sheet) { if (!window.XLSX) return toast('Pustaka Excel belum siap, coba lagi.'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), (sheet || 'Data').slice(0, 30)); XLSX.writeFile(wb, name); }
+function xlsDownload(name, aoa, sheet, more) { if (!window.XLSX) return toast('Pustaka Excel belum siap, coba lagi.'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), (sheet || 'Data').slice(0, 30)); (more || []).forEach(([n, a]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n.slice(0, 30))); XLSX.writeFile(wb, name); }
 function mkMap(el) {
   const osm = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }), sat = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: 'Esri' });
   const m = L.map(el, { preferCanvas: true, layers: [osm] }).setView([-3.5, 118.97], 12); L.control.layers({ 'Peta jalan': osm, 'Satelit': sat }).addTo(m); return m;
@@ -1125,7 +1125,7 @@ function addExtra(x) {
   else if (x.kind === 'lbkb') { const d = EXTRA.lbkb || (EXTRA.lbkb = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
   else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm, rbmKwh: x.rbmKwh, rbmDay: x.rbmDay }; }
   else if (x.kind === 'baca') { const d = EXTRA.baca || (EXTRA.baca = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
-  else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs, survey: x.survey, geo: x.geo }; }
+  else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs, survey: x.survey, geo: x.geo }; if (x.idpel) EXTRA.pju.idpel = x.idpel; }
   else if (x.kind === 'ped') { EXTRA.ped = { tables: x.tables }; }
   else if (x.kind === 'dcsusut') { const d = EXTRA.dcsusut || (EXTRA.dcsusut = { months: {} }); d.months[x._month] = x._data; }
 }
@@ -1134,7 +1134,7 @@ function finishExtras() {
   const d = []; if (EXTRA.tul309) d.push('penjualan ' + Object.keys(EXTRA.tul309.months).sort().map(ymLab).join(', ')); if (EXTRA.tul307) d.push('rekening pasca ' + Object.keys(EXTRA.tul307.months).sort().map(ymLab).join(', '));
   if (EXTRA.billing) d.push('billing per IDPEL ' + fmt(EXTRA.billing.recs.length) + ' baris'); if (EXTRA.susut) d.push('susut tahun ' + Object.keys(EXTRA.susut.years).join(', '));
   if (EXTRA.ts) d.push('tagihan susulan P2TL ' + Object.values(EXTRA.ts.months).reduce((a, b) => a + b.length, 0) + ' temuan');
-  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', ')); if (EXTRA.baca) d.push('baca ulang ' + Object.keys(EXTRA.baca.months).sort().map(ymLab).join(', ')); if (EXTRA.pju) d.push('PJU ' + Object.keys(EXTRA.pju.kabs).join(', ')); if (EXTRA.ped) d.push('realisasi pemeliharaan ' + EXTRA.ped.tables.length + ' tabel'); if (EXTRA.dcsusut) d.push('susut teknik/non-teknik ' + Object.keys(EXTRA.dcsusut.months).sort().map(ymLab).join(', '));
+  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', ')); if (EXTRA.baca) d.push('baca ulang ' + Object.keys(EXTRA.baca.months).sort().map(ymLab).join(', ')); if (EXTRA.pju) d.push('PJU ' + Object.keys(EXTRA.pju.kabs).join(', ') + (EXTRA.pju.idpel ? ' + IDPEL Skema 1 (' + Object.entries(EXTRA.pju.idpel).map(([k, v]) => k + ' ' + v.length).join(', ') + ')' : '')); if (EXTRA.ped) d.push('realisasi pemeliharaan ' + EXTRA.ped.tables.length + ' tabel'); if (EXTRA.dcsusut) d.push('susut teknik/non-teknik ' + Object.keys(EXTRA.dcsusut.months).sort().map(ymLab).join(', '));
   $('#sumTxt2').textContent = 'Data tambahan siap disimpan: ' + d.join(' · ') + '. Bulan yang sudah ada di server akan digabung.'; $('#saveMsg2').textContent = '';
 }
 async function saveExtras() {
@@ -1586,13 +1586,27 @@ function parsePJU(wb, name) {
   const S = v => String(v ?? '').trim();
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
   const njen = s => { const u = s.toUpperCase(); if (u.startsWith('MERCURY')) return 'Mercury'; if (u === 'LHE') return 'LHE'; if (u.startsWith('TIDAK') || u === '') return 'Tidak ada'; if (u === 'NEON') return 'Neon'; if (u === 'MLL') return 'MLL'; return s; };
-  const kabOf = u => /TINAMBUNG|PAMBUSUANG|TUTALLU|LALAMPANUA|POLEWALI|LUYO|WONOMULYO|CAMPALAGIAN|MAPILLI|LIMBORO|BALANIPA|MATAKALI|TAPANGO|BINUANG/i.test(String(u)) ? 'Polman' : 'Majene';
+  const kabOf = u => /TINAMBUNG|PAMBUSUANG|TUTALLU|POLEWALI|LUYO|WONOMULYO|CAMPALAGIAN|MAPILLI|LIMBORO|BALANIPA|MATAKALI|TAPANGO|BINUANG/i.test(String(u)) ? 'Polman' : 'Majene';
   const daW = v => { const d = num(v); return (d >= 0 && d <= 1000) ? d : 0; };
   const kvaFromDaya = d => d <= 0 ? 0 : d <= 50 ? 50 : d <= 100 ? 100 : d <= 150 ? 200 : d <= 250 ? 500 : 1000;
   const cre = /(-?\d+[.,]\d{3,})\s*[,; ]+\s*(-?\d+[.,]\d{3,})/;
   const hdrOf = rows => rows.findIndex(r => r && r.some(c => /JENIS\s*LAMPU/i.test(S(c))) && r.some(c => /NAMA\s*PETUGAS/i.test(S(c))));
   const rd = { titik: /TITIK\s*KWH/, cl: /CLUSTER/, pet: /NAMA\s*PETUGAS/, unit: /^UNIT$/, al: /ALAMAT/, jen: /JENIS\s*LAMPU/, ket: /KETERANGAN/, dy: /^DAYA$/, sum: /SUMBER/, met: /METERISASI/, men: /MENYALA/, kva: /KONVERSI\s*VA$/, kor: /TIKOR|KOORDINAT|^LAT/ };
   const kabs = {};
+  // daftar IDPEL PJU per kabupaten (tabel IDPEL · KODE UNIT · NAMA · NAMAPNJ … di sheet SKEMA MAJENE 1 / SKEMA POLMAN 1)
+  const idpel = {};
+  for (const sn of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
+    for (let h = 0; h < rows.length; h++) { const R = rows[h]; if (!R) continue; const H = R.map(c => S(c).toUpperCase());
+      if (!H.includes('IDPEL') || !H.some(x => /NAMAPNJ|KODE\s*UNIT/.test(x)) || H.some(x => /JENIS\s*LAMPU/.test(x))) continue;
+      const ix = re => H.findIndex(x => re.test(x)), c = { i: H.indexOf('IDPEL'), u: ix(/KODE\s*UNIT/), nm: ix(/^NAMA$/), pnj: ix(/NAMAPNJ/), tf: ix(/^TARIF$/), dy: ix(/^DAYA$/), tg: ix(/TAGIHAN/), met: ix(/METERISASI/), bp: ix(/^BP\b/), ujl: ix(/^UJL\b/) };
+      const g = (r, k) => c[k] >= 0 ? r[c[k]] : null; let i = h + 1;
+      for (; i < rows.length; i++) { const r = rows[i]; const id = S(r && g(r, 'i')).replace(/\.0+$/, ''); if (!/^\d{9,13}$/.test(id)) break;
+        const unit = S(g(r, 'u')), kab = /POLMAN|POLEWALI/i.test(sn) ? 'Polman' : /MAJENE/i.test(sn) ? 'Majene' : kabOf(unit); const L = idpel[kab] = idpel[kab] || [];
+        if (!L.some(x => x.i === id)) L.push({ i: id, u: unit, nm: S(g(r, 'nm')), pnj: S(g(r, 'pnj')), tf: S(g(r, 'tf')), daya: num(g(r, 'dy')), tg: num(g(r, 'tg')), met: S(g(r, 'met')), bp: num(g(r, 'bp')), ujl: num(g(r, 'ujl')), sh: sn }); }
+      h = i; }
+  }
+  const withId = o => (Object.keys(idpel).length ? { ...o, idpel } : o);
   // 1) utamakan sheet berkoordinat (kolom TIKOR)
   for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
@@ -1602,7 +1616,7 @@ function parsePJU(wb, name) {
     for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; if (!r) continue; const pet = S(r[c.pet]), al = S(r[c.al]), jen = S(r[c.jen]); if (!pet && !al && !jen) continue; if (/NAMA\s*PETUGAS/i.test(pet) || /JENIS\s*LAMPU/i.test(jen)) continue;
       let lat = null, lon = null; const mk = cre.exec(S(r[c.kor]).replace(/ /g, ' ')); if (mk) { const la = +mk[1].replace(',', '.'), lo = +mk[2].replace(',', '.'); if (la < -1 && la > -5 && lo > 117 && lo < 121) { lat = la; lon = lo; } }
       const kab = kabOf(r[c.unit]), dd = daW(r[c.dy]); (kabs[kab] = kabs[kab] || []).push({ t: S(r[c.titik]), cl: S(r[c.cl]), a: al, j: njen(jen), k: S(r[c.ket]), d: dd, s: S(r[c.sum]) || '-', m: S(r[c.men]).toUpperCase() || '-', p: pet || '-', v: num(r[c.kva]) || kvaFromDaya(dd), met: S(r[c.met]) || '-', lat, lon, u: S(r[c.unit]) }); }
-    if (Object.keys(kabs).length) return { kind: 'pju', survey: true, geo: true, kabs };
+    if (Object.keys(kabs).length) return withId({ kind: 'pju', survey: true, geo: true, kabs });
     break;
   }
   // 2) fallback: sheet SKEMA tanpa koordinat
@@ -1614,7 +1628,7 @@ function parsePJU(wb, name) {
       recs.push({ t: S(r[c.titik]), cl: S(r[c.cl]), a: al, j: njen(jen), k: S(r[c.ket]), d: num(r[c.dy]), s: S(r[c.sum]) || '-', m: S(r[c.men]).toUpperCase() || '-', p: pet || '-', v: num(r[c.kva]), met: S(r[c.met]) || '-' }); }
     if (recs.length) kabs[kab] = recs; }
   if (!Object.keys(kabs).length) return null;
-  return { kind: 'pju', survey: true, kabs };
+  return withId({ kind: 'pju', survey: true, kabs });
 }
 const KABCTR = { Majene: [-3.5536, 118.9707], Polman: [-3.4306, 119.3425] };
 // Batas darat Kabupaten Majene (sumber: Who's On First, disederhanakan ±40 m) + laut di sebelah baratnya. Titik ber-GPS di dalamnya = Majene;
@@ -1633,6 +1647,13 @@ async function renderPJU() {
     if (!tabs.includes(PJUK)) PJUK = 'Semua';
     const recs = PJUK === 'Semua' ? all : all.filter(r => r.kab === PJUK);
     const geoN = all.filter(r => r.lat != null && r.lon != null).length, mvUP = all.filter(r => r.kabU === 'Polman' && r.kab === 'Majene').length, mvUM = all.filter(r => r.kabU === 'Majene' && r.kab === 'Polman').length;
+    const idAll = d.idpel ? ['Majene', 'Polman'].concat(Object.keys(d.idpel).filter(k => k !== 'Majene' && k !== 'Polman')).filter(k => d.idpel[k]).flatMap(k => d.idpel[k].map(r => ({ ...r, kab: k }))) : [];
+    const idRecs = PJUK === 'Semua' ? idAll : idAll.filter(r => r.kab === PJUK);
+    const idSum = (L, k) => L.reduce((a, r) => a + (r[k] || 0), 0);
+    const idRow = r => `<tr><td>${esc(r.i)}</td>${PJUK === 'Semua' ? `<td>${esc(r.kab)}</td>` : ''}<td>${esc(r.u)}</td><td>${esc(r.nm)}</td><td>${esc(r.pnj)}</td><td>${esc(r.tf)}</td><td class="n">${fmt(r.daya)}</td><td class="n">${fmt(r.tg)}</td><td>${esc(r.met)}</td><td class="n">${fmt(r.bp)}</td><td class="n">${fmt(r.ujl)}</td></tr>`;
+    const idTot = (lab, L) => `<tr style="font-weight:700"><td>${lab}</td>${PJUK === 'Semua' ? '<td></td>' : ''}<td colspan="4">${fmt(L.length)} IDPEL</td><td class="n">${fmt(idSum(L, 'daya'))}</td><td class="n">${fmt(idSum(L, 'tg'))}</td><td></td><td class="n">${fmt(idSum(L, 'bp'))}</td><td class="n">${fmt(idSum(L, 'ujl'))}</td></tr>`;
+    const idHtml = !d.idpel ? `<section class="panel" style="margin-top:12px"><h3>IDPEL PJU per kabupaten (Skema 1)</h3><p class="sm mut" style="margin:4px 0 0">Daftar IDPEL dari sheet Skema 1 Majene dan Skema 1 Polman belum tersimpan. Admin: unggah ulang file <b>PJU 32930.xlsx</b> di <b>Admin › Olah data Excel</b>, lalu Simpan.</p></section>`
+      : `<section class="panel" style="margin-top:12px"><h3>IDPEL PJU per kabupaten (Skema 1)${PJUK === 'Semua' ? '' : ' · ' + esc(PJUK)}</h3><div class="tbl" style="margin-top:8px"><table><thead><tr><th>IDPEL</th>${PJUK === 'Semua' ? '<th>Kab</th>' : ''}<th>Kode unit</th><th>Nama</th><th>NAMAPNJ</th><th>Tarif</th><th class="n">Daya (VA)</th><th class="n">Tagihan bulanan</th><th>Meterisasi</th><th class="n">BP existing</th><th class="n">UJL existing</th></tr></thead><tbody>${(PJUK === 'Semua' ? [...new Set(idRecs.map(r => r.kab))] : [PJUK]).map(k => { const L = idRecs.filter(r => r.kab === k); return L.map(idRow).join('') + (L.length ? idTot('Total ' + k, L) : ''); }).join('')}${PJUK === 'Semua' && idRecs.length ? idTot('Total semua', idRecs) : ''}${idRecs.length ? '' : `<tr><td colspan="11" class="mut">Tidak ada IDPEL untuk ${esc(PJUK)}.</td></tr>`}</tbody></table></div></section>`;
     const kabNote = geoN ? `<p class="sm mut" style="margin:6px 0 0">Wilayah tiap titik ditentukan dari koordinat GPS (batas Kabupaten Majene): Majene ${fmt(all.filter(r => r.kab === 'Majene').length)} titik, Polman ${fmt(all.filter(r => r.kab === 'Polman').length)} titik.${mvUP || mvUM ? ` Kolom UNIT tidak cocok dengan koordinat pada ${mvUP ? fmt(mvUP) + ' titik (UNIT Polman, lokasi Majene)' : ''}${mvUP && mvUM ? ' dan ' : ''}${mvUM ? fmt(mvUM) + ' titik (UNIT Majene, lokasi Polman)' : ''}; yang dipakai koordinatnya.` : ''}${geoN < all.length ? ` ${fmt(all.length - geoN)} titik tanpa koordinat memakai kolom UNIT.` : ''}</p>` : '';
     if (d.survey === true || (recs[0] && 'j' in recs[0])) {
       const nyala = recs.filter(r => /NYALA/.test(r.m)).length, padam = recs.filter(r => /PADAM/.test(r.m)).length;
@@ -1640,7 +1661,7 @@ async function renderPJU() {
       const cnt = key => { const o = {}; recs.forEach(r => { const k = r[key] || '-'; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
       const byJen = cnt('j'), byCl = cnt('cl'), byPet = cnt('p'), bySum = cnt('s'), byAl = cnt('a');
       el.innerHTML = `<div class="row2" style="justify-content:space-between"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">PJU Non Meter</h1><p class="sm mut" style="margin:2px 0 0">Survei titik lampu PJU (SKEMA MAJENE 1) — tiap baris = 1 titik lampu existing, semua belum bermeter.</p></div><button id="pjuXls">Unduh Excel</button></div>
-        <div class="vtabs" id="pjuTabs">${tabs.map(t => `<button data-k="${t}" class="${t === PJUK ? 'on' : ''}">${t}</button>`).join('')}</div>${kabNote}
+        <div class="vtabs" id="pjuTabs">${tabs.map(t => `<button data-k="${t}" class="${t === PJUK ? 'on' : ''}">${t}</button>`).join('')}</div>${kabNote}${idHtml}
         <div class="kgrid"><div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">💡</span>Total titik PJU</div><b>${fmt(recs.length)}</b><span class="d mut">semua non-meter</span></div>
           <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Total daya lampu</div><b>${fmt(dayaW / 1000, 1)}<small>kW</small></b></div>
           <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">🔌</span>Konversi VA (meterisasi)</div><b>${fmt(kvaT / 1000, 1)}<small>kVA</small></b></div>
@@ -1657,7 +1678,7 @@ async function renderPJU() {
         $('#pjuT').innerHTML = `<table><thead><tr><th>Titik KWH</th><th>Kab</th><th>Cluster</th><th>Alamat</th><th>Jenis</th><th class="n">Daya(W)</th><th>Sumber</th><th>Nyala siang</th><th>Petugas</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr><td>${esc(r.t || '–')}</td><td>${esc(r.kab)}</td><td>${esc(r.cl)}</td><td>${esc(r.a)}</td><td>${esc(r.j)}</td><td class="n">${r.d ? fmt(r.d) : '–'}</td><td>${esc(r.s)}</td><td>${/NYALA/.test(r.m) ? '🌞 nyala' : 'padam'}</td><td>${esc(r.p)}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? `<p class="sm mut" style="padding:6px">400 dari ${fmt(L.length)} baris.</p>` : ''}`; };
       draw(); $('#pjuQ').oninput = draw;
       $('#pjuTabs').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; PJUK = b.dataset.k; renderPJU(); };
-      $('#pjuXls').onclick = () => xlsDownload('PJU_titik_' + PJUK + '.xlsx', [['Titik KWH', 'Kabupaten', 'Cluster', 'Alamat', 'Jenis lampu', 'Keterangan', 'Daya (W)', 'Sumber', 'Meterisasi', 'Nyala siang', 'Konversi VA', 'Petugas', 'Lintang', 'Bujur', 'Kab. menurut kolom UNIT', 'UNIT']].concat(recs.map(r => [r.t, r.kab, r.cl, r.a, r.j, r.k, r.d, r.s, r.met, r.m, r.v, r.p, r.lat ?? '', r.lon ?? '', r.kabU, r.u ?? ''])), 'PJU ' + PJUK);
+      $('#pjuXls').onclick = () => xlsDownload('PJU_titik_' + PJUK + '.xlsx', [['Titik KWH', 'Kabupaten', 'Cluster', 'Alamat', 'Jenis lampu', 'Keterangan', 'Daya (W)', 'Sumber', 'Meterisasi', 'Nyala siang', 'Konversi VA', 'Petugas', 'Lintang', 'Bujur', 'Kab. menurut kolom UNIT', 'UNIT']].concat(recs.map(r => [r.t, r.kab, r.cl, r.a, r.j, r.k, r.d, r.s, r.met, r.m, r.v, r.p, r.lat ?? '', r.lon ?? '', r.kabU, r.u ?? ''])), 'PJU ' + PJUK, idRecs.length ? [['IDPEL Skema 1', [['IDPEL', 'Kabupaten', 'Kode unit', 'Nama', 'NAMAPNJ', 'Tarif', 'Daya (VA)', 'Tagihan bulanan', 'Meterisasi', 'BP existing', 'UJL existing']].concat(idRecs.map(r => [r.i, r.kab, r.u, r.nm, r.pnj, r.tf, r.daya, r.tg, r.met, r.bp, r.ujl]))]] : []);
     } else {
     const billed = recs.filter(r => r.billed), survey = recs.filter(r => !r.billed);
     const daya = billed.reduce((s, r) => s + r.daya, 0), tag = billed.reduce((s, r) => s + r.tg, 0);
