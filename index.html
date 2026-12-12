@@ -1621,7 +1621,7 @@ function pivotOverlay(wb) {
   } catch (e) { out.err = String(e && e.message || e).slice(0, 80); }
   return out;
 }
-function parsePJU(wb, name) {
+function parsePJU(wb, name, opt) {
   let PO; try { PO = pivotOverlay(wb); } catch (e) { PO = { n: 0, put: 0, err: errText(e) }; }
   const S = v => String(v ?? '').trim();
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
@@ -1690,6 +1690,7 @@ function parsePJU(wb, name) {
     for (const x of cand) { if (!x.kab) continue; const cur = rab[x.kab] && rab[x.kab]['_' + x.ty]; if (!cur || x.sc > cur) { (rab[x.kab] = rab[x.kab] || {})[x.ty] = x.t; rab[x.kab]['_' + x.ty] = x.sc; } }
     for (const k in rab) for (const ty of ['pivot', 'count', 'skema']) delete rab[k]['_' + ty]; };
   const withId = o => { try { placeRab(o.kabs || {}); } catch (e) { console.warn('RAB', e); rabInfo.err = errText(e); } if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; o.rabInfo = rabInfo; return o; };
+  if (opt && opt.rabOnly) return withId({ kind: 'pju', kabs: opt.rabOnly });
   // 1) utamakan sheet berkoordinat (kolom TIKOR)
   for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
@@ -1720,9 +1721,29 @@ const MJ_POLY = [[118.8769,-2.9226],[118.8806,-2.9239],[118.8827,-2.9255],[118.8
 const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const kabXY = (lat, lon) => { if (lat == null || lon == null) return null; if (inPoly(lon, lat, MJ_POLY)) return 'Majene'; if (lat <= -3.09 && lat >= -3.9 && lon >= 118.85 && lon <= 119.7) return 'Polman'; return null; };
 let PJUK = 'Semua', pjuMap = null, pjuWatch = null, pjuDot = null;
+// RAB dibaca langsung dari Google Sheet "PJU 32930" (hanya baca). Sheet harus dibagikan "Siapa saja yang memiliki link". Bila gagal, dipakai data unggahan.
+const PJU_GS = { id: '1ViJ1qTH5wmlgrGr2_ucumoAovOj2NBPRHpk93heHK2s', sheets: [['SKEMA MAJENE 1', 1916149677], ['SKEMA POLMAN 1', 209133246]] };
+let PJU_GS_C = null;
+const csvRows = t => { const out = []; let row = [], f = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(f); out.push(row); row = []; f = ''; } else f += ch; }
+  if (f !== '' || row.length) { row.push(f); out.push(row); } return out; };
+const csvVal = v => { const x = String(v).trim(); if (x === '') return null; if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(x) || /^-?\d+(\.\d+)?$/.test(x)) return +x.replace(/,/g, ''); return x; };
+async function pjuSheetRab(kabs) {
+  if (PJU_GS_C && Date.now() - PJU_GS_C.t < 5 * 60e3) return PJU_GS_C.r;
+  const get = async gid => { const urls = [`https://docs.google.com/spreadsheets/d/${PJU_GS.id}/export?format=csv&gid=${gid}`, `https://docs.google.com/spreadsheets/d/${PJU_GS.id}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}`]; let last = '';
+    for (const u of urls) { try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000); const res = await fetch(u, { signal: ctl.signal, credentials: 'omit' }); clearTimeout(tm);
+        const t = res.ok ? await res.text() : ''; if (res.ok && !/^\s*<(!DOCTYPE|html)/i.test(t)) return t; last = res.ok ? 'sheet belum dibagikan' : 'HTTP ' + res.status; } catch (e) { last = e.name === 'AbortError' ? 'waktu habis' : 'tidak bisa dihubungi'; } }
+    throw new Error(last); };
+  let r;
+  try { const wb = XLSX.utils.book_new(); for (const [sn, gid] of PJU_GS.sheets) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(csvRows(await get(gid)).map(row => row.map(csvVal))), sn);
+    const x = parsePJU(wb, 'Google Sheet', { rabOnly: kabs || {} }); r = x && x.rab ? { rab: x.rab, idpel: x.idpel, rabInfo: Object.assign(x.rabInfo, { src: 'sheet' }) } : { err: 'tabel RAB tidak ditemukan di sheet' }; }
+  catch (e) { r = { err: errText(e) }; }
+  PJU_GS_C = { t: Date.now(), r }; return r; }
 async function renderPJU() {
   const el = $('#pjuBody'); el.innerHTML = emptyBox('Memuat…');
-  try { const d = await loadKind('pju'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih file <b>PJU 32930.xlsx</b> (berisi sheet SKEMA POLMAN 1 &amp; SKEMA MAJENE 1), lalu Simpan.');
+  try { const d0 = await loadKind('pju'); if (!d0) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih file <b>PJU 32930.xlsx</b> (berisi sheet SKEMA POLMAN 1 &amp; SKEMA MAJENE 1), lalu Simpan.');
+    const gs = await pjuSheetRab(d0.kabs); const d = gs.rab ? { ...d0, rab: gs.rab, rabInfo: gs.rabInfo, idpel: gs.idpel || d0.idpel } : { ...d0, sheetErr: gs.err };
     const kabs = Object.keys(d.kabs);
     // wilayah ditentukan dari koordinat GPS bila ada; kolom UNIT hanya cadangan untuk titik tanpa koordinat
     const all = kabs.flatMap(k => d.kabs[k].map(r => ({ ...r, kabU: k, kab: kabXY(r.lat, r.lon) || k })));
@@ -1780,7 +1801,7 @@ async function renderPJU() {
           const out = (sec && !/^SAVING|^INVESTASI/i.test(lab) ? `<div class="skS">${esc(sec)}</div>` : '') + `<div class="skR"><div class="skL">${lab || '–'}</div>${det ? `<div class="skD">${det}</div>` : ''}<div class="skV"${isN(tot) && tot < 0 ? ' style="color:#c8371e"' : ''}>${tot == null ? '–' : 'Rp ' + rv(tot)}</div></div>`; sec = ''; return out; }).join('')}</div>`; })() : '';
       const h4 = (t, sub) => `<h3 style="font-size:16px;text-align:center;margin:18px 0 0">${t}</h3>${sub ? `<p class="sm mut" style="text-align:center;margin:2px 0 0">${sub}</p>` : ''}`;
       return `<section class="panel rabP" style="margin:14px auto 0;max-width:1180px"><h3 style="text-align:center;font-size:19px">RAB meterisasi PJU · Kab. ${k === 'Polman' ? 'Polewali Mandar' : 'Majene'}</h3><p class="sm mut" style="text-align:center;margin:2px 0 10px">Dari sheet Skema 1 ${esc(k)}: biaya pasang meter per cluster dan perkiraan penghematan rekening.</p>
-        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR. Sel kosong ditandai –.') + `<p class="sm mut swipe">Geser tabel ke samping untuk melihat semua kolom →</p>` + tHtml(tb) : h4('Biaya per cluster') + `<div class="rabMiss">Tabel biaya per cluster${C ? '' : ' dan jumlah titik per cluster'} belum ada di data yang tersimpan${d.rabInfo && d.rabInfo.at ? ' (data dari unggahan ' + esc(new Date(d.rabInfo.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ')' : ' (data dari unggahan sebelum 12 Des pukul 10.53 WITA)'}. Saat file <b>PJU 32930.xlsx</b> diunggah di <b>Admin › Olah data Excel</b>, baris log PJU menyebut jumlah cluster yang terbaca; setelah itu tekan Simpan.</div>`}
+        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR. Sel kosong ditandai –.') + `<p class="sm mut swipe">Geser tabel ke samping untuk melihat semua kolom →</p>` + tHtml(tb) : h4('Biaya per cluster') + `<div class="rabMiss">Tabel biaya per cluster${C ? '' : ' dan jumlah titik per cluster'} belum bisa dibaca${d.sheetErr ? `. Google Sheet PJU 32930 belum bisa dibaca (${esc(d.sheetErr)}): bagikan sheet itu sebagai <b>Siapa saja yang memiliki link · Pelihat</b>, lalu muat ulang halaman` : ''}. Data unggahan${d.rabInfo && d.rabInfo.at ? ' terakhir (' + esc(new Date(d.rabInfo.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ')' : ' terakhir (sebelum 12 Des pukul 10.53 WITA)'} juga belum memuatnya. Saat file <b>PJU 32930.xlsx</b> diunggah di <b>Admin › Olah data Excel</b>, baris log PJU menyebut jumlah cluster yang terbaca; setelah itu tekan Simpan.</div>`}
         ${cards ? `<div class="kgrid" style="margin-top:14px">${cards}</div>` : ''}${sv[0] != null && eksT != null ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Hemat setahun = rekening sekarang − rekening setelah meter. Saving tahun 1 sudah dikurangi investasi.</p>` : ''}
         <div style="margin-top:6px">${C ? `<div>${h4('Titik per cluster', 'Jumlah titik PJU di tiap cluster')}${tHtml({ head: ['Cluster', 'Jumlah titik'], rows: C.rows.map(r => [/^GRAND/i.test(String(r[0])) ? 'Grand Total' : r[0], r[1]]) })}</div>` : ''}</div>
 </section>`; };
