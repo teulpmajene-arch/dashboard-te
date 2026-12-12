@@ -1619,7 +1619,8 @@ function parsePJU(wb, name) {
         else if (/^(COUNTA?|HITUNG\w*|JUMLAH)\s*(OF|DARI)\s*CLUSTER/.test(T(r, c + 1))) out.count.push(table(r, c));
         else if (/SKEMA\s+METERISASI/.test(t) && out.skema.length < 4) {
           let r1 = r + 1; for (; r1 < rows.length && r1 < r + 25; r1++) if (rows[r1] && rows[r1].some(v => /SAVING\s*TAHUN\s*3/i.test(S(v)))) break;
-          let cl = c, cr = c; for (let i = r + 1; i <= r1; i++) (rows[i] || []).forEach((v, j) => { if (j < c - 8 || j > c + 12 || !S(v)) return; if (j < c && !/KONDISI|SAVING|REKENING|INVESTASI/i.test(S(v))) return; cl = Math.min(cl, j); cr = Math.max(cr, j); });
+          let tc = -1; for (let i = r + 1; i <= Math.min(r1, r + 3) && tc < 0; i++) (rows[i] || []).forEach((v, j) => { if (tc < 0 && j >= c - 2 && j <= c + 12 && /^TOTAL$/i.test(S(v))) tc = j; });
+          let cl = c, cr = c; for (let i = r + 1; i <= r1; i++) (rows[i] || []).forEach((v, j) => { if (j < c - 8 || j > (tc >= 0 ? tc : c + 12) || !S(v)) return; if (j < c && !/KONDISI|SAVING|REKENING|INVESTASI/i.test(S(v))) return; cl = Math.min(cl, j); cr = Math.max(cr, j); });
           const grid = []; for (let i = r + 1; i <= r1; i++) { const g = []; for (let j = cl; j <= cr; j++) g.push(val(cell(i, j))); if (g.some(v => v != null)) grid.push(g); }
           const keep = grid[0] ? grid[0].map((_, j) => grid.some(g => g[j] != null)) : []; out.skema.push({ title: S(R[c]), grid: grid.map(g => g.filter((_, j) => keep[j])) }); }
       } }
@@ -1688,10 +1689,12 @@ async function renderPJU() {
         <div class="kgrid">${(PJUK === 'Semua' ? ['Majene', 'Polman'] : [PJUK]).filter(k => idRecs.some(r => r.kab === k)).map(k => { const L = idRecs.filter(r => r.kab === k); return `<div class="kc kc2" style="--c:${k === 'Majene' ? '#0b7fc0' : '#1f8a4c'}"><div class="hd"><span class="ico">🧾</span>IDPEL ${k}</div><b>${fmt(L.length)}</b><span class="d mut">tagihan ${fmtRp(idSum(L, 'tg'))} per bulan</span></div>`; }).join('')}</div>
         <div style="display:flex;justify-content:center;margin-top:10px"><div class="tbl rabT" style="width:fit-content;max-width:100%"><table><thead><tr><th>IDPEL</th>${PJUK === 'Semua' ? '<th>Kab</th>' : ''}<th>Kode unit</th><th>Nama</th><th>NAMAPNJ</th><th>Tarif</th><th class="n">Daya (VA)</th><th class="n">Tagihan bulanan</th><th>Meterisasi</th><th class="n">BP existing</th><th class="n">UJL existing</th></tr></thead><tbody>${(PJUK === 'Semua' ? [...new Set(idRecs.map(r => r.kab))] : [PJUK]).map(k => { const L = idRecs.filter(r => r.kab === k); return L.map(idRow).join('') + (L.length ? idTot('Total ' + k, L) : ''); }).join('')}${PJUK === 'Semua' && idRecs.length ? idTot('Total semua', idRecs) : ''}${idRecs.length ? '' : `<tr><td colspan="11" class="mut">Tidak ada IDPEL untuk ${esc(PJUK)}.</td></tr>`}</tbody></table></div></div></section>`;
     const rabKabs = d.rab ? ['Majene', 'Polman'].filter(k => d.rab[k] && (PJUK === 'Semua' || PJUK === k)) : [];
-    const rv = v => typeof v === 'number' ? fmt(v, Number.isInteger(v) ? 0 : 2) : esc(v ?? '');
+    const rv = v => typeof v === 'number' ? fmt(v, Number.isInteger(v) || Math.abs(v) >= 10000 ? 0 : 2) : esc(v ?? '');
     const rTab = (t, bold) => t ? `<div class="tbl"><table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr${/^GRAND\s*TOTAL$/i.test(String(r[0])) ? ' style="font-weight:700"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
     const rSk = sk => sk ? `<div class="tbl"><table><tbody>${sk.grid.map(g => `<tr>${g.map(v => `<td${typeof v === 'number' ? ' class="n"' : ''}${/^(TOTAL|DAYA|JAM NYALA|RP\/KWH)$/i.test(String(v ?? '')) ? ' style="font-weight:700"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
-    const rabSec = k => { const R = d.rab[k], P = R.pivot, C = R.count, SK = R.skema, isN = v => typeof v === 'number';
+    const rabSec = k => { const R = d.rab[k], P = R.pivot, C = R.count, isN = v => typeof v === 'number';
+      // kotak skema: buang kolom di kanan kolom TOTAL (sel bantu di sheet) dan baris yang jadi kosong
+      const SK = R.skema && (() => { const g0 = R.skema.grid[0] || [], ti = g0.findIndex(v => /^TOTAL$/i.test(String(v ?? '').trim())); const grid = (ti >= 0 ? R.skema.grid.map(g => g.slice(0, ti + 1)) : R.skema.grid).filter(g => g.some(v => v != null && v !== '')); return { title: R.skema.title, grid }; })();
       // angka kunci dari kotak skema (urutan baris: eksisting lalu rencana)
       const skv = re => !SK ? [] : SK.grid.filter(g => g.some(v => re.test(String(v ?? '')))).map(g => { const ns = g.filter(isN); return ns.length ? ns[ns.length - 1] : null; });
       const thn = skv(/REKENING\s*TAHUNAN/i), bln = skv(/REKENING\s*BULANAN/i), inv = skv(/^INVESTASI/i)[0], sv = [1, 2, 3].map(i => skv(new RegExp('SAVING\\s*TAHUN\\s*' + i, 'i'))[0]);
