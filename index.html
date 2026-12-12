@@ -1371,8 +1371,7 @@ function susutMjnBlock(M, yr) {
     <div class="kc kc2" style="--c:${gap != null && gap <= 0 ? '#2e7d4f' : '#c8371e'}"><div class="hd"><span class="ico">📊</span>Gap vs target</div><b>${sgn(gap)}<small> poin</small></b><span class="d ${gap != null && gap <= 0 ? 'up' : 'dn'}">${gap != null ? (gap <= 0 ? 'Di bawah target (baik)' : 'Di atas target') : ''}</span></div></div>`;
   const trow = (lab, arr, f) => `<tr><td>${lab}</td>${idx.map(i => `<td class="n">${arr && arr[i] != null ? f(arr[i]) : ''}</td>`).join('')}</tr>`;
   const table = `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Uraian (kWh)</th>${idx.map(i => `<th class="n">${BLN[i]}</th>`).join('')}</tr></thead><tbody>
-    ${trow('GI Majene', M.gi, v => fmt(v))}${trow('Exim masuk', M.eximMasuk, v => fmt(v))}${trow('Exim kirim', M.eximKirim, v => fmt(v))}${trow('Siap jual', M.siapJual, v => fmt(v))}${trow('kWh jual', M.jual, v => fmt(v))}${trow('Susut kWh', M.susutKwh, v => fmt(v))}
-    <tr class="hl"><td>% Susut bulanan</td>${idx.map(i => `<td class="n">${fmt(M.susutPct[i], 2)}</td>`).join('')}</tr>${trow('% Kumulatif', M.kumPct, v => fmt(v, 2))}</tbody></table></div>`;
+    ${trow('GI Majene', M.gi, v => fmt(v))}${trow('Exim masuk', M.eximMasuk, v => fmt(v))}${trow('Exim kirim', M.eximKirim, v => fmt(v))}${trow('Siap jual', M.siapJual, v => fmt(v))}${trow('kWh jual', M.jual, v => fmt(v))}${trow('Susut kWh', M.susutKwh, v => fmt(v))}</tbody></table></div>`;
   const li = s => `<li style="margin:3px 0">${s}</li>`;
   const narasi = `<div class="panel" style="margin-top:10px"><h4 style="margin:0 0 6px">📝 Analisa penyebab naik-turun susut</h4><ul class="sm" style="margin:0;padding-left:18px">
     ${li(`<b>Status:</b> susut kumulatif s.d <b>${BLNF[ki]} ${yr}</b> <b>${fmt(kum, 2)}%</b>, ${gap != null && gap <= 0 ? 'di bawah' : 'di atas'} target ${fmt(tgt, 2)}% (gap ${sgn(gap)} poin) — ${gap != null && gap <= 0 ? 'kinerja terjaga' : 'perlu perhatian'}.`)}
@@ -1382,8 +1381,8 @@ function susutMjnBlock(M, yr) {
     ${prev >= 0 ? li(`<b>Bulan terakhir — ${BLNF[last]}:</b> susut ${fmt(M.susutPct[last], 2)}%, ${M.susutPct[last] >= M.susutPct[prev] ? 'naik' : 'turun'} dari ${fmt(M.susutPct[prev], 2)}% (${BLN[prev]}). GI Majene ${fmt(M.gi[last])} (${sgk(dl(M.gi[last], M.gi[prev]))}), siap jual ${fmt(M.siapJual[last])} (${sgk(dl(M.siapJual[last], M.siapJual[prev]))}), kWh jual ${fmt(M.jual[last])} (${sgk(dl(M.jual[last], M.jual[prev]))}) → susut ${fmt(M.susutKwh[last])} kWh. ${why(last, prev)}.`) : ''}
     ${li(`<b>Faktor tetap:</b> rugi teknik jaringan (JTM, trafo/gardu, JTR, SR) + non-teknik (P2TL &amp; APP/meter). Penekan non-teknik utama = realisasi P2TL (lihat menu Realisasi P2TL). Exim Palipis mengirim ±2,2–2,4 jt kWh/bln ke Wonomulyo dan sudah dikurangkan dari pasokan — akurasi meter Exim penting agar susut Majene tidak bias.`)}
     </ul></div>`;
-  return `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Realisasi vs Target kumulatif (Perhitungan Susut)</h3><span class="sm mut">sheet MJN · s.d ${esc(BLNF[last])} ${esc(yr)}</span></div>
-    <p class="sm mut" style="margin:2px 0 8px">Berdasarkan penerimaan GI Majene &amp; Exim (masuk) dikurangi Exim kirim, terhadap kWh jual.</p>${cards}${table}${narasi}</section>`;
+  return `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Perhitungan susut (kWh)</h3><span class="sm mut">sheet MJN · s.d ${esc(BLNF[last])} ${esc(yr)}</span></div>
+    <p class="sm mut" style="margin:2px 0 8px">Berdasarkan penerimaan GI Majene &amp; Exim (masuk) dikurangi Exim kirim, terhadap kWh jual.</p>${table}${narasi}</section>`;
 }
 async function renderSusut() {
   const el = $('#ssBody'); el.innerHTML = emptyBox('Memuat…');
@@ -1420,10 +1419,10 @@ async function renderSusut() {
       ${(() => { const tg = tgCurve ? tgCurve : BLN.map(() => tgt), cl = v => v == null || isNaN(v) ? '<td class="n mut">—</td>' : `<td class="n">${fmt(v, 2)}</td>`; return `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Uraian (%)</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}</tr></thead><tbody>
       <tr><td>Realisasi susut bulanan</td>${BLN.map((_, i) => cl(mj.m[i])).join('')}</tr>
       <tr><td>Target kumulatif${tgCurve ? ' (RKAP)' : ''}</td>${BLN.map((_, i) => cl(tg[i])).join('')}</tr>
-      <tr class="hl"><td>Realisasi kumulatif</td>${BLN.map((_, i) => cl(mj.kumM ? mj.kumM[i] : null)).join('')}</tr></tbody></table></div>`; })()}</section>
-      ${MJ ? susutMjnBlock(MJ, s.value) : ''}
-      <section class="panel" style="margin-top:12px"><h3 style="margin-bottom:8px">Susut Majene &amp; ringkasan (%)</h3><div class="tbl"><table><thead><tr><th>Unit</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}<th class="n">Kumulatif</th><th class="n">Target</th><th class="n">Gap</th></tr></thead><tbody>
-      ${U.filter(u => /MAJENE|KUMULATIF|TARGET|REAL/i.test(String(u.u))).map(u => `<tr class="${u === mj ? 'hl' : ''}"><td>${esc(u.u)}</td>${u.m.map(v => `<td class="n">${v == null ? '' : fmt(v, 2)}</td>`).join('')}<td class="n">${fmt(u.kml, 2)}</td><td class="n">${fmt(u.trg ?? u.tg, 2)}</td><td class="n ${u.kml <= (u.trg ?? u.tg) ? 'up' : 'dn'}">${u.kml != null && (u.trg ?? u.tg) != null ? fmt(u.kml - (u.trg ?? u.tg), 2) : ''}</td></tr>`).join('')}</tbody></table></div></section>`;
+      <tr class="hl"><td>Realisasi kumulatif</td>${BLN.map((_, i) => cl(mj.kumM ? mj.kumM[i] : null)).join('')}</tr>
+      <tr><td>Gap (realisasi − target)</td>${BLN.map((_, i) => { const r = mj.kumM ? mj.kumM[i] : null, t = tg[i]; if (r == null || t == null || isNaN(r) || isNaN(t)) return '<td class="n mut">—</td>'; const g = r - t; return `<td class="n ${g <= 0 ? 'up' : 'dn'}" style="font-weight:600">${g > 0 ? '+' : ''}${fmt(g, 2)}</td>`; }).join('')}</tr></tbody></table></div>
+      <p class="sm mut" style="margin:4px 0 0">Gap minus (hijau) = realisasi kumulatif di bawah target, baik. Gap plus (merah) = di atas target.</p>`; })()}</section>
+      ${MJ ? susutMjnBlock(MJ, s.value) : ''}`;
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 $('#ssTh').onchange = renderSusut;
