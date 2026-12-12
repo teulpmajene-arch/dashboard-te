@@ -1835,24 +1835,23 @@ function parseBacaUlang(wb, name) {
   const h = rows.findIndex(r => r && r.some(c => /^IDPEL$/i.test(String(c ?? '').trim())) && r.some(c => /PEMKWH ?BU|STAN METER BU/i.test(String(c ?? ''))));
   if (h < 0) return null;
   const H = rows[h].map(c => String(c ?? '').trim().toUpperCase()), ix = re => H.findIndex(x => re.test(x));
-  const c = { id: ix(/^IDPEL$/), bl: ix(/^BLTH$/), tf: ix(/^TARIF$/), dy: ix(/^DAYA$/), rbm: ix(/KODE RBM/), tg: ix(/^TGLBACA$/), st: ix(/^STAN METER$/), kw: ix(/^PEMKWH$/), tgb: ix(/TGLBACA BU/), stb: ix(/STAN METER BU/), kwb: ix(/PEMKWH BU/), pet: ix(/PETUGAS/), ket: ix(/KETERANGAN/), sl: ix(/^(STAND?|STAN METER) ?LALU$|^SLALWBP$|^LWBP ?LALU$/) };
+  const c = { id: ix(/^IDPEL$/), bl: ix(/^BLTH$/), tf: ix(/^TARIF$/), dy: ix(/^DAYA$/), rbm: ix(/KODE RBM/), tg: ix(/^TGLBACA$/), st: ix(/^STAN METER$/), kw: ix(/^PEMKWH$/), tgb: ix(/TGLBACA BU/), stb: ix(/STAN METER BU/), kwb: ix(/PEMKWH BU/), pet: ix(/PETUGAS/), ket: ix(/KETERANGAN/) };
   if (c.id < 0 || c.kwb < 0) return null;
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
   const nn = j => j < 0 || r0[j] == null || String(r0[j]).trim() === '' ? null : num(r0[j]); let r0; // nilai kosong = null (belum dibaca), bukan 0
   let month = ''; const recs = [];
   for (let i = h + 1; i < rows.length; i++) { const r = rows[i]; r0 = r; if (!r || !r[c.id]) continue; const id = idp(r[c.id]); if (!/^\d{6,}$/.test(id)) continue;
     const bl = String(r[c.bl] ?? '').replace(/\D/g, ''); if (bl.length === 6 && !month) month = bl.slice(0, 4) + '-' + bl.slice(4);
-    recs.push({ i: id, bl, t: String(r[c.tf] ?? ''), d: num(r[c.dy]), rbm: String(r[c.rbm] ?? ''), kw: num(r[c.kw]), kwb: num(r[c.kwb]), pet: String(r[c.pet] ?? ''), ket: String(r[c.ket] ?? ''), st: nn(c.st), stb: nn(c.stb), ...(c.sl >= 0 ? { sl: nn(c.sl) } : {}) }); }
+    recs.push({ i: id, bl, t: String(r[c.tf] ?? ''), d: num(r[c.dy]), rbm: String(r[c.rbm] ?? ''), kw: num(r[c.kw]), kwb: num(r[c.kwb]), pet: String(r[c.pet] ?? ''), ket: String(r[c.ket] ?? ''), st: nn(c.st), stb: nn(c.stb) }); }
   if (!recs.length) return null;
   if (!month) { const m = String(name).match(/(20\d{2})(\d{2})/); month = m ? m[1] + '-' + m[2] : ''; }
   if (!month) return null;
   return { kind: 'baca', _month: month, _recs: recs };
 }
 let BACAM = '', BAK = '';
-// Keterangan otomatis dari stan meter hasil baca ulang (STAN METER BU):
-// stan 1 = rumah tutup / kWh dalam bangunan; stan sama dengan stan lalu (pemakaian BU 0) = rumah kosong; selain itu = salah catat atau salah foto.
-const BAKET = ['Rumah tutup / kWh dalam bangunan', 'Rumah kosong', 'Salah catat atau salah foto', 'Belum dibaca ulang'];
-function baKet(r) { if (!('stb' in r)) return ''; if (r.stb == null) return BAKET[3]; if (r.stb === 1) return BAKET[0]; if (r.sl != null ? r.stb === r.sl : r.kwb === 0) return BAKET[1]; return BAKET[2]; }
+// Keterangan otomatis dari STAN METER (baca awal): stan 1 = rumah tutup, kWh dalam bangunan atau rumah kosong; selain itu = salah catat atau salah foto.
+const BAKET = ['Rumah tutup, kWh dalam bangunan atau rumah kosong', 'Salah catat atau salah foto'];
+function baKet(r) { if (r.st == null) return ''; return r.st === 1 ? BAKET[0] : BAKET[1]; }
 async function renderBacaUlang() {
   const el = $('#baBody'); el.innerHTML = emptyBox('Memuat…');
   try { const d = await loadKind('baca'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>BACA ULANG</b> (file berpassword boleh langsung dipilih), lalu Simpan.');
@@ -1870,9 +1869,9 @@ async function renderBacaUlang() {
       <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">👷</span>Petugas</div><b>${fmt(Object.keys(byPet).length)}</b></div></div>
     <div class="g2"><section class="panel" style="margin-top:12px"><h3>Jumlah baca ulang per bulan</h3>${barChart(ms.map(ymLab), trend, { vlab: v => fmt(v), hiLast: true, color: 'var(--br)' })}</section>
       <section class="panel" style="margin-top:12px"><h3>Selisih kWh per bulan</h3>${barChart(ms.map(ymLab), trendKwh, { vlab: v => fmt(v), hiLast: true, color: 'var(--ok)' })}</section></div>
-    <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar baca ulang (${fmt(recs.length)})</h3><input type="search" id="baQ" placeholder="Cari IDPEL / petugas" style="width:auto"></div><div class="vtabs" id="baK">${adaKet ? ['', ...BAKET].filter(k => !k || kc[k]).map(k => `<button aria-pressed="${k === BAK}" class="sm" data-k="${esc(k)}">${k ? esc(k) : 'Semua'} (${fmt(k ? kc[k] : recs.length)})</button>`).join('') : '<span class="sm mut">Keterangan otomatis (rumah tutup / rumah kosong / salah catat) muncul setelah folder BACA ULANG bulan ini diunggah ulang di <b>Admin › Olah data Excel</b>.</span>'}</div><div class="tbl" id="baT" style="margin-top:8px"></div></section>`;
+    <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar baca ulang (${fmt(recs.length)})</h3><input type="search" id="baQ" placeholder="Cari IDPEL / petugas" style="width:auto"></div><div class="vtabs" id="baK">${adaKet ? ['', ...BAKET].filter(k => !k || kc[k]).map(k => `<button aria-pressed="${k === BAK}" class="sm" data-k="${esc(k)}">${k ? esc(k) : 'Semua'} (${fmt(k ? kc[k] : recs.length)})</button>`).join('') : '<span class="sm mut">Keterangan otomatis (rumah tutup/kosong atau salah catat/foto) muncul setelah folder BACA ULANG bulan ini diunggah ulang di <b>Admin › Olah data Excel</b>.</span>'}</div><div class="tbl" id="baT" style="margin-top:8px"></div></section>`;
     const draw = () => { const q = $('#baQ').value.trim().toLowerCase(); const L = recs.filter(r => (!BAK || r.k === BAK) && (!q || (r.i + ' ' + r.pet + ' ' + r.rbm + ' ' + r.k).toLowerCase().includes(q))).sort((a, b) => (b.kwb - b.kw) - (a.kwb - a.kw));
-      $('#baT').innerHTML = `<table><thead><tr><th>IDPEL</th><th>Tarif/daya</th><th>RBM</th><th class="n">kWh awal</th><th class="n">kWh baca ulang</th><th class="n">Selisih</th><th>Petugas</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr class="${BYID.get(r.i) ? 'ck' : ''}" data-i="${r.i}"><td>${r.i}</td><td>${esc(r.t)}/${fmt(r.d)}</td><td>${esc(r.rbm)}</td><td class="n">${fmt(r.kw)}</td><td class="n">${fmt(r.kwb)}</td><td class="n"><b>${fmt(r.kwb - r.kw)}</b></td><td>${esc(r.pet)}</td><td>${esc(r.ket)}</td><td>${r.k ? `<span class="sm" style="color:${r.k === BAKET[2] ? 'var(--br)' : r.k === BAKET[3] ? 'var(--mut)' : 'inherit'}" title="Stan BU ${r.stb == null ? '-' : fmt(r.stb)}${r.sl != null ? ' · stan lalu ' + fmt(r.sl) : ''}">${esc(r.k)}</span>` : '<span class="mut">—</span>'}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? '<p class="sm mut" style="padding:6px">400 baris pertama.</p>' : ''}`; };
+      $('#baT').innerHTML = `<table><thead><tr><th>IDPEL</th><th>Tarif/daya</th><th>RBM</th><th class="n">kWh awal</th><th class="n">kWh baca ulang</th><th class="n">Selisih</th><th>Petugas</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr class="${BYID.get(r.i) ? 'ck' : ''}" data-i="${r.i}"><td>${r.i}</td><td>${esc(r.t)}/${fmt(r.d)}</td><td>${esc(r.rbm)}</td><td class="n">${fmt(r.kw)}</td><td class="n">${fmt(r.kwb)}</td><td class="n"><b>${fmt(r.kwb - r.kw)}</b></td><td>${esc(r.pet)}</td><td>${esc(r.ket)}</td><td>${r.k ? `<span class="sm" style="color:${r.k === BAKET[1] ? 'var(--br)' : 'inherit'}" title="Stan meter ${fmt(r.st)} · stan BU ${r.stb == null ? '-' : fmt(r.stb)}">${esc(r.k)}</span>` : '<span class="mut">—</span>'}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? '<p class="sm mut" style="padding:6px">400 baris pertama.</p>' : ''}`; };
     $('#baM').onchange = e => { BACAM = e.target.value; renderBacaUlang(); }; $('#baQ').oninput = draw; draw();
     $('#baK').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; BAK = b.dataset.k; $('#baK').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === BAK)); draw(); };
     $('#baT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i); };
