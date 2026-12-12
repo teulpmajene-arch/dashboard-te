@@ -863,7 +863,7 @@ const OffDec = (() => {
   function streams(buf) {
     const b = u8(buf); if (!(b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0)) return null;
     let c; try { c = XLSX.CFB.read(b, { type: 'array' }); } catch (e) { return null; }
-    const f = n => { const e = XLSX.CFB.find(c, n) || XLSX.CFB.find(c, '/' + n); return e && e.content ? u8(e.content) : null; };
+    const f = n => { const e = XLSX.CFB.find(c, n) || XLSX.CFB.find(c, '/' + n) || (c.FileIndex || []).find(x => x && String(x.name).toLowerCase() === n.toLowerCase()); return e && e.content ? u8(e.content) : null; };
     const info = f('EncryptionInfo'), pkg = f('EncryptedPackage'); return info && pkg ? { info, pkg } : null;
   }
   const isEncrypted = buf => !!streams(buf);
@@ -938,7 +938,7 @@ async function runProcess(files) {
       const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellNF: false, cellHTML: false, cellText: false }); let type = null; const ex = extraParse(wb, f.name); if (ex) { addExtra(ex); log('✓ ' + f.name + ' → ' + (ex.label || ({ lbkb: 'LBKB gangguan baca', swacam: 'Swacam', baca: 'Baca Ulang', pju: 'PJU' })[ex.kind] || ex.kind)); done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; continue; }
       for (const sn of wb.SheetNames) { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false }); type = Core.ingest(S, rows, f.name); if (type) break; }
       const L = S.files.at(-1); log(type ? `✓ ${f.name} → ${({ dil: 'DATA DIL', pasca: 'pemakaian pasca', token: 'pembelian token', tb: 'tidak beli token', ct: 'daftar CT', ktpasca: 'KWH tua pasca', lpb: 'LPB kWh tua' })[type]} (${fmt(L.n)} IDPEL)` : `– ${f.name}: tidak dikenali, dilewati`, type ? '' : 'var(--mut)');
-    } catch (e) { log(`✗ ${f.name}: ${errText(e)}`, 'var(--br)'); }
+    } catch (e) { log(`✗ ${f.name}: ${/password-protected/i.test(errText(e)) ? 'berpassword dengan jenis kunci yang belum bisa dibuka di sini (mis. file .xls lama). Simpan ulang di Excel sebagai .xlsx berpassword, lalu coba lagi.' : errText(e)}`, 'var(--br)'); }
     done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; await sleep(10);
   }
   XPW = null; finishExtras(); if (!S.files.some(x => x.type !== '?')) { $('#progTxt').textContent = 'Selesai.'; return; }
