@@ -1125,7 +1125,7 @@ function addExtra(x) {
   else if (x.kind === 'lbkb') { const d = EXTRA.lbkb || (EXTRA.lbkb = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
   else if (x.kind === 'swacam') { const d = EXTRA.swacam || (EXTRA.swacam = { months: {} }); d.months[x._month] = { n: x.n, kwh: x.kwh, rbm: x.rbm, rbmKwh: x.rbmKwh, rbmDay: x.rbmDay }; }
   else if (x.kind === 'baca') { const d = EXTRA.baca || (EXTRA.baca = { months: {} }); (d.months[x._month] = d.months[x._month] || []).push(...x._recs); }
-  else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs, survey: x.survey, geo: x.geo }; if (x.idpel) EXTRA.pju.idpel = x.idpel; if (x.rab) EXTRA.pju.rab = x.rab; }
+  else if (x.kind === 'pju') { EXTRA.pju = { kabs: x.kabs, survey: x.survey, geo: x.geo }; if (x.idpel) EXTRA.pju.idpel = x.idpel; if (x.rab) EXTRA.pju.rab = x.rab; if (x.rabInfo) EXTRA.pju.rabInfo = x.rabInfo; }
   else if (x.kind === 'ped') { EXTRA.ped = { tables: x.tables }; }
   else if (x.kind === 'dcsusut') { const d = EXTRA.dcsusut || (EXTRA.dcsusut = { months: {} }); d.months[x._month] = x._data; }
 }
@@ -1134,7 +1134,7 @@ function finishExtras() {
   const d = []; if (EXTRA.tul309) d.push('penjualan ' + Object.keys(EXTRA.tul309.months).sort().map(ymLab).join(', ')); if (EXTRA.tul307) d.push('rekening pasca ' + Object.keys(EXTRA.tul307.months).sort().map(ymLab).join(', '));
   if (EXTRA.billing) d.push('billing per IDPEL ' + fmt(EXTRA.billing.recs.length) + ' baris'); if (EXTRA.susut) d.push('susut tahun ' + Object.keys(EXTRA.susut.years).join(', '));
   if (EXTRA.ts) d.push('tagihan susulan P2TL ' + Object.values(EXTRA.ts.months).reduce((a, b) => a + b.length, 0) + ' temuan');
-  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', ')); if (EXTRA.baca) d.push('baca ulang ' + Object.keys(EXTRA.baca.months).sort().map(ymLab).join(', ')); if (EXTRA.pju) d.push('PJU ' + Object.keys(EXTRA.pju.kabs).join(', ') + (EXTRA.pju.idpel ? ' + IDPEL Skema 1 (' + Object.entries(EXTRA.pju.idpel).map(([k, v]) => k + ' ' + v.length).join(', ') + ')' : '') + (EXTRA.pju.rab ? ' + RAB meterisasi ' + Object.keys(EXTRA.pju.rab).join(', ') : '')); if (EXTRA.ped) d.push('realisasi pemeliharaan ' + EXTRA.ped.tables.length + ' tabel'); if (EXTRA.dcsusut) d.push('susut teknik/non-teknik ' + Object.keys(EXTRA.dcsusut.months).sort().map(ymLab).join(', '));
+  if (EXTRA.kinerja) d.push('kinerja KPI Majene ' + Object.keys(EXTRA.kinerja.months).sort().map(ymLab).join(', ')); if (EXTRA.lbkb) d.push('LBKB gangguan baca ' + Object.keys(EXTRA.lbkb.months).sort().map(ymLab).join(', ')); if (EXTRA.swacam) d.push('swacam ' + Object.keys(EXTRA.swacam.months).sort().map(ymLab).join(', ')); if (EXTRA.baca) d.push('baca ulang ' + Object.keys(EXTRA.baca.months).sort().map(ymLab).join(', ')); if (EXTRA.pju) d.push('PJU ' + Object.keys(EXTRA.pju.kabs).join(', ') + (EXTRA.pju.idpel ? ' + IDPEL Skema 1 (' + Object.entries(EXTRA.pju.idpel).map(([k, v]) => k + ' ' + v.length).join(', ') + ')' : '') + (EXTRA.pju.rab ? ' + RAB meterisasi ' + Object.keys(EXTRA.pju.rab).join(', ') : EXTRA.pju.rabInfo ? ' (tabel RAB tidak ditemukan)' : '')); if (EXTRA.ped) d.push('realisasi pemeliharaan ' + EXTRA.ped.tables.length + ' tabel'); if (EXTRA.dcsusut) d.push('susut teknik/non-teknik ' + Object.keys(EXTRA.dcsusut.months).sort().map(ymLab).join(', '));
   $('#sumTxt2').textContent = 'Data tambahan siap disimpan: ' + d.join(' · ') + '. Bulan yang sudah ada di server akan digabung.'; $('#saveMsg2').textContent = '';
 }
 async function saveExtras() {
@@ -1582,6 +1582,7 @@ async function renderTS() {
 
 
 // ---------- PJU Non Meter (dashboard + peta GPS) ----------
+const RABV = 'RAB-3 (12 Des)';
 function parsePJU(wb, name) {
   const S = v => String(v ?? '').trim();
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
@@ -1607,7 +1608,7 @@ function parsePJU(wb, name) {
       h = i; }
   }
   // RAB meterisasi per kabupaten (pivot per CLUSTER, jumlah titik per cluster, kotak SKEMA METERISASI) dari sheet SKEMA MAJENE/POLMAN
-  const rab = {};
+  const rab = {}, rabInfo = { v: RABV, at: new Date().toISOString(), sheets: [] };
   for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
     const cell = (r, c) => rows[r] ? rows[r][c] : null, T = (r, c) => S(cell(r, c)).toUpperCase(), val = v => (v == null || v === '') ? null : (typeof v === 'number' ? v : S(v));
@@ -1626,14 +1627,15 @@ function parsePJU(wb, name) {
           const grid = []; for (let i = r + 1; i <= r1; i++) { const g = []; for (let j = cl; j <= cr; j++) g.push(val(cell(i, j))); if (g.some(v => v != null)) grid.push(g); }
           const keep = grid[0] ? grid[0].map((_, j) => grid.some(g => g[j] != null)) : []; out.skema = { title: S(R[c]), grid: grid.map(g => g.filter((_, j) => keep[j])) }; }
       } }
+    const info = { sn, found: ['pivot', 'count', 'skema'].filter(k => out[k]) }; if (rabInfo.sheets.length < 30) rabInfo.sheets.push(info);
     if (!(out.pivot || out.count || out.skema)) continue;
     // kabupaten: dari nama sheet, lalu judul kotak skema (… KAB MAJENE / KAB POLEWALI MANDAR), lalu IDPEL di sheet yang sama
     const tk = out.skema ? out.skema.title.toUpperCase().split(/\bKAB(?:UPATEN)?\.?\s+/)[1] || '' : '';
     const ik = Object.keys(idpel).filter(k => idpel[k].some(x => x.sh === sn));
     const kab = /POLMAN|POLEWALI/i.test(sn) ? 'Polman' : /MAJENE/i.test(sn) ? 'Majene' : /POLMAN|POLEWALI/.test(tk) ? 'Polman' : /MAJENE/.test(tk) ? 'Majene' : ik.length === 1 ? ik[0] : null;
-    if (kab && !rab[kab]) rab[kab] = out;
+    info.kab = kab || ''; if (kab && !rab[kab]) rab[kab] = out;
   }
-  const withId = o => { if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; return o; };
+  const withId = o => { if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; o.rabInfo = rabInfo; return o; };
   // 1) utamakan sheet berkoordinat (kolom TIKOR)
   for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
@@ -1685,8 +1687,14 @@ async function renderPJU() {
     const rv = v => typeof v === 'number' ? fmt(v, Number.isInteger(v) ? 0 : 2) : esc(v ?? '');
     const rTab = (t, bold) => t ? `<div class="tbl"><table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr${/^GRAND\s*TOTAL$/i.test(String(r[0])) ? ' style="font-weight:700"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
     const rSk = sk => sk ? `<div class="tbl"><table><tbody>${sk.grid.map(g => `<tr>${g.map(v => `<td${typeof v === 'number' ? ' class="n"' : ''}${/^(TOTAL|DAYA|JAM NYALA|RP\/KWH)$/i.test(String(v ?? '')) ? ' style="font-weight:700"' : ''}>${rv(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
-    const rabHtml = !d.rab ? `<section class="panel" style="margin-top:12px"><h3>RAB meterisasi PJU (Skema 1)</h3><p class="sm mut" style="margin:4px 0 0">Tabel RAB per cluster dan skema meterisasi dari sheet Skema 1 belum tersimpan. Admin: unggah ulang file <b>PJU 32930.xlsx</b> di <b>Admin › Olah data Excel</b>, lalu Simpan.</p></section>`
-      : rabKabs.map(k => { const R = d.rab[k]; return `<section class="panel" style="margin-top:12px"><h3>RAB meterisasi PJU · ${esc(k)}</h3>${R.pivot ? `<p class="sm mut" style="margin:4px 0 6px">Biaya per cluster: daya terdekat, BP, UJL + SLO, panjang SR dan biaya SR.</p>${rTab(R.pivot)}` : ''}
+    const RI = d.rabInfo, fnd = { pivot: 'biaya per cluster', count: 'titik per cluster', skema: 'kotak skema' };
+    const riList = RI ? RI.sheets.map(x => `<li>${esc(x.sn)}: ${x.found.length ? x.found.map(f => fnd[f]).join(', ') + (x.kab ? ' → ' + esc(x.kab) : ' → kabupaten tidak dikenali') : 'tidak ada tabel RAB'}</li>`).join('') : '';
+    const rabWhy = !RI ? `Unggahan terakhir dibuat dengan versi halaman lama, jadi tabel RAB belum ikut terbaca. Muat ulang halaman (tutup lalu buka lagi, atau Ctrl+F5) sampai tulisan versi di bawah muncul, lalu unggah ulang <b>PJU 32930.xlsx</b> di <b>Admin › Olah data Excel</b> dan Simpan.`
+      : `Unggahan terakhir (${esc(String(RI.at || '').slice(0, 16).replace('T', ' '))} UTC) sudah dibaca, tapi tabel RAB ${d.rab ? 'kabupaten ini' : ''} tidak ditemukan. Hasil pemeriksaan tiap sheet:<ul class="sm" style="margin:4px 0 0 18px">${riList}</ul>Kirim foto layar bagian ini ke Claude.`;
+    const rabMiss = ['Majene', 'Polman'].filter(k => (PJUK === 'Semua' || PJUK === k) && !(d.rab && d.rab[k]));
+    const rabNote = rabMiss.length ? `<section class="panel" style="margin-top:12px"><h3>RAB meterisasi PJU · ${rabMiss.join(' & ')}</h3><p class="sm mut" style="margin:4px 0 0">${rabWhy}</p><p class="sm mut" style="margin:6px 0 0">Versi pembaca: ${RABV}</p></section>` : '';
+    const rabHtml = !d.rab ? rabNote
+      : rabNote + rabKabs.map(k => { const R = d.rab[k]; return `<section class="panel" style="margin-top:12px"><h3>RAB meterisasi PJU · ${esc(k)}</h3>${R.pivot ? `<p class="sm mut" style="margin:4px 0 6px">Biaya per cluster: daya terdekat, BP, UJL + SLO, panjang SR dan biaya SR.</p>${rTab(R.pivot)}` : ''}
         <div class="g2" style="margin-top:10px"><div>${R.count ? `<h3 style="font-size:15px">Titik per cluster</h3>${rTab(R.count)}` : ''}</div><div>${R.skema ? `<h3 style="font-size:15px">${esc(R.skema.title)}</h3>${rSk(R.skema)}` : ''}</div></div></section>`; }).join('');
     const kabNote = geoN ? `<p class="sm mut" style="margin:6px 0 0">Wilayah tiap titik ditentukan dari koordinat GPS (batas Kabupaten Majene): Majene ${fmt(all.filter(r => r.kab === 'Majene').length)} titik, Polman ${fmt(all.filter(r => r.kab === 'Polman').length)} titik.${mvUP || mvUM ? ` Kolom UNIT tidak cocok dengan koordinat pada ${mvUP ? fmt(mvUP) + ' titik (UNIT Polman, lokasi Majene)' : ''}${mvUP && mvUM ? ' dan ' : ''}${mvUM ? fmt(mvUM) + ' titik (UNIT Majene, lokasi Polman)' : ''}; yang dipakai koordinatnya.` : ''}${geoN < all.length ? ` ${fmt(all.length - geoN)} titik tanpa koordinat memakai kolom UNIT.` : ''}</p>` : '';
     if (d.survey === true || (recs[0] && 'j' in recs[0])) {
