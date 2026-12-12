@@ -930,6 +930,9 @@ async function openLocked(name, buf) {
 // ---------- olah data (admin) ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function log(t, col) { const l = $('#log'); l.hidden = false; const li = document.createElement('li'); li.textContent = t; if (col) li.style.color = col; l.appendChild(li); l.scrollTop = l.scrollHeight; }
+const pjuSum = x => { const R = x.rab || {}, n = t => t ? t.rows.filter(r => !/^GRAND/i.test(String(r[0]))).length : 0;
+  const ks = ['Majene', 'Polman'].map(k => `${k}: ${R[k] && R[k].pivot ? 'biaya ' + n(R[k].pivot) + ' cluster' : 'biaya tidak ditemukan'}${R[k] && R[k].count ? ', titik ' + n(R[k].count) + ' cluster' : ''}`);
+  return ' · RAB ' + ks.join(' · ') + (x.rabInfo && x.rabInfo.err ? ' · galat RAB: ' + x.rabInfo.err : ''); };
 async function runProcess(files) {
   files = [...files].filter(f => /\.(xlsx|xls|csv)$/i.test(f.name) && !f.name.startsWith('~$')); if (!files.length) return;
   XPW = null; $('#saveBox').hidden = true; EXTRA = {}; finishExtras(); $('#log').innerHTML = ''; $('#prog').style.width = '0';
@@ -938,9 +941,9 @@ async function runProcess(files) {
   for (const f of files) {
     $('#progTxt').textContent = `Membaca ${f.name} (${fmt(f.size / 1048576, 1)} MB)…`; await sleep(30);
     try { let buf = await f.arrayBuffer(); if (OffDec.isEncrypted(buf)) { buf = await openLocked(f.name, buf); if (!buf) { log(`– ${f.name}: berpassword, dilewati`, 'var(--mut)'); done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; continue; } log(`🔓 ${f.name}: password diterima, file dibuka`); $('#progTxt').textContent = `Membaca ${f.name}…`; }
-      const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellNF: false, cellHTML: false, cellText: false }); try { Object.defineProperty(wb, '__buf', { value: buf, enumerable: false }); } catch (e) {} let type = null; const ex = extraParse(wb, f.name); if (ex) { addExtra(ex); log('✓ ' + f.name + ' → ' + (ex.label || ({ lbkb: 'LBKB gangguan baca', swacam: 'Swacam', baca: 'Baca Ulang', pju: 'PJU' })[ex.kind] || ex.kind)); done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; continue; }
+      const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellNF: false, cellHTML: false, cellText: false }); try { Object.defineProperty(wb, '__buf', { value: buf, enumerable: false }); } catch (e) {} let type = null; const ex = extraParse(wb, f.name); if (ex) { addExtra(ex); log('✓ ' + f.name + ' → ' + (ex.label || ({ lbkb: 'LBKB gangguan baca', swacam: 'Swacam', baca: 'Baca Ulang', pju: 'PJU' })[ex.kind] || ex.kind) + (ex.kind === 'pju' ? pjuSum(ex) : '')); done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; continue; }
       for (const sn of wb.SheetNames) { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false }); type = Core.ingest(S, rows, f.name); if (type) break; }
-      const L = S.files.at(-1); log(type ? `✓ ${f.name} → ${({ dil: 'DATA DIL', pasca: 'pemakaian pasca', token: 'pembelian token', tb: 'tidak beli token', ct: 'daftar CT', ktpasca: 'KWH tua pasca', lpb: 'LPB kWh tua' })[type]} (${fmt(L.n)} IDPEL)` : `– ${f.name}: tidak dikenali, dilewati`, type ? '' : 'var(--mut)');
+      const L = S.files.at(-1); log(type ? `✓ ${f.name} → ${({ dil: 'DATA DIL', pasca: 'pemakaian pasca', token: 'pembelian token', tb: 'tidak beli token', ct: 'daftar CT', ktpasca: 'KWH tua pasca', lpb: 'LPB kWh tua' })[type]} (${fmt(L.n)} IDPEL)` : `– ${f.name}: tidak dikenali, dilewati${PARSE_ERR.length ? ' (galat: ' + PARSE_ERR.join('; ') + ')' : ''}`, type ? '' : (PARSE_ERR.length ? 'var(--br)' : 'var(--mut)'));
     } catch (e) { log(`✗ ${f.name}: ${/password-protected/i.test(errText(e)) ? 'berpassword dengan jenis kunci yang belum bisa dibuka di sini (mis. file .xls lama). Simpan ulang di Excel sebagai .xlsx berpassword, lalu coba lagi.' : errText(e)}`, 'var(--br)'); }
     done += f.size; $('#prog').style.width = (done / tot * 100).toFixed(1) + '%'; await sleep(10);
   }
@@ -1112,11 +1115,14 @@ function parseDC(wb, name) {
   const yr = (up.match(/20\d{2}/) || ['2026'])[0], month = yr + '-' + String(mi + 1).padStart(2, '0');
   return { kind: 'dcsusut', _month: month, _data: dd, label: 'Susut teknik/non-teknik ' + ymLab(month) };
 }
+let PARSE_ERR = [];
 function extraParse(wb, name) {
-  try { const b = parseBilling(wb, name); if (b) return b; const s = parseSusut(wb, name); if (s) return s; const dc = parseDC(wb, name); if (dc) return dc; const ts = parseTS(wb, name); if (ts) return ts;
-    const ki = parseKinerja(wb, name); if (ki) return ki; const lb = parseLBKB(wb, name); if (lb) return lb; const sw = parseSwacam(wb, name); if (sw) return sw; const bu = parseBacaUlang(wb, name); if (bu) return bu; const pj = parsePJU(wb, name); if (pj) return pj; const pm = parsePemeliharaan(wb, name); if (pm) return pm;
-    for (const sn of wb.SheetNames.slice(0, 3)) { const t = parseTul(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false })); if (t) return t; }
-  } catch (e) { console.warn(e); } return null;
+  // tiap pembaca dicoba sendiri-sendiri: galat di satu pembaca tidak lagi menghentikan pembaca lain, dan galatnya dicatat untuk log unggah
+  PARSE_ERR = [];
+  const ps = [parseBilling, parseSusut, parseDC, parseTS, parseKinerja, parseLBKB, parseSwacam, parseBacaUlang, parsePJU, parsePemeliharaan];
+  for (const f of ps) { try { const r = f(wb, name); if (r) return r; } catch (e) { console.warn(f.name, e); PARSE_ERR.push(f.name.replace(/^parse/, '') + ': ' + errText(e)); } }
+  try { for (const sn of wb.SheetNames.slice(0, 3)) { const t = parseTul(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false })); if (t) return t; } } catch (e) { console.warn(e); PARSE_ERR.push('Tul: ' + errText(e)); }
+  return null;
 }
 let EXTRA = {};
 function addExtra(x) {
@@ -1613,7 +1619,7 @@ function pivotOverlay(wb) {
   return out;
 }
 function parsePJU(wb, name) {
-  const PO = pivotOverlay(wb);
+  let PO; try { PO = pivotOverlay(wb); } catch (e) { PO = { n: 0, put: 0, err: errText(e) }; }
   const S = v => String(v ?? '').trim();
   const num = v => typeof v === 'number' ? v : (+String(v ?? '').replace(/[^\d.-]/g, '') || 0);
   const njen = s => { const u = s.toUpperCase(); if (u.startsWith('MERCURY')) return 'Mercury'; if (u === 'LHE') return 'LHE'; if (u.startsWith('TIDAK') || u === '') return 'Tidak ada'; if (u === 'NEON') return 'Neon'; if (u === 'MLL') return 'MLL'; return s; };
@@ -1626,7 +1632,7 @@ function parsePJU(wb, name) {
   const kabs = {};
   // daftar IDPEL PJU per kabupaten (tabel IDPEL · KODE UNIT · NAMA · NAMAPNJ … di sheet SKEMA MAJENE 1 / SKEMA POLMAN 1)
   const idpel = {};
-  for (const sn of wb.SheetNames) {
+  try { for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
     for (let h = 0; h < rows.length; h++) { const R = rows[h]; if (!R) continue; const H = R.map(c => S(c).toUpperCase());
       if (!H.includes('IDPEL') || !H.some(x => /NAMAPNJ|KODE\s*UNIT/.test(x)) || H.some(x => /JENIS\s*LAMPU/.test(x))) continue;
@@ -1636,11 +1642,11 @@ function parsePJU(wb, name) {
         const unit = S(g(r, 'u')), kab = /POLMAN|POLEWALI/i.test(sn) ? 'Polman' : /MAJENE/i.test(sn) ? 'Majene' : kabOf(unit); const L = idpel[kab] = idpel[kab] || [];
         if (!L.some(x => x.i === id)) L.push({ i: id, u: unit, nm: S(g(r, 'nm')), pnj: S(g(r, 'pnj')), tf: S(g(r, 'tf')), daya: num(g(r, 'dy')), tg: num(g(r, 'tg')), met: S(g(r, 'met')), bp: num(g(r, 'bp')), ujl: num(g(r, 'ujl')), sh: sn }); }
       h = i; }
-  }
+  } } catch (e) { console.warn('IDPEL', e); }
   // RAB meterisasi per kabupaten (pivot per CLUSTER, jumlah titik per cluster, kotak SKEMA METERISASI) dari sheet SKEMA MAJENE/POLMAN
   const tkab = t => { const u = String(t).toUpperCase().split(/\bKAB(?:UPATEN)?\.?\s+/)[1] || ''; return /POLMAN|POLEWALI/.test(u) ? 'Polman' : /MAJENE/.test(u) ? 'Majene' : null; };
   const rab = {}, rabInfo = { v: RABV, at: new Date().toISOString(), sheets: [], pivot: PO }, cand = [];
-  for (const sn of wb.SheetNames) {
+  try { for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
     const cell = (r, c) => rows[r] ? rows[r][c] : null, T = (r, c) => S(cell(r, c)).toUpperCase(), val = v => (v == null || v === '') ? null : (typeof v === 'number' ? v : S(v));
     const out = { pivot: [], count: [], skema: [] };
@@ -1669,7 +1675,7 @@ function parsePJU(wb, name) {
     const tks = [...new Set(out.skema.map(x => tkab(x.title)).filter(Boolean))], ik = Object.keys(idpel).filter(k => idpel[k].some(x => x.sh === sn));
     const sk = /POLMAN|POLEWALI/i.test(sn) ? 'Polman' : /MAJENE/i.test(sn) ? 'Majene' : tks.length === 1 ? tks[0] : ik.length === 1 ? ik[0] : null;
     for (const ty of ['pivot', 'count', 'skema']) out[ty].forEach(t => cand.push({ ty, t, sk, info }));
-  }
+  } } catch (e) { console.warn('RAB', e); rabInfo.err = errText(e); }
   // tiap tabel RAB diberi kabupaten: tabel cluster menurut kode cluster di data survei (mis. LA/SA = Majene, PA/TI/TU = Polman), kotak skema menurut judulnya; cadangan: kabupaten sheet
   const placeRab = kabs => { const vote = {}; for (const k in kabs) (kabs[k] || []).forEach(r => { const c = String(r.cl || '').toUpperCase(); if (c) (vote[c] = vote[c] || {})[k] = (vote[c][k] || 0) + 1; });
     for (const x of cand) { let kab = null;
@@ -1680,7 +1686,7 @@ function parsePJU(wb, name) {
       x.kab = kab; x.sc = x.ty === 'skema' ? 1 : (x.t.rows.some(r => /^GRAND\s*TOTAL$/i.test(String(r[0]))) ? 4 : 0) + (/^(SUM|JUMLAH|COUNTA?|HITUNG)/i.test(String(x.t.head[1] || '')) ? 2 : 0) + (new Set(x.t.rows.map(r => String(r[0]))).size === x.t.rows.length ? 2 : 0) + (x.t.rows.length <= 80 ? 1 : 0); }
     for (const x of cand) { if (!x.kab) continue; const cur = rab[x.kab] && rab[x.kab]['_' + x.ty]; if (!cur || x.sc > cur) { (rab[x.kab] = rab[x.kab] || {})[x.ty] = x.t; rab[x.kab]['_' + x.ty] = x.sc; } }
     for (const k in rab) for (const ty of ['pivot', 'count', 'skema']) delete rab[k]['_' + ty]; };
-  const withId = o => { placeRab(o.kabs || {}); if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; o.rabInfo = rabInfo; return o; };
+  const withId = o => { try { placeRab(o.kabs || {}); } catch (e) { console.warn('RAB', e); rabInfo.err = errText(e); } if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; o.rabInfo = rabInfo; return o; };
   // 1) utamakan sheet berkoordinat (kolom TIKOR)
   for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
@@ -1771,7 +1777,7 @@ async function renderPJU() {
           const out = (sec && !/^SAVING|^INVESTASI/i.test(lab) ? `<div class="skS">${esc(sec)}</div>` : '') + `<div class="skR"><div class="skL">${lab || '–'}</div>${det ? `<div class="skD">${det}</div>` : ''}<div class="skV"${isN(tot) && tot < 0 ? ' style="color:#c8371e"' : ''}>${tot == null ? '–' : 'Rp ' + rv(tot)}</div></div>`; sec = ''; return out; }).join('')}</div>`; })() : '';
       const h4 = (t, sub) => `<h3 style="font-size:16px;text-align:center;margin:18px 0 0">${t}</h3>${sub ? `<p class="sm mut" style="text-align:center;margin:2px 0 0">${sub}</p>` : ''}`;
       return `<section class="panel rabP" style="margin:14px auto 0;max-width:1180px"><h3 style="text-align:center;font-size:19px">RAB meterisasi PJU · Kab. ${k === 'Polman' ? 'Polewali Mandar' : 'Majene'}</h3><p class="sm mut" style="text-align:center;margin:2px 0 10px">Dari sheet Skema 1 ${esc(k)}: biaya pasang meter per cluster dan perkiraan penghematan rekening.</p>
-        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR. Sel kosong ditandai –.') + `<p class="sm mut swipe">Geser tabel ke samping untuk melihat semua kolom →</p>` + tHtml(tb) : h4('Biaya per cluster') + `<div class="rabMiss">Tabel biaya per cluster${C ? '' : ' dan jumlah titik per cluster'} belum ada di data yang tersimpan. Unggah ulang file <b>PJU 32930.xlsx</b> di <b>Admin › Olah data Excel</b>, lalu Simpan.</div>`}
+        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR. Sel kosong ditandai –.') + `<p class="sm mut swipe">Geser tabel ke samping untuk melihat semua kolom →</p>` + tHtml(tb) : h4('Biaya per cluster') + `<div class="rabMiss">Tabel biaya per cluster${C ? '' : ' dan jumlah titik per cluster'} belum ada di data yang tersimpan${d.rabInfo && d.rabInfo.at ? ' (data dari unggahan ' + esc(new Date(d.rabInfo.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ')' : ' (data dari unggahan sebelum 12 Des pukul 10.53 WITA)'}. Saat file <b>PJU 32930.xlsx</b> diunggah di <b>Admin › Olah data Excel</b>, baris log PJU menyebut jumlah cluster yang terbaca; setelah itu tekan Simpan.</div>`}
         ${cards ? `<div class="kgrid" style="margin-top:14px">${cards}</div>` : ''}${sv[0] != null && eksT != null ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Hemat setahun = rekening sekarang − rekening setelah meter. Saving tahun 1 sudah dikurangi investasi.</p>` : ''}
         <div style="margin-top:6px">${C ? `<div>${h4('Titik per cluster', 'Jumlah titik PJU di tiap cluster')}${tHtml({ head: ['Cluster', 'Jumlah titik'], rows: C.rows.map(r => [/^GRAND/i.test(String(r[0])) ? 'Grand Total' : r[0], r[1]]) })}</div>` : ''}</div>
 </section>`; };
