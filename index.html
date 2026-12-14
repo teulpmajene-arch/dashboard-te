@@ -1569,27 +1569,36 @@ function susutTahun(R, sv, yr, sel, tgCurve) {
   if (EX.length) acts.push(`Catat angka Exim bersama ULP Manakarra dan ULP Wonomulyo tiap akhir bulan dengan berita acara, supaya perubahan Exim tidak menggeser susut tanpa penjelasan.`);
   acts.push(`Tetap jalankan P2TL terarah ke gardu dengan susut tinggi dan tindak lanjuti pelanggan dengan pemakaian turun drastis, meter macet atau baca taksiran.`);
   const rows = R.map(o => `<tr class="ck${o.k === sel ? ' hl' : ''}" data-k="${o.k}"><td>${BLNF[o.k]}</td><td class="n">${o.D}</td><td class="n">${fmt(o.P, 2)}</td><td class="n ${o.dP > 0 ? 'dn' : o.dP < 0 ? 'up' : ''}">${o.p ? (o.dP > 0 ? '+' : '') + fmt(o.dP, 2) : ''}</td><td class="n">${fmt(o.cum, 2)}</td><td class="n ${o.dCum > 0 ? 'dn' : o.dCum < 0 ? 'up' : ''}">${o.dCum != null ? (o.dCum > 0 ? '+' : '') + fmt(o.dCum, 2) : ''}</td><td class="n">${tg(o.k) != null ? fmt(tg(o.k), 2) : '–'}</td>${TGS.map(([c]) => { const b = c[o.k] != null ? susutBatas(o, c[o.k]) : null; return `<td class="n ${b == null ? '' : o.P <= b ? 'up' : 'dn'}" style="font-weight:600">${b != null ? fmt(b, 2) : '–'}</td>`; }).join('')}<td class="n">${o.tekP != null ? fmt(o.tekP, 2) : '–'}</td><td class="n">${o.nonP != null ? fmt(o.nonP, 2) : '–'}</td><td style="white-space:normal;max-width:none">${o.short || ''}</td></tr>`).join('') + PJ.map((q, j) => `<tr class="mut"><td>${BLNF[q.k]} (perkiraan)</td><td class="n">${q.D}</td><td class="n">–</td><td></td><td class="n">–</td><td></td><td class="n">${tg(q.k) != null ? fmt(tg(q.k), 2) : '–'}</td>${TGS.map(([c]) => { const e = projB(c, j); return `<td class="n" style="font-weight:600">${e ? fmt(e.p, 2) : '–'}</td>`; }).join('')}<td class="n">–</td><td class="n">–</td><td style="white-space:normal;max-width:none">Batas susut agar akhir tahun di target</td></tr>`).join('');
-  return `<section class="panel" style="margin-top:12px"><h3>Gambaran ${esc(yr)} untuk manajemen</h3>
+  const kumHtml = kum.length ? `<h4 style="margin:14px 0 4px">📈 Penjelasan kumulatif</h4>${UL(kum)}` : '';
+  return { kum: kumHtml, html: `<section class="panel" style="margin-top:12px"><h3>Gambaran ${esc(yr)} untuk manajemen</h3>
     ${H('📏 Cara membaca angka susut')}${UL(baca)}
     ${H('📅 Dilihat per bulan')}${UL(bul)}
     <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Bulan</th><th class="n">Hari</th><th class="n">Susut bulan %</th><th class="n">vs bln lalu</th><th class="n">Kumulatif %</th><th class="n">Geser kumulatif</th><th class="n">Target RKAP %</th>${TGS.map(([c, n]) => `<th class="n">Target bulanan ${n === 'RKAP' ? 'RKAP' : 'MJN ' + fmt(c.find(v => v != null), 2)} %</th>`).join('')}<th class="n">Teknis %</th><th class="n">Non-teknis %</th><th>Penyebab utama naik/turun</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="sm mut" style="margin:4px 0 0">Tekan satu baris untuk melihat analisa bulan itu. Geser kumulatif = perubahan kumulatif karena bulan itu (persen). Target bulanan = susut bulan itu paling tinggi agar kumulatif s.d. bulan itu tepat di target (hijau tercapai, merah terlewati); baris perkiraan memakai rata-rata harian kWh terima bulan terakhir. Teknis = hitungan rugi jaringan dari file DC; non-teknis = susut total − teknis.</p>
-    ${H('📈 Dilihat secara kumulatif')}${UL(kum)}
     ${H('⚙️ Teknis dan non-teknis')}${UL(tk)}
-    ${acts.length ? H('✅ Usulan tindakan') + `<ol class="sm" style="margin:0;padding-left:20px">${[...new Set(acts)].map(li).join('')}</ol>` : ''}</section>`;
+    ${acts.length ? H('✅ Usulan tindakan') + `<ol class="sm" style="margin:0;padding-left:20px">${[...new Set(acts)].map(li).join('')}</ol>` : ''}</section>` };
 }
-function susutMjnBlock(M, yr, sel) {
-  const idx = []; for (let i = 0; i < 12; i++) if (M.susutPct && M.susutPct[i] != null) idx.push(i); if (!idx.length) return '';
-  const last = idx[idx.length - 1], hc = i => i === sel ? ' style="background:#12a5b81f"' : '';
-  const trow = (lab, arr, f) => arr ? `<tr><td>${lab}</td>${idx.map(i => `<td class="n"${hc(i)}>${arr[i] != null ? f(arr[i]) : ''}</td>`).join('')}</tr>` : '';
-  const ps = M.ps || (M.netto && M.siapJual ? M.netto.map((v, i) => v != null && M.siapJual[i] != null ? v - M.siapJual[i] : null) : null);
-  const table = `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Uraian (kWh)</th>${idx.map(i => `<th class="n"${hc(i)}>${BLN[i]}</th>`).join('')}</tr></thead><tbody>
-    ${trow('GI Majene', M.gi, v => fmt(v))}${M.malIn ? trow('Exim masuk · Malunda (dari Manakarra)', M.malIn, v => fmt(v)) + trow('Exim masuk · Palipis (dari Wonomulyo)', M.palIn, v => fmt(v)) : trow('Exim masuk', M.eximMasuk, v => fmt(v))}
-    <tr class="hl"><td>Diterima (GI + Exim masuk)</td>${idx.map(i => `<td class="n"${hc(i)}>${M.terima && M.terima[i] != null ? fmt(M.terima[i]) : ''}</td>`).join('')}</tr>
-    ${M.malOut ? trow('Exim kirim · Malunda (ke Manakarra)', M.malOut, v => fmt(v)) + trow('Exim kirim · Palipis (ke Wonomulyo)', M.palOut, v => fmt(v)) : trow('Exim kirim', M.eximKirim, v => fmt(v))}
-    ${trow('Pemakaian sendiri gardu (PS)', ps, v => fmt(v))}${trow('Siap jual', M.siapJual, v => fmt(v))}${trow('kWh jual', M.jual, v => fmt(v))}${trow('Susut kWh', M.susutKwh, v => fmt(v))}${trow('Susut %', M.susutPct, v => fmt(v, 2))}</tbody></table></div>`;
-  return `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Perhitungan susut (kWh)</h3><span class="sm mut">sheet MJN · s.d ${esc(BLNF[last])} ${esc(yr)}</span></div>
-    <p class="sm mut" style="margin:2px 0 8px">kWh terima = GI Majene + Exim masuk. kWh siap jual = kWh terima − kWh kirim Exim − pemakaian sendiri gardu. Susut = siap jual − kWh jual.</p>${table}</section>`;
+// satu tabel: perhitungan kWh dari sheet MJN + persen bulanan, kumulatif, target dan gap
+function susutTabel(M, mj, tg, sel, R) {
+  const hc = i => i === sel ? ' style="background:#12a5b81f"' : '', dash = '<td class="n mut">—</td>';
+  const cell = (v, i, f) => v == null || !isFinite(v) ? dash.replace('<td', `<td${hc(i)}`) : `<td class="n"${hc(i)}>${f(v)}</td>`;
+  const trow = (lab, arr, f, cls = '') => arr ? `<tr${cls}><td>${lab}</td>${BLN.map((_, i) => cell(arr[i], i, f)).join('')}</tr>` : '';
+  const has = i => mj.m && mj.m[i] != null && !isNaN(mj.m[i]), M0 = M || {}, M_ = {};
+  Object.keys(M0).forEach(k => { M_[k] = Array.isArray(M0[k]) ? M0[k].map((v, i) => has(i) ? v : null) : M0[k]; }); // bulan tanpa data susut tampil —
+  const k0 = v => fmt(v), k2 = v => fmt(v, 2);
+  const ps = M_.ps || (M_.netto && M_.siapJual ? M_.netto.map((v, i) => v != null && M_.siapJual[i] != null ? v - M_.siapJual[i] : null) : null);
+  let cs = 0, ct = 0; const cT = [], cS = []; for (let i = 0; i < 12; i++) { const t = M_.terima && M_.terima[i], sk = M_.susutKwh && M_.susutKwh[i]; if (t != null && sk != null) { ct += t; cs += sk; cT[i] = ct; cS[i] = cs; } else { cT[i] = null; cS[i] = null; } }
+  const kumM = mj.kumM || null, sec = t => `<tr><td colspan="13" style="font-weight:700;background:var(--bg2,#f4f6f8);padding-top:8px">${t}</td></tr>`;
+  const gap = BLN.map((_, i) => { const r = kumM ? kumM[i] : null, t = tg[i]; return r == null || t == null || isNaN(r) || isNaN(t) ? null : r - t; });
+  return `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Uraian</th>${BLN.map((b, i) => `<th class="n"${hc(i)}>${b}</th>`).join('')}</tr></thead><tbody>
+    ${M ? sec('Perhitungan kWh (sheet MJN)') + trow('kWh terima GI Majene', M_.gi, k0) + (M_.malIn ? trow('kWh terima Exim · Malunda (dari Manakarra)', M_.malIn, k0) + trow('kWh terima Exim · Palipis (dari Wonomulyo)', M_.palIn, k0) : trow('kWh terima Exim', M_.eximMasuk, k0))
+      + trow('= kWh terima (GI + Exim masuk)', M_.terima, k0, ' class="hl"')
+      + (M_.malOut ? trow('kWh kirim Exim · Malunda (ke Manakarra)', M_.malOut, k0) + trow('kWh kirim Exim · Palipis (ke Wonomulyo)', M_.palOut, k0) : trow('kWh kirim Exim', M_.eximKirim, k0))
+      + trow('Pemakaian sendiri gardu (PS)', ps, k0) + trow('= kWh siap jual', M_.siapJual, k0, ' class="hl"') + trow('kWh jual', M_.jual, k0) + trow('= Susut kWh (siap jual − kWh jual)', M_.susutKwh, k0, ' class="hl"')
+      + trow('kWh terima kumulatif (sejak Januari)', cT, k0) + trow('Susut kWh kumulatif (sejak Januari)', cS, k0) : ''}
+    ${sec('Persen susut')}${trow('Realisasi susut bulanan (%)', mj.m, k2)}${trow('Realisasi kumulatif (%)', kumM, k2, ' class="hl"')}${trow('Target kumulatif RKAP (%)', tg, k2)}${R && R.length ? trow('Target bulanan RKAP (%) · batas susut bulan itu agar kumulatif tercapai', BLN.map((_, i) => { const o = R.find(x => x.k === i); return o ? susutBatas(o, tg[i]) : null; }), k2) : ''}
+    <tr><td>Gap kumulatif − target</td>${gap.map((g, i) => g == null ? dash.replace('<td', `<td${hc(i)}`) : `<td class="n ${g <= 0 ? 'up' : 'dn'}"${hc(i)} style="font-weight:600${i === sel ? ';background:#12a5b81f' : ''}">${g > 0 ? '+' : ''}${fmt(g, 2)}</td>`).join('')}</tr></tbody></table></div>
+    <p class="sm mut" style="margin:4px 0 0">kWh terima = GI Majene + Exim masuk. kWh siap jual = kWh terima − kWh kirim Exim − pemakaian sendiri gardu. Susut % bulanan = susut kWh ÷ kWh terima bulan itu. Susut % kumulatif = susut kWh kumulatif ÷ kWh terima kumulatif. Gap minus (hijau) = kumulatif di bawah target, baik; plus (merah) = di atas target. Target bulanan RKAP = susut paling tinggi bulan itu supaya kumulatif sama dengan target kumulatif RKAP bulan itu.</p>`;
 }
 async function renderSusut() {
   const el = $('#ssBody'); el.innerHTML = emptyBox('Memuat…');
@@ -1604,15 +1613,15 @@ async function renderSusut() {
     const kinD = await loadKind('kinerja').catch(() => null); let kinS = null;
     if (kinD) { const kms = Object.keys(kinD.months).sort(), want = s.value + '-' + String(last + 1).padStart(2, '0'), km = last === lastAll ? (kms.filter(m => m.startsWith(s.value)).at(-1) || kms.at(-1)) : (kinD.months[want] ? want : null), kd = km ? kinD.months[km] : null; kinS = kd ? kd.ind.find(x => x.key === 'susut') : null; }
     const TGKUM = { '2026': [7.33, 7.18, 7.04, 6.89, 6.74, 6.6, 6.51, 6.43, 6.35, 6.27, 6.19, 6.11] };
-    // atas pilihan user (14-12-2026): target susut = target RKAP akhir tahun (Desember, sheet REKAP) untuk semua bulan
-    const tgCurve = TGKUM[s.value] ? TGKUM[s.value].map(() => TGKUM[s.value][11]) : null;
+    // atas pilihan user (14-12-2026): target susut = kurva target kumulatif RKAP per bulan (sheet REKAP), Desember 6,11%
+    const tgCurve = TGKUM[s.value] || null;
     const kumSel = (mj.kumM && mj.kumM[last] != null) ? mj.kumM[last] : (MJ0 && MJ0.kumPct && MJ0.kumPct[last] != null ? MJ0.kumPct[last] : null);
     const tgt = tgCurve ? (tgCurve[last >= 0 ? last : 11] ?? tgCurve[11]) : ((tgDup != null) ? tgDup : (kinS ? kinS.tgt : null)), realK = last === lastAll ? ((mj.kml != null) ? mj.kml : (kinS ? kinS.real : kumSel)) : (kumSel ?? (kinS ? kinS.real : null)), capK = kinS ? kinS.cap : null, kpiSrc = ' (RKAP)';
     const dcD = await loadKind('dcsusut').catch(() => null); let dc = null, dcm = '', dcPrev = null, dcSrc = 'sheet DC';
     const { M: MJ, sv } = MJ0 ? susutPrep(MJ0, s.value, dcD) : { M: null, sv: null };
     const fromSer = k => { if (!sv || k < 0 || !sv.terima || !sv.terima[k]) return null; const T = sv.terima[k], g = a => (a && a[k]) || 0, kw = { total: g(sv.susut), jtm: g(sv.jtm), trafo: g(sv.trafo), jtr: g(sv.jtr), sr: g(sv.sr), teknis: g(sv.i2r), pju: 0, p2tl: 0, app: 0, nonteknis: g(sv.nonI2r) }; const pc = {}; for (const x in kw) pc[x] = kw[x] / T; return { kwh: kw, pct: pc }; };
     if (last >= 0) { const key = k => s.value + '-' + String(k + 1).padStart(2, '0'); dcm = key(last); dc = (dcD && dcD.months[dcm]) || null; if (!dc) { dc = fromSer(last); dcSrc = 'file DC · FJ per BLN'; } dcPrev = (dcD && dcD.months[key(last - 1)]) || fromSer(last - 1); }
-    const R = MJ ? susutRows(MJ, sv, s.value) : [], oSel = R.find(o => o.k === last);
+    const R = MJ ? susutRows(MJ, sv, s.value) : [], oSel = R.find(o => o.k === last), ST = MJ && R.length ? susutTahun(R, sv, s.value, last, tgCurve) : null;
     el.innerHTML = `<div class="kgrid"><div class="kc"><span>${esc(mj.u)} · ${last >= 0 ? BLNF[last] : ''}</span><b>${last >= 0 ? fmt(mj.m[last], 2) + '%' : '–'}</b>${last > 0 && mj.m[last - 1] != null ? `<span class="d ${mj.m[last] <= mj.m[last - 1] ? 'up' : 'dn'}">${mj.m[last] <= mj.m[last - 1] ? '▼ turun' : '▲ naik'} ${fmt(Math.abs(mj.m[last] - mj.m[last - 1]), 2)} persen</span>` : ''}</div>
       <div class="kc"><span>Pencapaian kumulatif${kpiSrc} s.d. ${last >= 0 ? BLN[last] : ''} ${s.value}</span><b>${fmt(realK, 2)}%</b>${capK != null ? `<span class="d ${realK <= tgt ? 'up' : 'dn'}">Capaian ${fmt(capK, 0)}%</span>` : ''}</div><div class="kc"><span>Target kumulatif${kpiSrc} ${last >= 0 ? BLN[last] : ''}</span><b>${fmt(tgt, 2)}%</b><span class="d ${realK <= tgt ? 'up' : 'dn'}">${realK <= tgt ? 'Di bawah target (baik)' : 'Di atas target'}</span></div>${(() => { const b = oSel ? susutBatas(oSel, tgt) : null; return b == null ? '' : `<div class="kc"><span>Target bulanan ${BLN[last]} agar kumulatif tercapai</span><b>${fmt(b, 2)}%</b><span class="d ${oSel.P <= b ? 'up' : 'dn'}">${oSel.P <= b ? 'Tercapai' : 'Terlewati'} (realisasi ${fmt(oSel.P, 2)}%)</span></div>`; })()}</div>
       ${oSel ? susutAnalisa(R, oSel, s.value, tgt, tgCurve ? tgCurve[11] : null) : ''}
@@ -1631,14 +1640,9 @@ async function renderSusut() {
       <tr class="hl"><td>Jumlah non-teknik</td><td class="n">${fmt(dc.kwh.nonteknis)}</td><td class="n">${fmt(dc.pct.nonteknis * 100, 2)}%</td></tr>
       <tr class="hl"><td>Susut total</td><td class="n">${fmt(dc.kwh.total)}</td><td class="n">${fmt(dc.pct.total * 100, 2)}%</td></tr>
       </tbody></table></div></section>` : ''}
-      <section class="panel" style="margin-top:12px"><h3>Susut bulanan &amp; kumulatif ${esc(mj.u)} (%)</h3>${lineChart(BLN, [{ name: 'Susut bulanan', v: mj.m, c: 'var(--br)', dot: 1 }].concat(mj.kumM ? [{ name: 'Susut kumulatif', v: mj.kumM, c: '#7a3db8', dot: 1, w: 2 }] : []).concat([{ name: tgCurve ? 'Target kumulatif (RKAP)' : 'Target ' + fmt(tgt, 2) + '%', v: tgCurve ? tgCurve.slice() : BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }]))}
-      ${(() => { const tg = tgCurve ? tgCurve : BLN.map(() => tgt), cl = v => v == null || isNaN(v) ? '<td class="n mut">—</td>' : `<td class="n">${fmt(v, 2)}</td>`; return `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Uraian (%)</th>${BLN.map(b => `<th class="n">${b}</th>`).join('')}</tr></thead><tbody>
-      <tr><td>Realisasi susut bulanan</td>${BLN.map((_, i) => cl(mj.m[i])).join('')}</tr>
-      <tr><td>Target kumulatif${tgCurve ? ' (RKAP)' : ''}</td>${BLN.map((_, i) => cl(tg[i])).join('')}</tr>
-      <tr class="hl"><td>Realisasi kumulatif</td>${BLN.map((_, i) => cl(mj.kumM ? mj.kumM[i] : null)).join('')}</tr>
-      <tr><td>Gap (realisasi − target)</td>${BLN.map((_, i) => { const r = mj.kumM ? mj.kumM[i] : null, t = tg[i]; if (r == null || t == null || isNaN(r) || isNaN(t)) return '<td class="n mut">—</td>'; const g = r - t; return `<td class="n ${g <= 0 ? 'up' : 'dn'}" style="font-weight:600">${g > 0 ? '+' : ''}${fmt(g, 2)}</td>`; }).join('')}</tr></tbody></table></div>
-      <p class="sm mut" style="margin:4px 0 0">Gap minus (hijau) = realisasi kumulatif di bawah target, baik. Gap plus (merah) = di atas target.</p>`; })()}</section>
-      ${MJ ? susutTahun(R, sv, s.value, last, tgCurve) + susutMjnBlock(MJ, s.value, last) : ''}`;
+      <section class="panel" style="margin-top:12px"><h3>Susut bulanan &amp; kumulatif ${esc(mj.u)}</h3>${lineChart(BLN, [{ name: 'Susut bulanan', v: mj.m, c: 'var(--br)', dot: 1 }].concat(mj.kumM ? [{ name: 'Susut kumulatif', v: mj.kumM, c: '#7a3db8', dot: 1, w: 2 }] : []).concat([{ name: tgCurve ? 'Target kumulatif (RKAP)' : 'Target ' + fmt(tgt, 2) + '%', v: tgCurve ? tgCurve.slice() : BLN.map(() => tgt), c: '#c8371e', dash: 1, w: 1.5 }]))}
+      ${susutTabel(MJ, mj, tgCurve ? tgCurve : BLN.map(() => tgt), last, R)}${ST ? ST.kum : ''}</section>
+      ${ST ? ST.html : ''}`;
     el.querySelectorAll('tr.ck[data-k]').forEach(tr => tr.onclick = () => { bs.value = tr.dataset.k; renderSusut().then(() => { const a = el.querySelector('section h3'); a && a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
