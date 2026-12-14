@@ -307,7 +307,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 <main id="v-pju" class="band" hidden><div class="wrap"><div id="pjuBody"></div></div></main>
 <main id="v-realped" class="band" hidden><div class="wrap"><div id="pedBody"></div></div></main>
 <main id="v-ts" class="band" hidden><div class="wrap">
-  <div class="row2" style="justify-content:space-between"><div><h2>Realisasi Tagihan Susulan P2TL</h2><p class="sm mut" style="margin:2px 0 0">Dari Laporan P2TL Tagihan Susulan (realisasi pendapatan TS)</p></div><div class="row2"><select id="tsTh" style="width:auto"></select><button id="tsXls" class="pri">Unduh Excel</button></div></div>
+  <div class="row2" style="justify-content:space-between"><div><h2>Realisasi Tagihan Susulan P2TL</h2><p class="sm mut" style="margin:2px 0 0">Dari Laporan P2TL Tagihan Susulan (realisasi pendapatan TS)</p></div><div class="row2"><select id="tsTh" style="width:auto"></select><select id="tsBl" style="width:auto" aria-label="Pilih bulan"></select><button id="tsXls" class="pri">Unduh Excel</button></div></div>
   <div id="tsBody" style="margin-top:12px"></div>
 </div></main>
 <main id="v-sumber" class="band" hidden><div class="wrap" style="max-width:980px">
@@ -1565,35 +1565,36 @@ async function renderTS() {
     const noD = arr => arr.filter(r => String(r.gol || '').trim().toUpperCase() !== 'DKRP');
     const ms = Object.keys(d.months).sort(), all = ms.flatMap(m => noD(d.months[m]).map(r => ({ ...r, bln: m })));
     const years = [...new Set(ms.map(m => m.slice(0, 4)))]; if (!S.dataset.init) { S.innerHTML = '<option value="">Semua tahun</option>' + years.map(y => `<option>${y}</option>`).join(''); S.dataset.init = '1'; S.onchange = renderTS; }
-    const yf = S.value, view = all.filter(r => !yf || r.bln.startsWith(yf));
+    const yf = S.value, perM = ms.filter(m => !yf || m.startsWith(yf)); if (TS_M && !perM.includes(TS_M)) TS_M = null;
+    const SB = $('#tsBl'); SB.innerHTML = '<option value="">Semua bulan</option>' + perM.map(m => `<option value="${m}">${esc(ymFull(m))}</option>`).join(''); SB.value = TS_M || ''; SB.onchange = () => { TS_M = SB.value || null; renderTS(); };
+    const view = all.filter(r => (!yf || r.bln.startsWith(yf)) && (!TS_M || r.bln === TS_M));
     const sum = k => view.reduce((s, r) => s + r[k], 0), tunai = view.filter(r => r.tn > 0 && r.ang <= 0).length;
-    const perM = ms.filter(m => !yf || m.startsWith(yf)); const mv = perM.map(m => noD(d.months[m]).reduce((s, r) => s + r.tot, 0)), mc = perM.map(m => noD(d.months[m]).length), mk = perM.map(m => noD(d.months[m]).reduce((s, r) => s + r.kwh, 0));
+    const mv = perM.map(m => noD(d.months[m]).reduce((s, r) => s + r.tot, 0)), mc = perM.map(m => noD(d.months[m]).length), mk = perM.map(m => noD(d.months[m]).reduce((s, r) => s + r.kwh, 0));
     const gp = {}; view.forEach(r => { const g = (r.gol || '?').toString().trim().toUpperCase() || '?'; (gp[g] = gp[g] || { n: 0, kwh: 0, tot: 0 }); gp[g].n++; gp[g].kwh += r.kwh; gp[g].tot += r.tot; });
     const gpOrder = ['K2', 'P1', 'P2', 'P3', 'P4'], gpKeys = [...gpOrder.filter(k => gp[k]), ...Object.keys(gp).filter(k => !gpOrder.includes(k)).sort()];
     el.innerHTML = `<div class="kgrid">
-      <div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🎯</span>Jumlah temuan TO</div><b>${fmt(view.length)}</b><span class="d mut">${perM.length} bulan</span></div>
+      <div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🎯</span>Jumlah temuan TO</div><b>${fmt(view.length)}</b><span class="d mut">${TS_M ? esc(ymFull(TS_M)) : perM.length + ' bulan'}</span></div>
       <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">$</span>Nilai tagihan susulan</div><b>Rp ${fmt(sum('tot') / 1e6, 1)}<small>jt</small></b></div>
       <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>kWh ditagih</div><b>${fmt(sum('kwh'))}</b></div>
       <div class="kc kc2" style="--c:#1d6fb8"><div class="hd"><span class="ico">📄</span>Rata-rata per temuan</div><b>Rp ${fmt(view.length ? sum('tot') / view.length / 1e3 : 0)}<small>rb</small></b></div>
       <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">💵</span>Tunai / angsuran</div><b>${fmt(tunai)} / ${fmt(view.length - tunai)}</b></div></div>
-    <div class="g2"><section class="panel"><h3>kWh P2TL per bulan</h3><p class="sm mut" style="margin:0 0 6px">Angka batang = jumlah <b>kWh</b> hasil P2TL per bulan.</p>${barChart(perM.map(ymLab), mk, { vlab: v => fmt(v), color: '#d98a00', hiLast: true })}</section>
-      <section class="panel"><h3>Nilai P2TL per bulan (juta Rp)</h3><p class="sm mut" style="margin:0 0 6px">Angka batang = nilai tagihan susulan (juta Rupiah) per bulan.</p>${barChart(perM.map(ymLab), mv, { vlab: v => fmt(v / 1e6, 1), color: 'var(--ok)', hiLast: true })}</section></div>
-    <section class="panel" style="margin-top:12px"><h3>Per golongan pelanggaran (K2 · P1 · P2 · P3 · P4)</h3><p class="sm mut" style="margin:2px 0 8px">Rincian temuan P2TL dipisah menurut golongan pelanggaran pada laporan tagihan susulan.</p>
+    <div class="g2"><section class="panel"><h3>kWh P2TL per bulan</h3><p class="sm mut" style="margin:0 0 6px">Angka batang = jumlah <b>kWh</b> hasil P2TL per bulan.</p>${barChart(perM.map(ymLab), mk, { vlab: v => fmt(v), color: '#d98a00', hiLast: true, keys: perM, sel: TS_M })}</section>
+      <section class="panel"><h3>Nilai P2TL per bulan (juta Rp)</h3><p class="sm mut" style="margin:0 0 6px">Angka batang = nilai tagihan susulan (juta Rupiah) per bulan.</p>${barChart(perM.map(ymLab), mv, { vlab: v => fmt(v / 1e6, 1), color: 'var(--ok)', hiLast: true, keys: perM, sel: TS_M })}</section></div>
+    <section class="panel" style="margin-top:12px"><h3>Per golongan pelanggaran (K2 · P1 · P2 · P3 · P4)${TS_M ? ' · ' + esc(ymFull(TS_M)) : ''}</h3><p class="sm mut" style="margin:2px 0 8px">Rincian temuan P2TL dipisah menurut golongan pelanggaran pada laporan tagihan susulan.</p>
       <div class="tbl"><table><thead><tr><th>Golongan</th><th class="n">Temuan</th><th class="n">kWh</th><th class="n">Nilai P2TL (Rp)</th><th class="n">Rata-rata/temuan</th></tr></thead><tbody>${gpKeys.map(k => `<tr><td>${esc(k)}</td><td class="n">${fmt(gp[k].n)}</td><td class="n">${fmt(gp[k].kwh)}</td><td class="n">${fmt(gp[k].tot)}</td><td class="n">Rp ${fmt(gp[k].n ? gp[k].tot / gp[k].n / 1e3 : 0)} rb</td></tr>`).join('')}<tr class="hl"><td>Jumlah</td><td class="n">${fmt(view.length)}</td><td class="n">${fmt(sum('kwh'))}</td><td class="n">${fmt(sum('tot'))}</td><td class="n">Rp ${fmt(view.length ? sum('tot') / view.length / 1e3 : 0)} rb</td></tr></tbody></table></div></section>
-    <div class="g2"><section class="panel"><h3>Jumlah temuan per bulan</h3><p class="sm mut" style="margin:0 0 6px">Tekan batang bulan untuk melihat nama-nama temuan bulan itu di daftar.</p><div id="tsCh"></div></section>
+    <div class="g2"><section class="panel"><h3>Jumlah temuan per bulan</h3><p class="sm mut" style="margin:0 0 6px">Tekan batang bulan (di grafik mana pun) atau pilih bulan di kanan atas untuk melihat temuan bulan itu saja.</p>${barChart(perM.map(ymLab), mc, { vlab: v => fmt(v), hiLast: true, keys: perM, sel: TS_M })}</section>
       <section class="panel"><div class="row2" style="justify-content:space-between"><h3 id="tsLh" style="margin:0"></h3><button id="tsAll" hidden>Semua bulan</button></div><input type="search" autocomplete="off" name="cari-tsQ" id="tsQ" placeholder="Cari IDPEL / nama" style="margin:6px 0"><div class="tbl" id="tsT"></div></section></div>`;
-    if (TS_M && !perM.includes(TS_M)) TS_M = null;
-    const pickM = m => { TS_M = m && m !== TS_M ? m : null; drawCh(); draw($('#tsQ').value.trim().toLowerCase()); };
-    const drawCh = () => { $('#tsCh').innerHTML = barChart(perM.map(ymLab), mc, { vlab: v => fmt(v), hiLast: true, keys: perM, sel: TS_M });
-      const n = TS_M ? noD(d.months[TS_M]).length : view.length; $('#tsLh').textContent = TS_M ? `Daftar temuan ${ymLab(TS_M)} (${fmt(n)})` : `Daftar temuan (${fmt(n)})`; $('#tsAll').hidden = !TS_M; };
-    $('#tsCh').onclick = e => { const g = e.target.closest('g[data-k]'); if (g) pickM(g.dataset.k); };
-    $('#tsCh').onkeydown = e => { const g = e.target.closest('g[data-k]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickM(g.dataset.k); } };
+    // pilih bulan: tekan batang di grafik mana pun, atau pakai pilihan bulan di kanan atas (sama saja)
+    const pickM = m => { const q = $('#tsQ').value; TS_M = m && m !== TS_M ? m : null; renderTS().then(() => { const Q = $('#tsQ'); if (Q && q) { Q.value = q; Q.oninput({ target: Q }); } }); };
+    $('#tsLh').textContent = TS_M ? `Daftar temuan ${ymLab(TS_M)} (${fmt(view.length)})` : `Daftar temuan (${fmt(view.length)})`; $('#tsAll').hidden = !TS_M;
+    el.onclick = e => { const g = e.target.closest('.chart.pick g[data-k]'); if (g) pickM(g.dataset.k); };
+    el.onkeydown = e => { const g = e.target.closest('.chart.pick g[data-k]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickM(g.dataset.k); } };
     $('#tsAll').onclick = () => pickM(null);
-    const draw = q => { const L = view.filter(r => (!TS_M || r.bln === TS_M) && (!q || (r.i + ' ' + r.n).toLowerCase().includes(q))).sort((a, b) => (a.bln < b.bln ? 1 : -1) || b.tot - a.tot);
+    const draw = q => { const L = view.filter(r => (!q || (r.i + ' ' + r.n).toLowerCase().includes(q))).sort((a, b) => (a.bln < b.bln ? 1 : -1) || b.tot - a.tot);
       $('#tsT').innerHTML = `<table><thead><tr><th>Bulan</th><th>IDPEL</th><th>Nama</th><th>Gol</th><th>Tarif/daya</th><th class="n">kWh</th><th class="n">Total P2TL</th><th>Status</th></tr></thead><tbody>${L.slice(0, 300).map(r => `<tr class="${BYID.get(r.i) ? 'ck' : ''}" data-i="${r.i}"><td>${esc(ymLab(r.bln))}</td><td>${r.i}</td><td>${esc(r.n)}</td><td>${esc(r.gol || '')}</td><td>${esc(r.t)}/${fmt(r.d)}</td><td class="n">${fmt(r.kwh)}</td><td class="n">${fmt(r.tot)}</td><td>${r.tn > 0 && r.ang <= 0 ? 'Tunai' : r.ang > 0 ? 'Angsur' : '-'}</td></tr>`).join('')}</tbody></table>`; };
-    drawCh(); draw(''); $('#tsQ').oninput = e => draw(e.target.value.trim().toLowerCase());
+    draw(''); $('#tsQ').oninput = e => draw(e.target.value.trim().toLowerCase());
     $('#tsT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i, { noCheck: true }); };
-    $('#tsXls').onclick = () => xlsDownload('Tagihan_Susulan_P2TL' + (yf ? '_' + yf : '') + '.xlsx', [['Bulan', 'No Agenda', 'IDPEL', 'Nama', 'Golongan', 'Alamat', 'Tarif', 'Daya', 'kWh', 'Rp TS', 'Total P2TL', 'Tunai', 'Angsuran']].concat(view.map(r => [r.bln, r.ag, r.i, r.n, r.gol, r.a, r.t, r.d, r.kwh, r.ts, r.tot, r.tn, r.ang])), 'Tagihan Susulan');
+    $('#tsXls').onclick = () => xlsDownload('Tagihan_Susulan_P2TL' + (TS_M ? '_' + TS_M : yf ? '_' + yf : '') + '.xlsx', [['Bulan', 'No Agenda', 'IDPEL', 'Nama', 'Golongan', 'Alamat', 'Tarif', 'Daya', 'kWh', 'Rp TS', 'Total P2TL', 'Tunai', 'Angsuran']].concat(view.map(r => [r.bln, r.ag, r.i, r.n, r.gol, r.a, r.t, r.d, r.kwh, r.ts, r.tot, r.tn, r.ang])), 'Tagihan Susulan');
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 
