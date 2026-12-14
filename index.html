@@ -2444,10 +2444,12 @@ async function renderLBKB() {
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 // render Swacam
+let SWM = '';
 async function renderSwacam() {
   const el = $('#swBody'); el.innerHTML = emptyBox('Memuat…');
   try { const d = await loadKind('swacam'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>Swacam</b> (baca meter mandiri), lalu Simpan.');
-    const CY = new Date().getFullYear(); const ms = Object.keys(d.months).filter(m => { const y = +String(m).slice(0, 4); return y >= 2020 && y <= CY + 1; }).sort(), last = ms.at(-1), t = d.months[last], prev = ms.at(-2) ? d.months[ms.at(-2)] : null;
+    const CY = new Date().getFullYear(); const ms = Object.keys(d.months).filter(m => { const y = +String(m).slice(0, 4); return y >= 2020 && y <= CY + 1; }).sort(); if (!ms.includes(SWM)) SWM = ms.at(-1);
+    const last = SWM, li = ms.indexOf(last), t = d.months[last], prev = li > 0 ? d.months[ms[li - 1]] : null;
     const rbm = t.rbm || {}; const topr = Object.entries(rbm).sort((a, b) => b[1] - a[1]).slice(0, 14);
     const dim = (() => { const [y, mm] = last.split('-').map(Number); return new Date(y, mm, 0).getDate(); })();
     const gapOf = k => { const c = String(k).trim().toUpperCase().slice(-1); const i = c.charCodeAt(0) - 64; return (i >= 1 && i <= 5) ? (6 - i) : 0; };
@@ -2470,14 +2472,22 @@ async function renderSwacam() {
         <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">📱</span>Pelanggan baca awal</div><b>${fmt(potN)}</b><span class="d mut">dari ${fmt(t.n)}</span></div></div>
       <div style="margin-top:10px">${hbars(potRows.slice(0, 14))}</div></section>`
       : `<section class="panel" style="margin-top:12px"><p class="sm mut" style="margin:0">ℹ️ Untuk analisa <b>potensi kWh tidak tertagih</b>, upload ulang file Swacam di <b>Admin › Olah data Excel</b>.</p></section>`;
-    el.innerHTML = `<div class="kgrid">
+    const rekap = ms.map((m, i) => { const x = d.months[m], pv = i > 0 ? d.months[ms[i - 1]] : null, nr = Object.keys(x.rbm || {}).length;
+      return `<tr class="ck${m === last ? ' on' : ''}" data-k="${esc(m)}" style="cursor:pointer${m === last ? ';font-weight:700;background:var(--bg2,rgba(0,0,0,.04))' : ''}"><td>${esc(ymLab(m))}</td><td class="n">${fmt(x.n)}</td><td class="n">${pv ? (pv.n ? (x.n >= pv.n ? '▲ ' : '▼ ') + fmt(Math.abs(x.n - pv.n)) : '—') : '—'}</td><td class="n">${fmt(x.kwh)}</td><td class="n">${fmt(x.n ? x.kwh / x.n : 0)}</td><td class="n">${nr ? fmt(nr) : '—'}</td></tr>`; }).reverse().join('');
+    el.innerHTML = `<div class="row2" style="justify-content:space-between;margin-bottom:8px"><span class="sm mut">Pilih bulan untuk melihat kartu, rincian per kode RBM dan potensi kWh bulan itu. Tekan batang grafik atau baris tabel untuk langsung melihat rekap per kode RBM bulan itu.</span><select id="swM" style="width:auto" aria-label="Bulan">${ms.map(m => `<option value="${esc(m)}" ${m === last ? 'selected' : ''}>${esc(ymLab(m))}</option>`).reverse().join('')}</select></div>
+    <div class="kgrid">
       <div class="kc kc2" style="--c:#1d6fb8"><div class="hd"><span class="ico">📱</span>Pelanggan baca mandiri ${esc(ymLab(last))}</div><b>${fmt(t.n)}</b>${prev ? pill(t.n, prev.n, 'vs bln lalu') : ''}</div>
-      <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Total kWh swacam</div><b>${fmt(t.kwh)}</b></div>
-      <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">📈</span>Rata-rata kWh/plg</div><b>${fmt(t.n ? t.kwh / t.n : 0)}</b></div></div>
-    <section class="panel" style="margin-top:12px"><h3>Tren peserta baca meter mandiri</h3>${barChart(ms.map(ymLab), ms.map(m => d.months[m].n), { vlab: v => fmt(v), hiLast: true, color: 'var(--br)' })}</section>
-    <section class="panel" style="margin-top:12px"><h3>Per kode RBM (${esc(ymLab(last))})</h3>${hbars(topr)}</section>
+      <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Total kWh swacam ${esc(ymLab(last))}</div><b>${fmt(t.kwh)}</b>${prev ? pill(t.kwh, prev.kwh, 'vs bln lalu') : ''}</div>
+      <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">📈</span>Rata-rata kWh/plg ${esc(ymLab(last))}</div><b>${fmt(t.n ? t.kwh / t.n : 0)}</b></div></div>
+    <section class="panel" style="margin-top:12px"><h3>Tren peserta baca meter mandiri</h3>${barChart(ms.map(ymLab), ms.map(m => d.months[m].n), { vlab: v => fmt(v), keys: ms, sel: last, color: 'var(--br)' })}</section>
+    <section class="panel" style="margin-top:12px"><h3>Rekap bulanan</h3><div class="tbl"><table><thead><tr><th>Bulan</th><th class="n">Pelanggan</th><th class="n">Naik/turun</th><th class="n">kWh swacam</th><th class="n">kWh/plg</th><th class="n">Kode RBM</th></tr></thead><tbody>${rekap}</tbody></table></div></section>
+    <section class="panel" id="swRbm" style="margin-top:12px;scroll-margin-top:70px"><h3>Per kode RBM (${esc(ymLab(last))})</h3>${topr.length ? hbars(topr) + `<details style="margin-top:8px"><summary class="sm">Semua kode RBM ${esc(ymLab(last))} (${fmt(Object.keys(rbm).length)} kode)</summary><div class="tbl" style="margin-top:6px"><table><thead><tr><th>Kode RBM</th><th class="n">Pelanggan</th><th class="n">kWh swacam</th></tr></thead><tbody>${Object.entries(rbm).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(v)}</td><td class="n">${rk && rk[k] != null ? fmt(rk[k]) : '—'}</td></tr>`).join('')}</tbody></table></div></details>` : '<p class="sm mut" style="margin:0">Rincian per kode RBM untuk bulan ini belum ada di data tersimpan.</p>'}</section>
     ${potHtml}
     <p class="sm mut" style="margin-top:8px">Sumber: BACA METER MANDIRI (Swacam) AP2T.</p>`;
+    const pick = (m, go) => { if (!m) return; const show = () => { if (go) { const r = $('#swRbm'); r && r.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }; if (m === SWM) return show(); SWM = m; renderSwacam().then(show); };
+    $('#swM').onchange = e => pick(e.target.value);
+    el.onclick = e => { const g = e.target.closest('.chart.pick g[data-k], tr.ck[data-k]'); if (g) pick(g.dataset.k, true); };
+    el.onkeydown = e => { const g = e.target.closest('.chart.pick g[data-k]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g.dataset.k, true); } };
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
 
