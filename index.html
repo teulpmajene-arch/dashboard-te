@@ -63,6 +63,7 @@ dialog{border:0;border-radius:10px;padding:0;width:min(660px,96vw);max-height:92
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--ln)}
 .drop{border:2px dashed var(--tl);border-radius:10px;padding:20px;text-align:center;background:var(--pn)}
 .log{font-size:14px;max-height:320px;overflow:auto;background:var(--pn);border:1.5px solid var(--ln);border-radius:8px;padding:10px 10px 10px 30px;margin:10px 0}
+.chart.pick g[data-k]{cursor:pointer;outline:none}.chart.pick g[data-k]:hover>rect:nth-child(2),.chart.pick g[data-k]:focus>rect:nth-child(2){filter:brightness(1.15)}
 .bar{height:10px;background:var(--ln);border-radius:5px;overflow:hidden;margin:10px 0}.bar div{height:100%;width:0;background:linear-gradient(90deg,#0b7fc0,#12a5b8)}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9999;max-width:92vw}
 /* tampilan baru */
@@ -710,11 +711,11 @@ function hotspots() {
 $('#hot').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b || !map) return; const c = cells[+b.dataset.h]; map.setView([c.la / c.n, c.lo / c.n], 16); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
 // ---------- detail ----------
-function openDetail(id) {
+function openDetail(id, o = {}) { // o.noCheck: tanpa bagian Hasil pemeriksaan (dibuka dari Daftar temuan P2TL)
   const r = BYID.get(id); if (!r) return; const x = ROWS.find(y => y.r.i === id) || { r, ...Core.score(r, P) }, m = x.m;
   const ms = r.j ? DATA.months.pasca : DATA.months.token, k = r.d / 1000 || 1, jn = (r.ks || []).map(v => v == null ? null : v / k), mx = Math.max(P.jn, ...jn.filter(v => v != null), 1);
   $('#dId').textContent = r.i + ' · ' + (r.j ? 'Pascabayar' : 'Prabayar'); $('#dNm').textContent = r.n || '(tanpa nama)';
-  const gm = r.la != null ? `https:\/\/www.google.com/maps/search/?api=1&query=${r.la},${r.lo}` : '', ck = CHECK[r.i], canEdit = USER.peran !== 'viewer';
+  const gm = r.la != null ? `https:\/\/www.google.com/maps/search/?api=1&query=${r.la},${r.lo}` : '', ck = CHECK[r.i], noCk = !!o.noCheck, canEdit = !noCk && USER.peran !== 'viewer';
   $('#dBody').innerHTML = `<div class="chips" style="margin:0 0 10px">${chips(x) || '<span class="chip">bukan target</span>'}</div>
    <dl class="kv"><dt>Alamat</dt><dd>${esc([r.a, r.kl, r.kc].filter(Boolean).join(', '))}</dd><dt>Tarif/daya</dt><dd>${esc(r.t)} / ${fmt(r.d)} VA</dd>
    <dt>Gardu / tiang</dt><dd>${esc(r.g || '–')}</dd><dt>No. meter</dt><dd>${esc(r.nm || '–')}</dd><dt>Merk meter</dt><dd>${esc(r.mm || '–')} ${esc(r.th || '')}</dd>
@@ -730,13 +731,13 @@ function openDetail(id) {
    <div class="bl jn">${jn.map(v => `<span>${v == null ? '–' : fmt(v)}</span>`).join('')}</div>
    <p class="sm mut" style="margin:6px 0 0">Baris 2: kWh${r.j ? ' terpakai' : ' token dibeli'} · baris 3: jam nyala. Total ${fmt((r.ks || []).reduce((s, v) => s + (v || 0), 0))} kWh, rata-rata ${fmt((r.ks || []).reduce((s, v) => s + (v || 0), 0) / Math.max(1, (r.ks || []).filter(v => v != null).length))} kWh/bulan.</p>
    <div class="acts">${gm ? `<a href="${gm}" target="_blank" rel="noopener">Navigasi Google Maps</a>` : '<span class="sm mut">Koordinat tidak tersedia</span>'}</div>
-   <h3 style="margin:16px 0 8px">Hasil pemeriksaan</h3>
+   ${noCk ? '' : `<h3 style="margin:16px 0 8px">Hasil pemeriksaan</h3>
    ${ck ? `<p class="sm" style="margin:0 0 8px">${esc(ST[ck.st] || ck.st)} · ${esc(ck.jn || (x.p ? 'TO' : 'Sisir'))} · ${ck.tim ? esc(ck.tim) + ' · ' : ''}akun ${esc(ck.by)} · ${esc(new Date(ck.at).toLocaleString('id-ID'))}${ck.nt ? '<br>' + esc(ck.nt) : ''}${ck.nt2 ? '<br>' + esc(ck.nt2) : ''}</p>` : ''}
    ${canEdit ? `<div style="display:grid;gap:8px"><select id="ckSt"><option value="">Belum diperiksa</option>${Object.entries(ST).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
    <select id="ckJn"><option value="TO">Jenis: Target Operasi (TO)</option><option value="Sisir">Jenis: Pemeriksaan sisir (non-TO)</option></select>
    <input id="ckTim" list="timList" placeholder="Nama petugas / tim (mis. Tim 1: Andi, Budi)" autocomplete="off"><datalist id="timList">${[...new Set(Object.values(CHECK).map(c => c.tim).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
    <textarea id="ckNote" placeholder="Catatan petugas (opsional)"></textarea>
-   <textarea id="ckNote2" placeholder="Catatan tambahan (opsional), mis. golongan pelanggaran, no. BA, tindak lanjut"></textarea><button class="pri" id="ckSave">Simpan hasil</button><span class="sm mut" id="ckMsg"></span></div>` : '<p class="sm mut">Peran viewer tidak bisa mencatat hasil.</p>'}`;
+   <textarea id="ckNote2" placeholder="Catatan tambahan (opsional), mis. golongan pelanggaran, no. BA, tindak lanjut"></textarea><button class="pri" id="ckSave">Simpan hasil</button><span class="sm mut" id="ckMsg"></span></div>` : '<p class="sm mut">Peran viewer tidak bisa mencatat hasil.</p>'}`}`;
   if (canEdit) { $('#ckSt').value = ck ? ck.st : ''; $('#ckJn').value = (ck && ck.jn) || (x.p ? 'TO' : 'Sisir'); $('#ckTim').value = (ck && ck.tim) || (() => { try { return localStorage.getItem('p2tl-tim') || ''; } catch (e) { return ''; } })(); $('#ckNote').value = ck ? ck.nt || '' : ''; $('#ckNote2').value = ck ? ck.nt2 || '' : '';
     $('#ckSave').onclick = async () => { $('#ckMsg').textContent = 'Menyimpan…'; try { const tim = $('#ckTim').value.trim(); try { localStorage.setItem('p2tl-tim', tim); } catch (x) {}
       CHECK = await run('savePeriksa', TOKEN, r.i, $('#ckSt').value, $('#ckNote').value.trim(), $('#ckNote2').value.trim(), tim, $('#ckJn').value); $('#ckMsg').textContent = 'Tersimpan.'; applyFilter(); } catch (e) { $('#ckMsg').textContent = 'Gagal: ' + errText(e); } }; }
@@ -995,10 +996,15 @@ const emptyBox = t => `<div class="empty">${t}</div>`;
 
 function barChart(labels, vals, o = {}) {
   const n = labels.length || 1, W = Math.max(360, n * 52), H = 170, mx = Math.max(...vals.map(v => +v || 0), 1), bw = W / n, rw = Math.min(bw * .66, 64);
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H + 40}" role="img" aria-label="${esc(o.title || 'grafik')}">${vals.map((v, i) => { const h = Math.max(0, (+v || 0) / mx * H);
-    return `<rect x="${i * bw + (bw - rw) / 2}" y="${H - h + 18}" width="${rw}" height="${h}" rx="4" fill="${i === n - 1 && o.hiLast ? 'var(--tl)' : (o.color || 'var(--br)')}"><title>${esc(labels[i])}: ${esc(o.vlab ? o.vlab(v) : fmt(v))}</title></rect>`
-      + `<text x="${i * bw + bw / 2}" y="${H + 34}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${esc(labels[i])}</text>`
-      + (o.vlab ? `<text x="${i * bw + bw / 2}" y="${H - h + 13}" text-anchor="middle" font-size="11" fill="currentColor">${esc(o.vlab(v))}</text>` : ''); }).join('')}</svg></div>`;
+  // o.keys: batang bisa ditekan (data-k per batang); o.sel: kunci batang terpilih (disorot, lainnya dipudarkan)
+  const pk = Array.isArray(o.keys), hasSel = pk && o.sel != null && o.keys.includes(o.sel);
+  return `<div class="chart${pk ? ' pick' : ''}"><svg viewBox="0 0 ${W} ${H + 40}" role="img" aria-label="${esc(o.title || 'grafik')}">${vals.map((v, i) => { const h = Math.max(0, (+v || 0) / mx * H), on = hasSel && o.keys[i] === o.sel;
+    const fill = hasSel ? (on ? 'var(--tl)' : (o.color || 'var(--br)')) : (i === n - 1 && o.hiLast ? 'var(--tl)' : (o.color || 'var(--br)'));
+    const tip = `${esc(labels[i])}: ${esc(o.vlab ? o.vlab(v) : fmt(v))}${pk ? (on ? ' (tekan lagi untuk semua bulan)' : ' (tekan untuk menyaring)') : ''}`;
+    const body = `<rect x="${i * bw + (bw - rw) / 2}" y="${H - h + 18}" width="${rw}" height="${h}" rx="4" fill="${fill}"${on ? ' stroke="currentColor" stroke-width="2"' : ''}><title>${tip}</title></rect>`
+      + `<text x="${i * bw + bw / 2}" y="${H + 34}" text-anchor="middle" font-size="12" fill="currentColor" opacity="${on ? 1 : .7}"${on ? ' font-weight="700"' : ''}>${esc(labels[i])}</text>`
+      + (o.vlab ? `<text x="${i * bw + bw / 2}" y="${H - h + 13}" text-anchor="middle" font-size="11" fill="currentColor"${on ? ' font-weight="700"' : ''}>${esc(o.vlab(v))}</text>` : '');
+    return pk ? `<g data-k="${esc(o.keys[i])}" tabindex="0" role="button" aria-pressed="${on}" opacity="${hasSel && !on ? .45 : 1}"><rect x="${i * bw}" y="0" width="${bw}" height="${H + 40}" fill="transparent"><title>${tip}</title></rect>${body}</g>` : body; }).join('')}</svg></div>`;
 }
 function lineChart(labels, series, o = {}) {
   const n = labels.length, W = Math.max(380, n * 56), H = 190, P = 30, all = series.flatMap(s => s.v.filter(v => v != null && isFinite(v)));
@@ -1552,6 +1558,7 @@ function parseTS(wb, name) {
   const by = {}; recs.forEach(r => { (by[r.bln] = by[r.bln] || []).push(r); });
   return { kind: 'ts', months: by, label: 'Tagihan Susulan P2TL · ' + recs.length + ' temuan (' + Object.keys(by).sort().map(ymLab).join(', ') + ')' };
 }
+let TS_M = null; // bulan terpilih di grafik Jumlah temuan per bulan (null = semua bulan)
 async function renderTS() {
   const el = $('#tsBody'), S = $('#tsTh'); el.innerHTML = emptyBox('Memuat…');
   try { const d = await loadKind('ts'); if (!d) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih folder <b>PENBAYARAN P2TL</b> (Laporan P2TL Tagihan Susulan), lalu Simpan.');
@@ -1573,12 +1580,19 @@ async function renderTS() {
       <section class="panel"><h3>Nilai P2TL per bulan (juta Rp)</h3><p class="sm mut" style="margin:0 0 6px">Angka batang = nilai tagihan susulan (juta Rupiah) per bulan.</p>${barChart(perM.map(ymLab), mv, { vlab: v => fmt(v / 1e6, 1), color: 'var(--ok)', hiLast: true })}</section></div>
     <section class="panel" style="margin-top:12px"><h3>Per golongan pelanggaran (K2 · P1 · P2 · P3 · P4)</h3><p class="sm mut" style="margin:2px 0 8px">Rincian temuan P2TL dipisah menurut golongan pelanggaran pada laporan tagihan susulan.</p>
       <div class="tbl"><table><thead><tr><th>Golongan</th><th class="n">Temuan</th><th class="n">kWh</th><th class="n">Nilai P2TL (Rp)</th><th class="n">Rata-rata/temuan</th></tr></thead><tbody>${gpKeys.map(k => `<tr><td>${esc(k)}</td><td class="n">${fmt(gp[k].n)}</td><td class="n">${fmt(gp[k].kwh)}</td><td class="n">${fmt(gp[k].tot)}</td><td class="n">Rp ${fmt(gp[k].n ? gp[k].tot / gp[k].n / 1e3 : 0)} rb</td></tr>`).join('')}<tr class="hl"><td>Jumlah</td><td class="n">${fmt(view.length)}</td><td class="n">${fmt(sum('kwh'))}</td><td class="n">${fmt(sum('tot'))}</td><td class="n">Rp ${fmt(view.length ? sum('tot') / view.length / 1e3 : 0)} rb</td></tr></tbody></table></div></section>
-    <div class="g2"><section class="panel"><h3>Jumlah temuan per bulan</h3>${barChart(perM.map(ymLab), mc, { vlab: v => fmt(v), hiLast: true })}</section>
-      <section class="panel"><h3>Daftar temuan (${fmt(view.length)})</h3><input type="search" autocomplete="off" name="cari-tsQ" id="tsQ" placeholder="Cari IDPEL / nama" style="margin:6px 0"><div class="tbl" id="tsT"></div></section></div>`;
-    const draw = q => { const L = view.filter(r => !q || (r.i + ' ' + r.n).toLowerCase().includes(q)).sort((a, b) => (a.bln < b.bln ? 1 : -1) || b.tot - a.tot);
+    <div class="g2"><section class="panel"><h3>Jumlah temuan per bulan</h3><p class="sm mut" style="margin:0 0 6px">Tekan batang bulan untuk melihat nama-nama temuan bulan itu di daftar.</p><div id="tsCh"></div></section>
+      <section class="panel"><div class="row2" style="justify-content:space-between"><h3 id="tsLh" style="margin:0"></h3><button id="tsAll" hidden>Semua bulan</button></div><input type="search" autocomplete="off" name="cari-tsQ" id="tsQ" placeholder="Cari IDPEL / nama" style="margin:6px 0"><div class="tbl" id="tsT"></div></section></div>`;
+    if (TS_M && !perM.includes(TS_M)) TS_M = null;
+    const pickM = m => { TS_M = m && m !== TS_M ? m : null; drawCh(); draw($('#tsQ').value.trim().toLowerCase()); };
+    const drawCh = () => { $('#tsCh').innerHTML = barChart(perM.map(ymLab), mc, { vlab: v => fmt(v), hiLast: true, keys: perM, sel: TS_M });
+      const n = TS_M ? noD(d.months[TS_M]).length : view.length; $('#tsLh').textContent = TS_M ? `Daftar temuan ${ymLab(TS_M)} (${fmt(n)})` : `Daftar temuan (${fmt(n)})`; $('#tsAll').hidden = !TS_M; };
+    $('#tsCh').onclick = e => { const g = e.target.closest('g[data-k]'); if (g) pickM(g.dataset.k); };
+    $('#tsCh').onkeydown = e => { const g = e.target.closest('g[data-k]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickM(g.dataset.k); } };
+    $('#tsAll').onclick = () => pickM(null);
+    const draw = q => { const L = view.filter(r => (!TS_M || r.bln === TS_M) && (!q || (r.i + ' ' + r.n).toLowerCase().includes(q))).sort((a, b) => (a.bln < b.bln ? 1 : -1) || b.tot - a.tot);
       $('#tsT').innerHTML = `<table><thead><tr><th>Bulan</th><th>IDPEL</th><th>Nama</th><th>Gol</th><th>Tarif/daya</th><th class="n">kWh</th><th class="n">Total P2TL</th><th>Status</th></tr></thead><tbody>${L.slice(0, 300).map(r => `<tr class="${BYID.get(r.i) ? 'ck' : ''}" data-i="${r.i}"><td>${esc(ymLab(r.bln))}</td><td>${r.i}</td><td>${esc(r.n)}</td><td>${esc(r.gol || '')}</td><td>${esc(r.t)}/${fmt(r.d)}</td><td class="n">${fmt(r.kwh)}</td><td class="n">${fmt(r.tot)}</td><td>${r.tn > 0 && r.ang <= 0 ? 'Tunai' : r.ang > 0 ? 'Angsur' : '-'}</td></tr>`).join('')}</tbody></table>`; };
-    draw(''); $('#tsQ').oninput = e => draw(e.target.value.trim().toLowerCase());
-    $('#tsT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i); };
+    drawCh(); draw(''); $('#tsQ').oninput = e => draw(e.target.value.trim().toLowerCase());
+    $('#tsT').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr && BYID.get(tr.dataset.i)) openDetail(tr.dataset.i, { noCheck: true }); };
     $('#tsXls').onclick = () => xlsDownload('Tagihan_Susulan_P2TL' + (yf ? '_' + yf : '') + '.xlsx', [['Bulan', 'No Agenda', 'IDPEL', 'Nama', 'Golongan', 'Alamat', 'Tarif', 'Daya', 'kWh', 'Rp TS', 'Total P2TL', 'Tunai', 'Angsuran']].concat(view.map(r => [r.bln, r.ag, r.i, r.n, r.gol, r.a, r.t, r.d, r.kwh, r.ts, r.tot, r.tn, r.ang])), 'Tagihan Susulan');
   } catch (e) { el.innerHTML = emptyBox('Gagal memuat: ' + esc(errText(e))); }
 }
