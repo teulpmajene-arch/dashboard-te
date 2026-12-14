@@ -1463,7 +1463,7 @@ function susutCauseText(o, yr) {
 function susutAnalisa(R, o, yr, tgt, tEnd) {
   const li = s => `<li style="margin:4px 0">${s}</li>`, sg = (v, d = 0) => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), d), B = BLNF[o.k], p = o.p;
   const lead = p ? (Math.abs(o.dP) < 0.12 ? `hampir sama dengan ${BLNF[p.k]} (${fmt(p.P, 2)}%)` : `${o.dP > 0 ? 'naik' : 'turun'} ${fmt(Math.abs(o.dP), 2)} persen dari ${BLNF[p.k]} (${fmt(p.P, 2)}%)`) : 'bulan pertama tahun ini';
-  const kumTxt = o.kum != null ? ` Kumulatif s.d. ${B} ${fmt(o.kum, 2)}%${tgt != null ? `, ${o.kum <= tgt ? 'di bawah' : 'di atas'} target RKAP kumulatif s.d. ${B} ${fmt(tgt, 2)}% (${sg(o.kum - tgt, 2)} persen)` : ''}.${tEnd != null && tEnd !== tgt ? ` Target RKAP akhir tahun (Desember) ${fmt(tEnd, 2)}%.` : ''}` : '';
+  const kumTxt = o.kum != null ? ` Kumulatif s.d. ${B} ${fmt(o.kum, 2)}%${tgt != null ? `, ${o.kum <= tgt ? 'di bawah' : 'di atas'} target RKAP ${fmt(tgt, 2)}% (${sg(o.kum - tgt, 2)} persen)` : ''}.${tEnd != null && tEnd !== tgt ? ` Target RKAP akhir tahun (Desember) ${fmt(tEnd, 2)}%.` : ''}` : '';
   // tabel jembatan: susut bulan lalu → tiap perubahan → susut bulan ini
   const eff = v => `<td class="n ${v > 0 ? 'dn' : v < 0 ? 'up' : ''}" style="font-weight:600">${sg(v)}</td>`;
   const brow = (lab, a, b, ef) => `<tr><td style="white-space:normal">${lab}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(b)}</td><td class="n">${sg(b - a)}</td>${eff(ef)}</tr>`;
@@ -1502,7 +1502,7 @@ function susutAnalisa(R, o, yr, tgt, tEnd) {
   }
   return `<section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>📝 Analisa penyebab susut ${esc(B)} ${esc(yr)}</h3><span class="sm mut">Laporan UP3 sheet MJN${o.tekP != null ? ' + file DC' : ''}</span></div>
     <p style="margin:6px 0 4px;font-size:15px"><b>Susut ${esc(B)} ${fmt(o.P, 2)}%</b>, ${lead}.${kumTxt}</p>${(() => {
-      const L = [[tgt, 'RKAP kumulatif']].filter(([t]) => t != null).map(([t, n]) => { const b = susutBatas(o, t); return b == null ? '' : `agar kumulatif s.d. ${B} tetap di target ${n} ${fmt(t, 2)}%, susut ${B} paling tinggi <b>${fmt(b, 2)}%</b> (±${rbu(b / 100 * o.T)} kWh susut dari ${rbu(o.T)} kWh terima): ${o.P <= b ? `tercapai, sisa ruang ${fmt(b - o.P, 2)} persen` : `terlewati ${fmt(o.P - b, 2)} persen`}`; }).filter(x => x);
+      const L = [[tgt, 'RKAP']].filter(([t]) => t != null).map(([t, n]) => { const b = susutBatas(o, t); return b == null ? '' : `agar kumulatif s.d. ${B} tetap di target ${n} ${fmt(t, 2)}%, susut ${B} paling tinggi <b>${fmt(b, 2)}%</b> (±${rbu(b / 100 * o.T)} kWh susut dari ${rbu(o.T)} kWh terima): ${o.P <= b ? `tercapai, sisa ruang ${fmt(b - o.P, 2)} persen` : `terlewati ${fmt(o.P - b, 2)} persen`}`; }).filter(x => x);
       return L.length ? `<p class="sm" style="margin:2px 0 4px">🎯 <b>Target bulanan ${esc(B)}:</b> ${L.join('; ')}. Batas ini lebih longgar dari target bila kumulatif bulan-bulan sebelumnya sudah di bawah target, dan lebih ketat bila di atas.</p>` : ''; })()}${bridge}
     ${items.length ? `<ul class="sm" style="margin:10px 0 0;padding-left:18px">${items.join('')}</ul>` : ''}
     ${flags.length ? `<h4 style="margin:12px 0 4px">🔎 Temuan yang perlu dicek</h4><ul class="sm" style="margin:0;padding-left:18px">${flags.map(li).join('')}</ul>` : ''}
@@ -1535,7 +1535,7 @@ function susutTahun(R, sv, yr, sel, tgCurve) {
   const kum = [], T = R.filter(o => tg(o.k) != null && o.cum != null), ok = T.filter(o => o.cum <= tg(o.k));
   kum.push(li(`<b>Jalannya kumulatif:</b> ${R.map(o => `${BLN[o.k]} ${fmt(o.cum, 2)}`).join(' → ')} (%).${T.length ? ` Di bawah target RKAP pada ${ok.length} dari ${T.length} bulan.` : ''}`));
   if (tg(last.k) != null) { const gap = cumL - tg(last.k), r4 = R.slice(-4).map(o => o.cum);
-    kum.push(li(`<b>Posisi s.d. ${BLNF[last.k]}:</b> kumulatif ${pc(cumL)}, target ${pc(tg(last.k))}, ${gap > 0 ? 'lebih' : 'kurang'} ${fmt(Math.abs(gap), 2)} persen (±${rbu(Math.abs(gap) / 100 * last.cT)} kWh${gap > 0 ? ' di atas batas' : ' ruang di bawah batas'}). ${tg(0) != null && R.length >= 4 ? `Target RKAP turun tiap bulan (${pc(tg(0))} di Januari ke ${pc(tgCurve[11] ?? tg(last.k))} di Desember), sedangkan kumulatif Majene bertahan di ${fmt(Math.min(...r4), 2)}–${fmt(Math.max(...r4), 2)}% selama 4 bulan terakhir, jadi jaraknya ke target makin tipis.` : ''}`)); }
+    kum.push(li(`<b>Posisi s.d. ${BLNF[last.k]}:</b> kumulatif ${pc(cumL)}, target ${pc(tg(last.k))}, ${gap > 0 ? 'lebih' : 'kurang'} ${fmt(Math.abs(gap), 2)} persen (±${rbu(Math.abs(gap) / 100 * last.cT)} kWh${gap > 0 ? ' di atas batas' : ' ruang di bawah batas'}). ${tg(0) != null && R.length >= 4 && tg(0) !== tgCurve[11] ? `Target RKAP turun tiap bulan (${pc(tg(0))} di Januari ke ${pc(tgCurve[11] ?? tg(last.k))} di Desember), sedangkan kumulatif Majene bertahan di ${fmt(Math.min(...r4), 2)}–${fmt(Math.max(...r4), 2)}% selama 4 bulan terakhir, jadi jaraknya ke target makin tipis.` : ''}`)); }
   const D = R.filter(o => o.dCum != null), up = D.filter(o => o.dCum > 0).sort((a, b) => b.dCum - a.dCum).slice(0, 2), dn = D.filter(o => o.dCum < 0).sort((a, b) => a.dCum - b.dCum).slice(0, 2);
   const dd = o => `${BLNF[o.k]} ${sg(o.dCum)} persen (susut bulan itu ${pc(o.P)} vs kumulatif sebelumnya ${pc(R[R.indexOf(o) - 1].cum)})`;
   if (up.length || dn.length) kum.push(li(`<b>Bulan yang menggeser kumulatif:</b> ${up.length ? `paling banyak naik ${up.map(dd).join(', ')}` : ''}${up.length && dn.length ? '; ' : ''}${dn.length ? `paling banyak turun ${dn.map(dd).join(', ')}` : ''}. Kumulatif naik bila susut bulan itu di atas kumulatif sebelumnya, dan turun bila di bawahnya. Pengaruhnya mengecil di akhir tahun: ${last.dCum != null ? `${BLNF[last.k]} ${pc(last.P)} hanya menggeser ${sg(last.dCum)} persen.` : ''}`));
@@ -1572,7 +1572,7 @@ function susutTahun(R, sv, yr, sel, tgCurve) {
   return `<section class="panel" style="margin-top:12px"><h3>Gambaran ${esc(yr)} untuk manajemen</h3>
     ${H('📏 Cara membaca angka susut')}${UL(baca)}
     ${H('📅 Dilihat per bulan')}${UL(bul)}
-    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Bulan</th><th class="n">Hari</th><th class="n">Susut bulan %</th><th class="n">vs bln lalu</th><th class="n">Kumulatif %</th><th class="n">Geser kumulatif</th><th class="n">Target RKAP kum. %</th>${TGS.map(([c, n]) => `<th class="n">Target bulanan ${n === 'RKAP' ? 'RKAP' : 'MJN ' + fmt(c.find(v => v != null), 2)} %</th>`).join('')}<th class="n">Teknis %</th><th class="n">Non-teknis %</th><th>Penyebab utama naik/turun</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>Bulan</th><th class="n">Hari</th><th class="n">Susut bulan %</th><th class="n">vs bln lalu</th><th class="n">Kumulatif %</th><th class="n">Geser kumulatif</th><th class="n">Target RKAP %</th>${TGS.map(([c, n]) => `<th class="n">Target bulanan ${n === 'RKAP' ? 'RKAP' : 'MJN ' + fmt(c.find(v => v != null), 2)} %</th>`).join('')}<th class="n">Teknis %</th><th class="n">Non-teknis %</th><th>Penyebab utama naik/turun</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="sm mut" style="margin:4px 0 0">Tekan satu baris untuk melihat analisa bulan itu. Geser kumulatif = perubahan kumulatif karena bulan itu (persen). Target bulanan = susut bulan itu paling tinggi agar kumulatif s.d. bulan itu tepat di target (hijau tercapai, merah terlewati); baris perkiraan memakai rata-rata harian kWh terima bulan terakhir. Teknis = hitungan rugi jaringan dari file DC; non-teknis = susut total − teknis.</p>
     ${H('📈 Dilihat secara kumulatif')}${UL(kum)}
     ${H('⚙️ Teknis dan non-teknis')}${UL(tk)}
@@ -1604,7 +1604,8 @@ async function renderSusut() {
     const kinD = await loadKind('kinerja').catch(() => null); let kinS = null;
     if (kinD) { const kms = Object.keys(kinD.months).sort(), want = s.value + '-' + String(last + 1).padStart(2, '0'), km = last === lastAll ? (kms.filter(m => m.startsWith(s.value)).at(-1) || kms.at(-1)) : (kinD.months[want] ? want : null), kd = km ? kinD.months[km] : null; kinS = kd ? kd.ind.find(x => x.key === 'susut') : null; }
     const TGKUM = { '2026': [7.33, 7.18, 7.04, 6.89, 6.74, 6.6, 6.51, 6.43, 6.35, 6.27, 6.19, 6.11] };
-    const tgCurve = TGKUM[s.value] || null;
+    // atas pilihan user (14-12-2026): target susut = target RKAP akhir tahun (Desember, sheet REKAP) untuk semua bulan
+    const tgCurve = TGKUM[s.value] ? TGKUM[s.value].map(() => TGKUM[s.value][11]) : null;
     const kumSel = (mj.kumM && mj.kumM[last] != null) ? mj.kumM[last] : (MJ0 && MJ0.kumPct && MJ0.kumPct[last] != null ? MJ0.kumPct[last] : null);
     const tgt = tgCurve ? (tgCurve[last >= 0 ? last : 11] ?? tgCurve[11]) : ((tgDup != null) ? tgDup : (kinS ? kinS.tgt : null)), realK = last === lastAll ? ((mj.kml != null) ? mj.kml : (kinS ? kinS.real : kumSel)) : (kumSel ?? (kinS ? kinS.real : null)), capK = kinS ? kinS.cap : null, kpiSrc = ' (RKAP)';
     const dcD = await loadKind('dcsusut').catch(() => null); let dc = null, dcm = '', dcPrev = null, dcSrc = 'sheet DC';
