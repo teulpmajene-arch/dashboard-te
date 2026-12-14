@@ -1896,6 +1896,78 @@ async function pjuSheetRab(kabs) {
     const x = parsePJU(wb, 'Google Sheet', { rabOnly: kabs || {} }); r = x && x.rab ? { rab: x.rab, idpel: x.idpel, rabInfo: Object.assign(x.rabInfo, { src: 'sheet' }) } : { err: 'tabel RAB tidak ditemukan di sheet' }; }
   catch (e) { r = { err: errText(e) }; }
   PJU_GS_C = { t: Date.now(), r }; return r; }
+// ---------- catatan perubahan titik PJU (meterisasi, ganti lampu, bongkar) ----------
+// Disimpan untuk semua pengguna sebagai data "pjulog" di server (mekanisme simpan yang sama dengan Olah data; hanya akun admin yang bisa menyimpan).
+// Data sumber PJU dan Google Sheet PJU 32930 tidak diubah. Kunci titik = koordinat GPS + Titik KWH (tanpa GPS: Titik KWH + alamat + cluster).
+const PJST = { meter: 'Sudah meterisasi', ganti: 'Lampu diganti', bongkar: 'Dibongkar', lain: 'Perubahan lain', non: 'Masih non-meter' };
+const PJSC = { meter: '#7a3db8', bongkar: '#333', ganti: '#0b7fc0', lain: '#0b7fc0', non: '#2e7d4f' };
+const pjuKva = d => d <= 0 ? 0 : d <= 50 ? 50 : d <= 100 ? 100 : d <= 150 ? 200 : d <= 250 ? 500 : 1000;
+const pjuOff = r => r.st === 'meter' || r.st === 'bongkar';
+let PJU_VIEW = null, PJU_REOPEN = null, PJU_REOPEN_MSG = '';
+function pjuKeys(all, LG) {
+  const seen = {};
+  for (const r of all) { const b = (r.lat != null && r.lon != null ? (+r.lat).toFixed(5) + ',' + (+r.lon).toFixed(5) + '|' + String(r.t || '').trim().toUpperCase() : 'x|' + [r.t, r.a, r.cl].map(v => String(v || '').trim().toUpperCase()).join('|'));
+    const n = seen[b] = (seen[b] || 0) + 1; r.key = n > 1 ? b + '#' + n : b; r.hist = (LG && LG[r.key]) || []; pjuApply(r); }
+}
+function pjuApply(r) {
+  r.j0 = r.j0 ?? r.j; r.d0 = r.d0 ?? r.d; r.m0 = r.m0 ?? r.m; r.v0 = r.v0 ?? r.v; r.j = r.j0; r.d = r.d0; r.m = r.m0; r.v = r.v0; r.idp = ''; r.st = 'non';
+  for (const e of r.hist) { if (e.j) r.j = e.j; if (e.d > 0) { r.d = e.d; r.v = pjuKva(e.d); } if (e.m) r.m = e.m; if (e.id) r.idp = e.id; r.st = e.s || 'lain'; }
+  r.last = r.hist.length ? r.hist[r.hist.length - 1] : null;
+}
+const pjuChip = r => r.st === 'non' && !r.hist.length ? '<span class="mut">non-meter</span>' : `<span class="chip" style="border-color:${PJSC[r.st] || '#0b7fc0'};color:${PJSC[r.st] || '#0b7fc0'}">${esc(PJST[r.st] || r.st)}</span>`;
+const pjuTgl = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : esc(s || '–'); };
+async function pjuLogSave(key, fn, say) {
+  const cur = await loadKind('pjulog', true); const data = cur && cur.pts ? cur : { v: 1, pts: {} };
+  const L = (data.pts[key] || []).slice(); fn(L); if (L.length) data.pts[key] = L; else delete data.pts[key];
+  data.at = new Date().toISOString(); await saveKind('pjulog', data, say); try { await IDB.set('k:pjulog', { at: null, d: data }); } catch (e) {} return data;
+}
+function pjuDetail(r) {
+  const canEdit = USER && USER.peran === 'admin', isN = v => v != null && v !== '';
+  const gm = r.lat != null ? `https:\/\/www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}` : '';
+  const was = (a, b, f) => a !== b && isN(b) ? ` <span class="sm mut">(semula ${f ? f(b) : esc(b)})</span>` : '';
+  $('#dId').textContent = 'Titik PJU' + (r.t ? ' · ' + r.t : '') + ' · ' + r.kab; $('#dNm').textContent = r.a || '(tanpa alamat)';
+  const hist = r.hist.slice().reverse().map((e, i) => `<li style="margin:0 0 8px"><b>${pjuTgl(e.tgl)}</b> · ${esc(PJST[e.s] || e.s)}${e.j ? ' · lampu ' + esc(e.j) : ''}${e.d > 0 ? ' · ' + fmt(e.d) + ' W' : ''}${e.m ? ' · ' + (e.m === 'NYALA' ? 'nyala siang' : 'padam siang') : ''}${e.id ? ' · IDPEL ' + esc(e.id) : ''}
+      <br><span class="sm mut">${e.ptg ? 'Petugas: ' + esc(e.ptg) + ' · ' : ''}dicatat ${esc(e.by || '-')} ${e.at ? esc(new Date(e.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })) : ''}</span>${e.nt ? '<br>' + esc(e.nt) : ''}
+      ${canEdit && i === 0 ? ` <button class="sm" id="pjDel" style="margin-left:6px">Hapus catatan ini</button>` : ''}</li>`).join('');
+  $('#dBody').innerHTML = `<div class="chips" style="margin:0 0 10px">${pjuChip(r)}${/NYALA/.test(r.m || '') && !pjuOff(r) ? '<span class="chip" style="border-color:#c8371e;color:#c8371e">nyala siang</span>' : ''}</div>
+    <dl class="kv"><dt>Cluster</dt><dd>${esc(r.cl || '–')}</dd><dt>Jenis lampu</dt><dd>${esc(r.j || '–')}${was(r.j, r.j0)}</dd>
+    <dt>Daya lampu</dt><dd>${r.d ? fmt(r.d) + ' W' : '–'}${was(r.d, r.d0, v => fmt(v) + ' W')}</dd><dt>Konversi VA</dt><dd>${r.v ? fmt(r.v) + ' VA' : '–'}</dd>
+    <dt>Nyala siang</dt><dd>${/NYALA/.test(r.m || '') ? 'nyala (boros)' : 'padam'}${r.m !== r.m0 ? ` <span class="sm mut">(semula ${/NYALA/.test(r.m0 || '') ? 'nyala' : 'padam'})</span>` : ''}</dd>
+    ${r.idp ? `<dt>IDPEL</dt><dd>${esc(r.idp)}</dd>` : ''}<dt>Sumber</dt><dd>${esc(r.s || '–')}</dd>${r.k ? `<dt>Keterangan</dt><dd>${esc(r.k)}</dd>` : ''}
+    <dt>Petugas survei</dt><dd>${esc(r.p || '–')}</dd><dt>Koordinat</dt><dd>${r.lat != null ? (+r.lat).toFixed(6) + ', ' + (+r.lon).toFixed(6) : '–'}</dd></dl>
+    <div class="acts">${gm ? `<a href="${gm}" target="_blank" rel="noopener">Navigasi Google Maps</a>` : '<span class="sm mut">Koordinat tidak tersedia</span>'}</div>
+    <h3 style="margin:16px 0 8px">Riwayat perubahan</h3>${hist ? `<ul style="margin:0;padding-left:18px">${hist}</ul>` : '<p class="sm mut" style="margin:0">Belum ada perubahan dicatat. Data masih sesuai survei.</p>'}
+    <h3 style="margin:16px 0 8px">Catat perubahan</h3>
+    ${canEdit ? `<div style="display:grid;gap:8px">
+      <label class="sm">Status titik<select id="pjSt"><option value="">Pilih status…</option><option value="meter">Sudah meterisasi</option><option value="ganti">Lampu diganti (jenis / daya berubah)</option><option value="bongkar">Lampu / titik dibongkar</option><option value="lain">Perubahan lain</option><option value="non">Masih non-meter (batalkan status sebelumnya)</option></select></label>
+      <label class="sm">Tanggal perubahan<input type="date" id="pjTgl"></label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"><label class="sm">Jenis lampu baru<input id="pjJen" list="pjJenL" placeholder="Kosongkan bila tetap" autocomplete="off"><datalist id="pjJenL">${['LED', 'LHE', 'Mercury', 'Neon', 'MLL', 'SON-T', 'Tidak ada'].map(v => `<option value="${v}">`).join('')}</datalist></label>
+        <label class="sm">Daya lampu baru (W)<input id="pjDy" type="number" inputmode="numeric" min="0" max="1000" placeholder="Kosongkan bila tetap"></label></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"><label class="sm">Nyala siang<select id="pjMn"><option value="">Tidak berubah</option><option value="PADAM">Padam di siang hari</option><option value="NYALA">Masih nyala siang</option></select></label>
+        <label class="sm">IDPEL (bila sudah meterisasi)<input id="pjId" inputmode="numeric" placeholder="mis. 329300123456" autocomplete="off"></label></div>
+      <label class="sm">Nama petugas<input id="pjPtg" placeholder="Petugas yang mengecek di lapangan" autocomplete="off"></label>
+      <label class="sm">Catatan<textarea id="pjNt" placeholder="Opsional, mis. no. BA, alasan bongkar, merk meter"></textarea></label>
+      <div><button class="pri" id="pjSave">Simpan perubahan</button> <span class="sm mut" id="pjMsg"></span></div>
+      <p class="sm mut" style="margin:0">Titik yang sudah meterisasi atau dibongkar tidak lagi dihitung di total non-meter, daya, konversi VA dan nyala siang, tapi tetap tampil di peta dan daftar.</p></div>`
+      : '<p class="sm mut" style="margin:0">Pencatatan perubahan titik PJU saat ini hanya bisa dari akun admin.</p>'}`;
+  if (canEdit) {
+    const msg = t => $('#pjMsg').textContent = t, rerender = () => { PJU_REOPEN = r.key; PJU_VIEW = pjuMap ? { c: pjuMap.getCenter(), z: pjuMap.getZoom() } : null; renderPJU(); };
+    $('#pjTgl').value = new Date().toLocaleDateString('sv-SE'); try { $('#pjPtg').value = localStorage.getItem('pju-ptg') || ''; } catch (e) {}
+    $('#pjSt').onchange = () => { if ($('#pjSt').value === 'meter') $('#pjId').focus(); };
+    $('#pjSave').onclick = async () => {
+      const s = $('#pjSt').value, tgl = $('#pjTgl').value, j = $('#pjJen').value.trim(), dy = $('#pjDy').value.trim(), d = dy === '' ? 0 : +dy, m = $('#pjMn').value, id = $('#pjId').value.replace(/\D/g, ''), ptg = $('#pjPtg').value.trim(), nt = $('#pjNt').value.trim();
+      if (!s) return msg('Pilih status titik dulu.'); if (!tgl) return msg('Isi tanggal perubahan.');
+      if (dy !== '' && !(d > 0 && d <= 1000)) return msg('Daya lampu harus 1–1000 W.'); if ($('#pjId').value.trim() && !/^\d{9,13}$/.test(id)) return msg('IDPEL harus 9–13 angka.');
+      try { localStorage.setItem('pju-ptg', ptg); } catch (e) {}
+      const e = { s, tgl, at: new Date().toISOString(), by: USER.nama || USER.username, t: r.t || '', a: r.a || '', cl: r.cl || '', kab: r.kab }; if (j) e.j = j; if (d > 0) e.d = d; if (m) e.m = m; if (id) e.id = id; if (ptg) e.ptg = ptg; if (nt) e.nt = nt.slice(0, 500);
+      $('#pjSave').disabled = true; msg('Menyimpan…');
+      try { await pjuLogSave(r.key, L => L.push(e), t => msg(t)); run('logEvent', TOKEN, 'perubahan PJU', (r.t || r.key) + ' ' + s).catch(() => {}); PJU_REOPEN_MSG = 'Tersimpan. Semua pengguna sekarang melihat perubahan ini.'; rerender(); }
+      catch (x) { msg('Gagal menyimpan: ' + errText(x)); $('#pjSave').disabled = false; } };
+    const del = $('#pjDel'); if (del) del.onclick = async () => { if (!confirm('Hapus catatan perubahan terakhir untuk titik ini?')) return; const at = r.last && r.last.at; del.disabled = true; msg('Menghapus…');
+      try { await pjuLogSave(r.key, L => { const i = L.findIndex(x => x.at === at); if (i >= 0) L.splice(i, 1); }, t => msg(t)); PJU_REOPEN_MSG = 'Catatan dihapus.'; rerender(); } catch (x) { msg('Gagal menghapus: ' + errText(x)); del.disabled = false; } };
+  }
+  if (!$('#dlg').open) $('#dlg').showModal();
+}
 async function renderPJU() {
   const el = $('#pjuBody'); el.innerHTML = emptyBox('Memuat…');
   try { const d0 = await loadKind('pju'); if (!d0) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih file <b>PJU 32930.xlsx</b> (berisi sheet SKEMA POLMAN 1 &amp; SKEMA MAJENE 1), lalu Simpan.');
@@ -1903,6 +1975,8 @@ async function renderPJU() {
     const kabs = Object.keys(d.kabs);
     // wilayah ditentukan dari koordinat GPS bila ada; kolom UNIT hanya cadangan untuk titik tanpa koordinat
     const all = kabs.flatMap(k => d.kabs[k].map(r => ({ ...r, kabU: k, kab: kabXY(r.lat, r.lon) || k })));
+    const isSv = d.survey === true || (all[0] && 'j' in all[0]); let logErr = '';
+    if (isSv) { const LOG = await loadKind('pjulog').catch(e => { logErr = errText(e); return null; }); pjuKeys(all, LOG && LOG.pts); }
     const kabsNow = [...new Set(all.map(r => r.kab))]; const tabs = ['Semua'].concat(['Majene', 'Polman'].filter(k => kabsNow.includes(k)));
     if (!tabs.includes(PJUK)) PJUK = 'Semua';
     const recs = PJUK === 'Semua' ? all : all.filter(r => r.kab === PJUK);
@@ -1969,30 +2043,36 @@ async function renderPJU() {
     const rabHtml = !d.rab ? rabNote
       : rabNote + rabKabs.map(rabSec).join('');
     const kabNote = geoN ? `<p class="sm mut" style="margin:6px 0 0">Wilayah tiap titik ditentukan dari koordinat GPS (batas Kabupaten Majene): Majene ${fmt(all.filter(r => r.kab === 'Majene').length)} titik, Polman ${fmt(all.filter(r => r.kab === 'Polman').length)} titik.${mvUP || mvUM ? ` Kolom UNIT tidak cocok dengan koordinat pada ${mvUP ? fmt(mvUP) + ' titik (UNIT Polman, lokasi Majene)' : ''}${mvUP && mvUM ? ' dan ' : ''}${mvUM ? fmt(mvUM) + ' titik (UNIT Majene, lokasi Polman)' : ''}; yang dipakai koordinatnya.` : ''}${geoN < all.length ? ` ${fmt(all.length - geoN)} titik tanpa koordinat memakai kolom UNIT.` : ''}</p>` : '';
-    if (d.survey === true || (recs[0] && 'j' in recs[0])) {
-      const nyala = recs.filter(r => /NYALA/.test(r.m)).length, padam = recs.filter(r => /PADAM/.test(r.m)).length;
-      const dayaW = recs.reduce((s, r) => s + (r.d || 0), 0), kvaT = recs.reduce((s, r) => s + (r.v || 0), 0);
-      const cnt = key => { const o = {}; recs.forEach(r => { const k = r[key] || '-'; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+    if (isSv) {
+      // titik yang sudah meterisasi / dibongkar (dicatat dari detail titik) tidak dihitung lagi sebagai non-meter
+      const act = recs.filter(r => !pjuOff(r)), nMet = recs.filter(r => r.st === 'meter').length, nBkr = recs.filter(r => r.st === 'bongkar').length, nUbah = recs.filter(r => !pjuOff(r) && r.hist.length).length;
+      const nyala = act.filter(r => /NYALA/.test(r.m)).length, padam = act.filter(r => /PADAM/.test(r.m)).length;
+      const dayaW = act.reduce((s, r) => s + (r.d || 0), 0), kvaT = act.reduce((s, r) => s + (r.v || 0), 0);
+      const cnt = key => { const o = {}; act.forEach(r => { const k = r[key] || '-'; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
       const byJen = cnt('j'), byCl = cnt('cl'), byPet = cnt('p'), bySum = cnt('s'), byAl = cnt('a');
-      el.innerHTML = `<div class="row2" style="justify-content:space-between"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">PJU Non Meter</h1><p class="sm mut" style="margin:2px 0 0">Survei titik lampu PJU (SKEMA MAJENE 1) — tiap baris = 1 titik lampu existing, semua belum bermeter.</p></div><button id="pjuXls">Unduh Excel</button></div>
+      el.innerHTML = `<div class="row2" style="justify-content:space-between"><div><h1 style="font-size:clamp(22px,3.4vw,32px)">PJU Non Meter</h1><p class="sm mut" style="margin:2px 0 0">Survei titik lampu PJU (SKEMA MAJENE 1) — tiap baris = 1 titik lampu existing. Perubahan di lapangan (sudah meterisasi, lampu diganti, dibongkar) dicatat dari detail titik: klik titik di peta atau di daftar.</p></div><button id="pjuXls">Unduh Excel</button></div>
         <div class="vtabs" id="pjuTabs">${tabs.map(t => `<button data-k="${t}" class="${t === PJUK ? 'on' : ''}">${t}</button>`).join('')}</div>${kabNote}${idHtml}${rabHtml}
-        <div class="kgrid"><div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">💡</span>Total titik PJU</div><b>${fmt(recs.length)}</b><span class="d mut">semua non-meter</span></div>
+        <div class="kgrid"><div class="kc kc2" style="--c:#0b7fc0"><div class="hd"><span class="ico">💡</span>Total titik PJU</div><b>${fmt(act.length)}</b><span class="d mut">${nMet || nBkr ? 'masih non-meter' : 'semua non-meter'}${nUbah ? ' · ' + fmt(nUbah) + ' berubah' : ''}</span></div>
           <div class="kc kc2" style="--c:#d98a00"><div class="hd"><span class="ico">⚡</span>Total daya lampu</div><b>${fmt(dayaW / 1000, 1)}<small>kW</small></b></div>
           <div class="kc kc2" style="--c:#2e7d4f"><div class="hd"><span class="ico">🔌</span>Konversi VA (meterisasi)</div><b>${fmt(kvaT / 1000, 1)}<small>kVA</small></b></div>
-          <div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🌞</span>Nyala siang (boros)</div><b>${fmt(nyala)}</b><span class="d dn">${fmt(recs.length ? nyala / recs.length * 100 : 0, 1)}% dari titik</span></div></div>
-        <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>🗺️ Peta &amp; lokasi lapangan</h3><button id="pjuLoc" class="pri">◎ Lokasi saya (HP)</button></div><p class="sm mut" style="margin:4px 0 8px">${d.geo ? 'Tiap titik lampu diplot dari koordinat GPS (kolom TIKOR). Warna: 🔴 nyala siang (boros) · 🟠 Mercury · 🟢 LHE · ⚪ tidak ada lampu. Klik titik untuk detail; tombol lokasi untuk posisi HP Anda.' : 'File survei belum memuat koordinat GPS per titik, jadi titik per tiang belum bisa diplot. Gunakan tombol lokasi untuk menandai posisi HP Anda; penanda kabupaten sebagai orientasi.'}</p><div id="pjuMap" style="height:min(60vh,520px);border-radius:8px;z-index:0"></div><p class="sm mut" id="pjuLocMsg" style="margin-top:6px"></p></section>
+          <div class="kc kc2" style="--c:#c8371e"><div class="hd"><span class="ico">🌞</span>Nyala siang (boros)</div><b>${fmt(nyala)}</b><span class="d dn">${fmt(act.length ? nyala / act.length * 100 : 0, 1)}% dari titik</span></div>
+          <div class="kc kc2" style="--c:#7a3db8"><div class="hd"><span class="ico">✅</span>Sudah meterisasi</div><b>${fmt(nMet)}</b><span class="d mut">${nBkr ? fmt(nBkr) + ' dibongkar · ' : ''}dari ${fmt(recs.length)} titik survei</span></div></div>${logErr ? `<p class="sm" style="color:#c8371e;margin:6px 0 0">Catatan perubahan titik belum bisa dimuat (${esc(logErr)}); angka di atas masih menurut survei.</p>` : ''}
+        <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>🗺️ Peta &amp; lokasi lapangan</h3><button id="pjuLoc" class="pri">◎ Lokasi saya (HP)</button></div><p class="sm mut" style="margin:4px 0 8px">${d.geo ? 'Tiap titik lampu diplot dari koordinat GPS (kolom TIKOR). Warna: 🔴 nyala siang (boros) · 🟠 Mercury · 🟢 LHE · ⚪ tidak ada lampu · 🟣 sudah meterisasi · ⚫ dibongkar. Klik titik untuk detail dan mencatat perubahan; tombol lokasi untuk posisi HP Anda.' : 'File survei belum memuat koordinat GPS per titik, jadi titik per tiang belum bisa diplot. Gunakan tombol lokasi untuk menandai posisi HP Anda; penanda kabupaten sebagai orientasi.'}</p><div id="pjuMap" style="height:min(60vh,520px);border-radius:8px;z-index:0"></div><p class="sm mut" id="pjuLocMsg" style="margin-top:6px"></p></section>
         <div class="g2"><section class="panel" style="margin-top:12px"><h3>Jenis lampu</h3>${hbars(byJen.slice(0, 10))}</section>
           <section class="panel" style="margin-top:12px"><h3>Nyala siang vs padam</h3>${hbars([['PADAM', padam], ['NYALA (boros)', nyala]])}</section></div>
         <div class="g2"><section class="panel" style="margin-top:12px"><h3>Titik per cluster</h3>${hbars(byCl.slice(0, 14))}</section>
           <section class="panel" style="margin-top:12px"><h3>Titik per petugas survei</h3>${hbars(byPet.slice(0, 12))}</section></div>
         <div class="g2"><section class="panel" style="margin-top:12px"><h3>Sumber listrik</h3>${hbars(bySum.slice(0, 8))}</section>
           <section class="panel" style="margin-top:12px"><h3>Titik per alamat/desa</h3>${hbars(byAl.slice(0, 14))}</section></div>
-        <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar titik PJU (${fmt(recs.length)})</h3><input type="search" autocomplete="off" name="cari-pjuQ" id="pjuQ" placeholder="Cari titik / alamat / cluster / petugas / jenis" style="width:auto"></div><div class="tbl" id="pjuT" style="margin-top:8px"></div></section>`;
-      const draw = () => { const q = $('#pjuQ').value.trim().toLowerCase(); const L = recs.filter(r => !q || (r.t + ' ' + r.a + ' ' + r.cl + ' ' + r.p + ' ' + r.j).toLowerCase().includes(q));
-        $('#pjuT').innerHTML = `<table><thead><tr><th>Titik KWH</th><th>Kab</th><th>Cluster</th><th>Alamat</th><th>Jenis</th><th class="n">Daya(W)</th><th>Sumber</th><th>Nyala siang</th><th>Petugas</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr><td>${esc(r.t || '–')}</td><td>${esc(r.kab)}</td><td>${esc(r.cl)}</td><td>${esc(r.a)}</td><td>${esc(r.j)}</td><td class="n">${r.d ? fmt(r.d) : '–'}</td><td>${esc(r.s)}</td><td>${/NYALA/.test(r.m) ? '🌞 nyala' : 'padam'}</td><td>${esc(r.p)}</td></tr>`).join('')}</tbody></table>${L.length > 400 ? `<p class="sm mut" style="padding:6px">400 dari ${fmt(L.length)} baris.</p>` : ''}`; };
-      draw(); $('#pjuQ').oninput = draw;
+        <section class="panel" style="margin-top:12px"><div class="row2" style="justify-content:space-between"><h3>Daftar titik PJU (${fmt(recs.length)})</h3><div class="row2"><select id="pjuSF" style="width:auto"><option value="">Semua status</option><option value="non">Masih non-meter</option><option value="ubah">Ada perubahan</option><option value="meter">Sudah meterisasi</option><option value="bongkar">Dibongkar</option></select><input type="search" autocomplete="off" name="cari-pjuQ" id="pjuQ" placeholder="Cari titik / alamat / cluster / petugas / jenis / IDPEL" style="width:auto"></div></div><p class="sm mut" style="margin:4px 0 0">Klik baris untuk detail dan mencatat perubahan.</p><div class="tbl" id="pjuT" style="margin-top:8px"></div></section>`;
+      const BYK = new Map(recs.map(r => [r.key, r]));
+      const draw = () => { const q = $('#pjuQ').value.trim().toLowerCase(), sf = $('#pjuSF').value; const L = recs.filter(r => (!sf || (sf === 'ubah' ? r.hist.length > 0 : sf === 'non' ? !pjuOff(r) : r.st === sf)) && (!q || (r.t + ' ' + r.a + ' ' + r.cl + ' ' + r.p + ' ' + r.j + ' ' + r.idp + ' ' + (PJST[r.st] || '')).toLowerCase().includes(q)));
+        $('#pjuT').innerHTML = `<table><thead><tr><th>Titik KWH</th><th>Kab</th><th>Cluster</th><th>Alamat</th><th>Jenis</th><th class="n">Daya(W)</th><th>Sumber</th><th>Nyala siang</th><th>Petugas</th><th>Status</th></tr></thead><tbody>${L.slice(0, 400).map(r => `<tr data-pk="${esc(r.key)}" style="cursor:pointer"><td>${esc(r.t || '–')}</td><td>${esc(r.kab)}</td><td>${esc(r.cl)}</td><td>${esc(r.a)}</td><td>${esc(r.j)}</td><td class="n">${r.d ? fmt(r.d) : '–'}</td><td>${esc(r.s)}</td><td>${/NYALA/.test(r.m) ? '🌞 nyala' : 'padam'}</td><td>${esc(r.p)}</td><td>${pjuChip(r)}${r.last ? ` <span class="sm mut">${pjuTgl(r.last.tgl)}</span>` : ''}</td></tr>`).join('')}${L.length ? '' : '<tr><td colspan="10" class="mut">Tidak ada titik.</td></tr>'}</tbody></table>${L.length > 400 ? `<p class="sm mut" style="padding:6px">400 dari ${fmt(L.length)} baris.</p>` : ''}`; };
+      draw(); $('#pjuQ').oninput = draw; $('#pjuSF').onchange = draw;
+      $('#pjuT').onclick = e => { const tr = e.target.closest('tr[data-pk]'); const r = tr && BYK.get(tr.dataset.pk); if (r) pjuDetail(r); };
+      if (PJU_REOPEN) { const r = BYK.get(PJU_REOPEN) || all.find(x => x.key === PJU_REOPEN), m = PJU_REOPEN_MSG; PJU_REOPEN = null; PJU_REOPEN_MSG = ''; if (r) { pjuDetail(r); if (m && $('#pjMsg')) $('#pjMsg').textContent = m; } }
       $('#pjuTabs').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; PJUK = b.dataset.k; renderPJU(); };
-      $('#pjuXls').onclick = () => xlsDownload('PJU_titik_' + PJUK + '.xlsx', [['Titik KWH', 'Kabupaten', 'Cluster', 'Alamat', 'Jenis lampu', 'Keterangan', 'Daya (W)', 'Sumber', 'Meterisasi', 'Nyala siang', 'Konversi VA', 'Petugas', 'Lintang', 'Bujur', 'Kab. menurut kolom UNIT', 'UNIT']].concat(recs.map(r => [r.t, r.kab, r.cl, r.a, r.j, r.k, r.d, r.s, r.met, r.m, r.v, r.p, r.lat ?? '', r.lon ?? '', r.kabU, r.u ?? ''])), 'PJU ' + PJUK, (idRecs.length ? [['IDPEL Skema 1', [['IDPEL', 'Kabupaten', 'Kode unit', 'Nama', 'NAMAPNJ', 'Tarif', 'Daya (VA)', 'Tagihan bulanan', 'Meterisasi', 'BP existing', 'UJL existing']].concat(idRecs.map(r => [r.i, r.kab, r.u, r.nm, r.pnj, r.tf, r.daya, r.tg, r.met, r.bp, r.ujl]))]] : []).concat(rabKabs.map(k => { const R = d.rab[k], A = []; if (R.pivot) A.push(['RAB per cluster'], R.pivot.head, ...R.pivot.rows, []); if (R.count) A.push(['Titik per cluster'], R.count.head, ...R.count.rows, []); if (R.skema) A.push([R.skema.title], ...R.skema.grid); return ['RAB ' + k, A]; })));
+      $('#pjuXls').onclick = () => xlsDownload('PJU_titik_' + PJUK + '.xlsx', [['Titik KWH', 'Kabupaten', 'Cluster', 'Alamat', 'Jenis lampu', 'Keterangan', 'Daya (W)', 'Sumber', 'Meterisasi', 'Nyala siang', 'Konversi VA', 'Petugas', 'Lintang', 'Bujur', 'Kab. menurut kolom UNIT', 'UNIT', 'Status terbaru', 'Tgl perubahan terakhir', 'Jenis lampu sekarang', 'Daya sekarang (W)', 'Nyala siang sekarang', 'Konversi VA sekarang', 'IDPEL meterisasi', 'Petugas perubahan', 'Catatan perubahan', 'Jumlah catatan']].concat(recs.map(r => [r.t, r.kab, r.cl, r.a, r.j0, r.k, r.d0, r.s, r.met, r.m0, r.v0, r.p, r.lat ?? '', r.lon ?? '', r.kabU, r.u ?? '', PJST[r.st] || r.st, r.last ? r.last.tgl : '', r.j, r.d, r.m, pjuOff(r) ? 0 : r.v, r.idp, r.last ? r.last.ptg || '' : '', r.last ? r.last.nt || '' : '', r.hist.length])), 'PJU ' + PJUK, [['Riwayat perubahan', [['Titik KWH', 'Kabupaten', 'Cluster', 'Alamat', 'Lintang', 'Bujur', 'Tanggal perubahan', 'Status', 'Jenis lampu baru', 'Daya baru (W)', 'Nyala siang', 'IDPEL', 'Petugas', 'Catatan', 'Dicatat oleh', 'Waktu simpan']].concat(recs.flatMap(r => r.hist.map(e => [r.t, r.kab, r.cl, r.a, r.lat ?? '', r.lon ?? '', e.tgl, PJST[e.s] || e.s, e.j || '', e.d || '', e.m || '', e.id || '', e.ptg || '', e.nt || '', e.by || '', e.at ? new Date(e.at).toLocaleString('id-ID') : ''])))]].concat(idRecs.length ? [['IDPEL Skema 1', [['IDPEL', 'Kabupaten', 'Kode unit', 'Nama', 'NAMAPNJ', 'Tarif', 'Daya (VA)', 'Tagihan bulanan', 'Meterisasi', 'BP existing', 'UJL existing']].concat(idRecs.map(r => [r.i, r.kab, r.u, r.nm, r.pnj, r.tf, r.daya, r.tg, r.met, r.bp, r.ujl]))]] : []).concat(rabKabs.map(k => { const R = d.rab[k], A = []; if (R.pivot) A.push(['RAB per cluster'], R.pivot.head, ...R.pivot.rows, []); if (R.count) A.push(['Titik per cluster'], R.count.head, ...R.count.rows, []); if (R.skema) A.push([R.skema.title], ...R.skema.grid); return ['RAB ' + k, A]; })));
     } else {
     const billed = recs.filter(r => r.billed), survey = recs.filter(r => !r.billed);
     const daya = billed.reduce((s, r) => s + r.daya, 0), tag = billed.reduce((s, r) => s + r.tg, 0);
@@ -2024,9 +2104,10 @@ async function renderPJU() {
       L.control.layers({ 'Peta jalan': osm, 'Satelit': sat }).addTo(pjuMap);
       const pts = recs.filter(r => r.lat != null && r.lon != null);
       if (pts.length) {
-        const col = r => /NYALA/.test(r.m || '') ? '#c8371e' : (r.j === 'Mercury' ? '#d98a00' : r.j === 'LHE' ? '#2e7d4f' : r.j === 'Tidak ada' ? '#9aa4b2' : '#0b7fc0');
-        const grp = L.featureGroup(pts.map(r => L.circleMarker([r.lat, r.lon], { radius: 4, weight: 1, color: '#fff', fillColor: col(r), fillOpacity: .9 }).bindPopup(`<b>${esc(r.a || '-')}</b> · ${esc(r.cl || '')}<br>${esc(r.j)} · ${fmt(r.d || 0)} W<br>${/NYALA/.test(r.m || '') ? '🌞 nyala siang (boros)' : 'padam'} · ${esc(r.s)}<br>Petugas: ${esc(r.p)}`))).addTo(pjuMap);
-        pjuMap.fitBounds(grp.getBounds().pad(0.08));
+        const col = r => r.st === 'meter' ? PJSC.meter : r.st === 'bongkar' ? PJSC.bongkar : /NYALA/.test(r.m || '') ? '#c8371e' : (r.j === 'Mercury' ? '#d98a00' : r.j === 'LHE' ? '#2e7d4f' : r.j === 'Tidak ada' ? '#9aa4b2' : '#0b7fc0');
+        const grp = L.featureGroup(pts.map(r => L.circleMarker([r.lat, r.lon], { radius: pjuOff(r) ? 5 : 4, weight: pjuOff(r) ? 2 : 1, color: pjuOff(r) ? '#000' : '#fff', fillColor: col(r), fillOpacity: .9 })
+          .bindTooltip(`${esc(r.a || '-')} · ${esc(r.j || '')}${r.hist && r.hist.length ? ' · ' + esc(PJST[r.st] || r.st) : ''}`).on('click', () => pjuDetail(r)))).addTo(pjuMap);
+        if (PJU_VIEW) { pjuMap.setView(PJU_VIEW.c, PJU_VIEW.z); PJU_VIEW = null; } else pjuMap.fitBounds(grp.getBounds().pad(0.08));
       } else {
         const mk = (PJUK === 'Semua' ? ['Majene', 'Polman'] : [PJUK]).filter(k => kabs.includes(k)).map(k => { const c = KABCTR[k]; if (!c) return null; const rs = d.kabs[k]; const isSv = rs[0] && 'j' in rs[0]; const pop = isSv ? `<b>${k}</b><br>${fmt(rs.length)} titik PJU<br>${fmt(rs.reduce((s, r) => s + (r.d || 0), 0) / 1000, 1)} kW · ${fmt(rs.filter(r => /NYALA/.test(r.m || '')).length)} nyala siang` : `<b>${k}</b><br>${fmt(rs.length)} titik PJU`; return L.marker(c).addTo(pjuMap).bindPopup(pop); }).filter(Boolean);
         if (mk.length) pjuMap.fitBounds(L.featureGroup(mk).getBounds().pad(0.5), { maxZoom: 11 });
