@@ -175,7 +175,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
   <div class="lpS tfH" id="kbHint"></div>
   <section class="lpS" id="kbS1" hidden><div class="lpSh"><i>1φ</i><div><h3>Sambungan 1 fasa</h3><small>Tabel 2.2 Buku 2 · NFA2X-T · panjang sirkit maks. 30 m</small></div><em id="kbN1"></em></div><div class="lpB"><div id="kbT1"></div></div></section>
   <section class="lpS" id="kbS3" hidden><div class="lpSh"><i>3φ</i><div><h3>Sambungan 3 fasa</h3><small>Tabel 2.2 (NFA2X-T) dan Tabel 2.4 (NYFGbY) Buku 2</small></div><em id="kbN3"></em></div><div class="lpB"><div id="kbT3"></div></div></section>
-  <div id="kbNote" hidden><p class="tfS kbFn">Daya ↔ MCB diambil dari gambar STL/SLTR1/13 dan /15 Buku 2 (hal. 27 dan 29). Angka dibaca dari teks PDF, belum dicocokkan dengan gambar halaman aslinya, jadi tanda ⚠️ perlu dicek di dokumen. Rekomendasi adalah ukuran terkecil yang tercantum di tabel. Untuk sirkit lebih panjang, pakai ukuran berikutnya yang panjang maksimumnya cukup.</p></div>
+  <div id="kbNote" hidden><p class="tfS kbFn"><b>Cara pakai:</b> cari baris daya pelanggan, lalu pilih kabel udara (NFA2X-T) bila SR ditarik dari tiang dengan jarak sampai 30 m, atau kabel tanah (NYFGbY) sesuai panjang sirkitnya. Bila sirkit lebih panjang dari batas ukuran terkecil, pakai ukuran berikutnya.<br><br>Daya dan MCB diambil dari gambar STL/SLTR1/13 dan /15 Buku 2 (hal. 27 dan 29). Tanda ⚠️ berarti Buku 2 sendiri tidak seragam: Tabel 2.2 menulis baris 43 A padahal gambar memakai 40 A, gambar /16 menulis 35 A untuk 23.000 VA padahal gambar /15 menulis 30 A, dan Tabel 2.2 tidak punya baris NFA2X-T untuk 3 fasa 10 A. Angka dibaca dari teks PDF Buku 2.</p></div>
   <section class="lpS" id="kbSK" hidden><div class="lpSh"><i>📚</i><div><h3>KHA kabel dan sumber</h3><small>Angka sesuai yang tertulis di Buku 2 PLN</small></div></div><div class="lpB tfKet">
     <div class="tfLs kbKha"><div class="tfRw tfHd"><span>Kabel</span><span>KHA (A)</span><span>Sumber di Buku 2</span></div>
       <div class="tfRw"><div class="tfA"><b>NFA2X-T 2×10 · 2×16 · 2×25</b><small>udara, 1 fasa</small></div><div class="tfN">23 · 31 · 42</div><div class="kbSrc">Gambar STL/SLTR1/13, hal. 27</div></div>
@@ -199,13 +199,13 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
   const nb = n => n.toLocaleString('id-ID');
   // [daya VA, MCB A, NFA2X-T tunggal, seri, NYFGbY [[ukuran, panjang maks m]], catatan]
   const F1 = [[450, 2, '2×10', '2×10'], [900, 4, '2×10', '2×10'], [1300, 6, '2×10', '2×10'], [2200, 10, '2×10', '2×10'], [3500, 16, '2×10', ''], [4400, 20, '2×16', ''], [5500, 25, '2×25', ''], [6600, 30, '2×25', ''],
-    [8800, 40, '2×25', '', null, 'Tabel 2.2 menulis baris 43 A, sedangkan gambar STL/SLTR1/13 memakai 40 A.'], [11000, 50, '2×35', '']];
-  const F3 = [[6600, 10, '', '', [['4×10', 80]], 'Tabel 2.2 tidak mencantumkan NFA2X-T untuk 10 A 3 fasa. Gambar STL/SLTR1/15 mencantumkan 10 A (6.600 VA).'],
+    [8800, 40, '2×25', '', null, 'Tabel 2.2 menulis 43 A'], [11000, 50, '2×35', '']];
+  const F3 = [[6600, 10, '', '', [['4×10', 80]]],
     [10600, 16, '4×10', '', [['4×10', 80]]], [13200, 20, '4×10', '', [['4×10', 60]]], [16500, 25, '4×16', '', [['4×10', 48]]],
-    [23000, 30, '4×16', '', [['4×10', 40], ['4×25', 80]], 'Gambar STL/SLTR1/15 menulis MCB 30 A, gambar /16 menulis 35 A untuk 23.000 VA.'],
-    [26400, 40, '4×16', '', [['4×10', 30], ['4×25', 70]], 'Tabel 2.2 menulis baris 43 A, sedangkan gambar memakai 40 A.'],
+    [23000, 30, '4×16', '', [['4×10', 40], ['4×25', 80]], 'Gambar /16 menulis 35 A'],
+    [26400, 40, '4×16', '', [['4×10', 30], ['4×25', 70]], 'Tabel 2.2 menulis 43 A'],
     [33000, 50, '4×25', '', [['4×10', 24], ['4×25', 58], ['4×50', 106]]]];
-  const udara = (r, f) => r[2] ? `<span class="kbC"><b>NFA2X-T ${r[2]} mm²</b><small>tunggal · sirkit maks. 30 m</small></span>${r[3] ? `<span class="kbC"><b>${r[3]} mm²</b><small>boleh seri, maks. 5 sambungan</small></span>` : ''}` : '<span class="kbNa">Tidak tercantum di Tabel 2.2</span>';
+  const udara = (r, f) => r[2] ? `<span class="kbC"><b>NFA2X-T ${r[2]} mm²</b><small>tunggal · sirkit maks. 30 m</small></span>${r[3] ? `<span class="kbC"><b>${r[3]} mm²</b><small>boleh seri, maks. 5 sambungan</small></span>` : ''}` : '<span class="kbNa">Tidak ada di Tabel 2.2</span>';
   const tanah = (r, f) => f === 1 ? '<span class="kbNa">Tabel panjang NYFGbY 1 fasa tidak ada di teks Buku 2. KHA di bagian KHA &amp; sumber.</span>' : (r[4] || []).map((c, i) => `<span class="kbC"><b>${i ? '' : 'NYFGbY '}${c[0]} mm²</b><small>sirkit maks. ${c[1]} m${i ? '' : ' · terkecil'}</small></span>`).join('');
   const list = (rows, f) => `<div class="tfLs kbLs"><div class="tfRw tfHd"><span>Daya · MCB</span><span>Udara (Tabel 2.2)</span><span>Tanah (Tabel 2.4)</span></div>${rows.map(r => `<div class="tfRw"><div class="tfA"><b>${nb(r[0])} VA</b><span>MCB ${r[1]} A</span>${r[5] ? `<span class="kbW">⚠️ ${r[5]}</span>` : ''}</div><div class="tfN">${udara(r, f)}</div><div class="tfN">${tanah(r, f)}</div></div>`).join('')}</div>`;
   const none = '<p class="lpE">Tidak ada daya yang cocok.</p>';
