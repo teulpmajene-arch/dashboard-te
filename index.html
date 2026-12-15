@@ -360,8 +360,8 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
   <h2 class="secH">Kode pengecekan LPB</h2>
   <p class="sm mut" style="margin:4px 0 10px">Kode singkat yang diketik di APP / kWh meter prabayar untuk pengecekan, misalnya saat muncul tulisan PERIKSA. Kode tambahan tiap merek meter bisa berbeda, cek buku petunjuk meternya.</p>
   <div class="fl"><input type="search" id="lpbQ" placeholder="Cari kode atau kata, mis. 08 atau token" aria-label="Cari kode pengecekan" autocomplete="off"></div>
-  <section class="panel"><h3 style="margin:0 0 4px">APP prabayar 1 fasa</h3><p class="sm" style="margin:0 0 6px">Berdasarkan Standar PT. PLN (Persero) SPLN D3.009-1:2020 Terkait “Meter Statik Energi Aktif Fase Tunggal”, berikut adalah Daftar nomor kode singkat pada APP Prabayar 1 Phasa.</p><p class="sm mut" style="margin:0 0 8px">Daftar disalin dari aplikasi pengecekan petugas dan berhenti di kode 17. Kode sesudahnya belum ditemukan dari sumber PLN yang bisa dipastikan, jadi daftar ini mungkin belum lengkap.</p><div class="tbl" id="lpbT1"></div></section>
-  <section class="panel" style="margin-top:12px"><h3 style="margin:0 0 4px">APP prabayar 3 fasa</h3><p class="sm" style="margin:0 0 6px">Berdasarkan Standar PT. PLN (Persero) SPLN D3.009-2:2013 Terkait “METER STATIK ENERGI FASE TIGA PRABAYAR TERSAMBUNG LANGSUNG DENGAN SISTEM STANDARD TRANSFER SPECIFICATION (STS)”, Berikut adalah informasi pengecekan pada APP Prabayar 3 Phasa saat muncul tulisan PERIKSA pada layer APP / kWh Meter Prabayar. Berikut adalah Daftar nomor kode singkat pada APP / kWh Meter Prabayar 3 Phasa.</p><p class="sm mut" style="margin:0 0 8px">Daftar disalin dari aplikasi pengecekan petugas dan berhenti di kode 37. Catatan kaki 1) dan 3) pada daftar asli tidak terlihat, dan kode sesudah 37 belum ditemukan dari sumber PLN yang bisa dipastikan, jadi daftar ini mungkin belum lengkap.</p><div class="tbl" id="lpbT3"></div></section>
+  <section class="panel"><h3 style="margin:0 0 4px">APP prabayar 1 fasa</h3><p class="sm" style="margin:0 0 6px">Berdasarkan Standar PT. PLN (Persero) SPLN D3.009-1:2020 Terkait “Meter Statik Energi Aktif Fase Tunggal”, berikut adalah Daftar nomor kode singkat pada APP Prabayar 1 Phasa.</p><p class="sm mut" style="margin:0 0 8px">Daftar disalin dari Aplikasi Panduan KWH Meter Prabayar versi 9.0 (Play Store) dan untuk sementara berhenti di kode 17. Kode sesudahnya belum ditemukan dari sumber PLN yang bisa dipastikan, jadi daftar ini mungkin belum lengkap.</p><div class="tbl" id="lpbT1"></div></section>
+  <section class="panel" style="margin-top:12px"><h3 style="margin:0 0 4px">APP prabayar 3 fasa</h3><p class="sm" style="margin:0 0 6px">Berdasarkan Standar PT. PLN (Persero) SPLN D3.009-2:2013 Terkait “METER STATIK ENERGI FASE TIGA PRABAYAR TERSAMBUNG LANGSUNG DENGAN SISTEM STANDARD TRANSFER SPECIFICATION (STS)”, Berikut adalah informasi pengecekan pada APP Prabayar 3 Phasa saat muncul tulisan PERIKSA pada layer APP / kWh Meter Prabayar. Berikut adalah Daftar nomor kode singkat pada APP / kWh Meter Prabayar 3 Phasa.</p><p class="sm mut" style="margin:0 0 8px">Daftar disalin dari Aplikasi Panduan KWH Meter Prabayar versi 9.0 (Play Store) dan untuk sementara berhenti di kode 37. Catatan kaki 1) dan 3) pada daftar asli tidak terlihat, dan kode sesudah 37 belum ditemukan dari sumber PLN yang bisa dipastikan, jadi daftar ini mungkin belum lengkap.</p><div class="tbl" id="lpbT3"></div></section>
 </div></main>
 <main id="v-tdl" class="band" hidden><div class="wrap" style="max-width:1000px">
   <h2 class="secH">Tarif tenaga listrik (TDL)</h2>
@@ -2571,7 +2571,6 @@ async function renderSwacam() {
 }
 
 renderSet(); start();
-}
 
 // ---------- hitung error kWh meter 1 fasa ----------
 (function () {
@@ -2727,6 +2726,7 @@ renderSet(); start();
   };
   $('#lpbQ').addEventListener('input', draw); draw();
 })();
+}
 </script>
 </body>
 </html>
