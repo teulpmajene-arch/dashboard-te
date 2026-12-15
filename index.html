@@ -400,9 +400,9 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
 <main id="v-kabel" class="band" hidden><div class="wrap" style="max-width:1000px">
   <div class="lpHero"><h2>Kabel SR sesuai daya (SPLN)</h2><p style="margin-bottom:8px">Untuk pasang baru dan tambah daya: pilih fasa atau ketik daya, kabelnya langsung terlihat.</p><p><span class="tfB">📘 Buku 2 PLN · Kepdir 474.K/DIR/2010</span></p><div class="lpSr"><input type="search" id="kbQ" placeholder="Cari daya atau MCB, mis. 5500 atau 25A" aria-label="Cari daya atau MCB" autocomplete="off"></div><div class="lpGo"><button type="button" data-tab="1">⚡ 1 fasa</button><button type="button" data-tab="3">⚡ 3 fasa</button><button type="button" data-tab="K">📚 KHA &amp; sumber</button></div></div>
   <div class="lpS tfH" id="kbHint"></div>
-  <section class="lpS" id="kbS1" hidden><div class="lpSh"><i>1φ</i><div><h3>Sambungan 1 fasa</h3><small>Tabel 2.2 dan Gambar 13, 17 Buku 2 · ∆U 1%</small></div><em id="kbN1"></em></div><div class="lpB"><div id="kbT1"></div></div></section>
-  <section class="lpS" id="kbS3" hidden><div class="lpSh"><i>3φ</i><div><h3>Sambungan 3 fasa</h3><small>Tabel 2.2, Tabel 2.4 dan Gambar 15 Buku 2 · ∆U 1%</small></div><em id="kbN3"></em></div><div class="lpB"><div id="kbT3"></div></div></section>
-  <div id="kbNote" hidden><p class="tfS kbFn"><b>Cara pakai:</b> cari baris daya pelanggan. Untuk kabel udara, pakai ukuran NFA2X-T dari Tabel 2.2, lalu ukur jarak tiang ke APP. Bila jaraknya lebih dari angka <b>jarak maks.</b> untuk ukuran itu, pilih ukuran yang angkanya cukup. Kabel tanah NYFGbY dipilih dengan cara yang sama.<br><br><b>Jarak maks.</b> adalah panjang kabel sampai APP supaya susut tegangan (∆U) tidak lebih dari 1%, diambil dari gambar STL/SLTR1/13, /15, /17 dan Tabel 2.4. Tabel 2.2 sendiri menulis panjang sirkit maksimum 30 m untuk kabel udara. Tanda ⚠️ berarti Buku 2 tidak seragam pada baris itu.<br><br>Semua angka sudah dicocokkan dengan halaman asli Buku 2 (hal. 4, 8 dan 27–33).</p></div>
+  <section class="lpS" id="kbS1" hidden><div class="lpSh"><i>1φ</i><div><h3>Sambungan 1 fasa</h3><small>Tabel 2.2 Buku 2 · NFA2X-T · t = 30°C · ∆U 1% · maks. 30 m sirkit</small></div><em id="kbN1"></em></div><div class="lpB"><div id="kbT1"></div><p class="tfS kbFn">Tabel 2.4 (kabel tanah NYFGbY) hanya untuk 3 fasa, jadi kolom kabel tanah tidak ada di sini.</p></div></section>
+  <section class="lpS" id="kbS3" hidden><div class="lpSh"><i>3φ</i><div><h3>Sambungan 3 fasa</h3><small>Tabel 2.2 (NFA2X-T) dan Tabel 2.4 (NYFGbY) Buku 2 · ∆U 1%</small></div><em id="kbN3"></em></div><div class="lpB"><div id="kbT3"></div></div></section>
+  <div id="kbNote" hidden><p class="tfS kbFn"><b>Cara pakai:</b> cari baris MCB pelanggan. Ukuran kabel udara NFA2X-T dari Tabel 2.2 (hal. 4), dengan panjang maksimum 30 m sirkit. Kabel tanah NYFGbY 3 fasa dari Tabel 2.4 (hal. 8): pilih ukuran yang panjang sirkitnya cukup untuk jarak pelanggan; tanda – berarti ukuran itu tidak tercantum untuk MCB tersebut.<br><br>Baris dan angka di atas persis seperti Tabel 2.2 dan 2.4. Tulisan oranye <b>(MCB … A, pakai baris ini)</b> adalah saran kami untuk daya yang MCB-nya tidak ada di tabel: pakai baris MCB berikutnya yang lebih besar.</p></div>
   <section class="lpS" id="kbSK" hidden><div class="lpSh"><i>📚</i><div><h3>KHA kabel dan sumber</h3><small>Angka sesuai yang tertulis di Buku 2 PLN</small></div></div><div class="lpB tfKet">
     <div class="tfLs kbKha"><div class="tfRw tfHd"><span>Kabel</span><span>KHA (A)</span><span>Sumber di Buku 2</span></div>
       <div class="tfRw"><div class="tfA"><b>NFA2X-T 2×10 · 2×16 · 2×25</b><small>udara, 1 fasa</small></div><div class="tfN">23 · 31 · 42</div><div class="kbSrc">Gambar STL/SLTR1/13, hal. 27</div></div>
@@ -413,6 +413,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
       <div class="tfRw"><div class="tfA"><b>NYY 2×6 · 2×10 · 2×16</b><small>1 fasa</small></div><div class="tfN">42 · 56 · 78</div><div class="kbSrc">Gambar STL/SLTR1/17-B, hal. 33</div></div>
     </div>
     <p class="tfS kbFn">⚠️ Buku 2 tidak seragam di bagian ini. Tabel di gambar /14 menulis NYFGbY fasa 3 (4×10/4×25/4×50), tetapi judul gambarnya fasa 1 dan barisnya daya 1 fasa. Gambar /16 menulis 4×10/4×16/4×25 dengan KHA yang sama (62/107/150 A). Sebelum dipakai, cek KHA pada lembar data pabrik kabelnya.</p>
+    <p><b>Jarak dari gambar (tambahan, bukan dari Tabel 2.2/2.4).</b> Gambar STL/SLTR1/13 dan /15 Buku 2 memberi panjang kabel udara sampai APP untuk ∆U 1%, mis. 1 fasa 2×10 mm²: 450 VA 120 m, 900 VA 90 m, 1.300 VA 60 m, 2.200 VA 36 m. Angka ini lebih panjang dari batas 30 m sirkit di judul Tabel 2.2, jadi untuk pemilihan kabel ikuti Tabel 2.2 dan 2.4 di atas.</p>
     <p><b>Aturan dari teks Buku 2.</b> Tabel 2.2 (hal. 4): NFA2X-T untuk sambungan pelayanan 1 dan 3 fasa, t = 30°C, ∆U 1%, panjang sirkit maksimum 30 m. Seri paling banyak 5 sambungan (1 fasa) dan 3 sambungan (3 fasa). Catatan tabel: daya di atas 50 A memakai kabel pilin SUTR. Tabel 2.4 (hal. 8): NYFGbY untuk sambungan 3 fasa dari saluran udara (ditarik dari tiang SUTR), t = 30°C, ∆U 1%. Judulnya menulis panjang maksimum 30 m sirkit, tetapi isi tabelnya sampai 106 m; halaman ini memakai angka isi tabel. Untuk daya lebih dari 43 kVA, pengukuran memakai trafo arus (hal. 7).</p>
     <p><b>Kabel tanah.</b> Pelindung NYFGbY dibumikan di APP dan disambung ke pembumian instalasi pelanggan (TN-C). Untuk sambungan yang dipasang di dinding bangunan, NYY boleh dipakai asal dilindungi pelindung kabel (PVC atau sejenis). Bila pelindungnya logam, pelindung itu dibumikan bersama metal shield NYFGbY. Kabel di dinding dipasang di luar jangkauan tangan dan diklem tiap 60 cm (hal. 8).</p>
     <p><b>Yang tidak ada di Buku 2.</b> Angka KHA NFA2X 54/72/102 A (SPLN 42-10) dan baris MCB 35 A, 63 A dan 80 A pada Tabel 2.2 tidak ditemukan di dokumen ini. SPLN 42-10 sendiri belum bisa dibuka untuk ukuran SR, jadi angkanya tidak dimasukkan.</p>
@@ -2812,36 +2813,33 @@ renderSet(); start();
 (() => {
   if (!$('#v-kabel')) return;
   const nb = n => n.toLocaleString('id-ID');
-  // [daya VA, MCB A, NFA2X-T Tabel 2.2 tunggal, seri, panjang udara ∆U 1% [[ukuran, m]] (Gbr 13 / 15), panjang NYFGbY ∆U 1% [[ukuran, m]] (Gbr 17 / Tabel 2.4), catatan]
-  // Semua angka dicocokkan dengan halaman asli Buku 2 (hal. 4, 8, 27–33).
-  const F1 = [[450, 2, '2×10', '2×10', [['2×10', 120]], []], [900, 4, '2×10', '2×10', [['2×10', 90]], [['2×10', 150]]], [1300, 6, '2×10', '2×10', [['2×10', 60]], [['2×10', 100]]],
-    [2200, 10, '2×10', '2×10', [['2×10', 36], ['2×16', 59]], [['2×10', 60]]], [3500, 16, '2×10', '', [['2×10', 25], ['2×16', 39]], [['2×10', 40]]],
-    [4400, 20, '2×16', '', [['2×10', 18], ['2×16', 30]], [['2×10', 30]]], [5500, 25, '2×25', '', [['2×10', 14], ['2×16', 24]], [['2×10', 26], ['2×16', 38], ['2×25', 47]]],
-    [6600, 30, '2×25', '', [['2×10', 12], ['2×16', 19]], [['2×10', 20], ['2×16', 30], ['2×25', 39]]],
-    [8800, 40, '2×25', '', [['2×16', 15]], [['2×10', 15], ['2×16', 22], ['2×25', 30]], 'Tabel 2.2 menulis 43 A'],
-    [11000, 50, '2×35', '', [['2×25', 18]], [['2×16', 30], ['2×25', 20]], 'Gambar 17 menulis 2×25 lebih pendek dari 2×16']];
-  const F3 = [[6600, 10, '', '', [['4×10', 71]], [['4×10', 80]], 'Tabel 2.2 tidak punya kabel untuk 3 fasa 10 A'],
-    [10600, 16, '4×10', '', [['4×10', 45]], [['4×10', 80]]], [13200, 20, '4×10', '', [['4×10', 35]], [['4×10', 60]]], [16500, 25, '4×16', '', [['4×10', 28], ['4×16', 47]], [['4×10', 48]]],
-    [23000, 30, '4×16', '', [['4×10', 20], ['4×16', 39]], [['4×10', 40], ['4×25', 80]], 'Gambar 16 menulis 35 A'],
-    [26400, 40, '4×16', '', [['4×10', 17], ['4×16', 29], ['4×25', 39]], [['4×10', 30], ['4×25', 70]], 'Tabel 2.2 menulis 43 A'],
-    [33000, 50, '4×25', '', [['4×10', 14], ['4×16', 23], ['4×25', 36]], [['4×10', 24], ['4×25', 58], ['4×50', 106]]]];
-  const len = L => L.map(c => `${c[0]} = <b>${c[1]} m</b>`).join(' · ');
-  const udara = (r, f) => (r[2] ? `<span class="kbC"><b>NFA2X-T ${r[2]} mm²</b><small>Tabel 2.2 · tunggal${r[3] ? ' · boleh seri maks. 5 sambungan' : ''}</small></span>` : '<span class="kbNa">Tidak ada di Tabel 2.2</span>')
-    + (r[4].length ? `<span class="kbL">Jarak maks. ke APP (Gbr ${f === 1 ? 13 : 15}): ${len(r[4])}</span>` : '');
-  const tanah = (r, f) => r[5].length ? `<span class="kbC"><b>NYFGbY ${r[5][0][0]} mm²</b><small>${f === 1 ? 'Gambar 17' : 'Tabel 2.4'} · ukuran terkecil</small></span><span class="kbL">Jarak maks. (${f === 1 ? 'Gbr 17' : 'Tabel 2.4'}): ${len(r[5])}</span>` : '<span class="kbNa">Gambar 17 tidak memberi angka untuk 450 VA</span>';
-  const list = (rows, f) => `<div class="tfLs kbLs"><div class="tfRw tfHd"><span>Daya · MCB</span><span>Kabel udara (dari tiang)</span><span>Kabel tanah</span></div>${rows.map(r => `<div class="tfRw"><div class="tfA"><b>${nb(r[0])} VA</b><span>MCB ${r[1]} A</span>${r[6] ? `<span class="kbW">⚠️ ${r[6]}</span>` : ''}</div><div class="tfN">${udara(r, f)}</div><div class="tfN">${tanah(r, f)}</div></div>`).join('')}</div>`;
-  const none = '<p class="lpE">Tidak ada daya yang cocok.</p>';
+  // Baris persis seperti Tabel 2.2 (hal. 4) dan Tabel 2.4 (hal. 8) Buku 2, disusun per MCB.
+  // 1 fasa: [MCB tabel, [[daya VA, MCB umum A, cocok persis?]], NFA2X-T tunggal, NFA2X-T seri 5 sambungan]
+  const T1 = [['2 A', [[450, 2, 1]], '2×10', '2×10'], ['4 A', [[900, 4, 1]], '2×10', '2×10'], ['6 A', [[1300, 6, 1]], '2×10', '2×10'], ['10 A', [[2200, 10, 1]], '2×10', '2×10'],
+    ['16 A', [[3500, 16, 1]], '2×10', ''], ['20 A', [[4400, 20, 1]], '2×16', ''], ['25 A', [[5500, 25, 1]], '2×25', ''], ['30 A', [[6600, 30, 1]], '2×25', ''],
+    ['43 A', [[7700, 35, 0], [8800, 40, 0]], '2×25', ''], ['50 A', [[11000, 50, 1]], '2×35', '']];
+  // 3 fasa: [MCB tabel, [[daya VA, MCB umum A, cocok persis?]], NFA2X-T tunggal Tabel 2.2 (seri 3 sambungan: tidak ada), NYFGbY Tabel 2.4 [4×10, 4×25, 4×50] m]
+  const T3 = [['10 A', [[6600, 10, 1]], '', [80, 0, 0]], ['16 A', [[10600, 16, 1]], '4×10', [80, 0, 0]], ['20 A', [[13200, 20, 1]], '4×10', [60, 0, 0]],
+    ['25 A', [[16500, 25, 1]], '4×16', [48, 0, 0]], ['30 A', [], '4×16', [40, 80, 0]], ['40 A · 43 A', [[23000, 35, 0], [26400, 40, 1]], '4×16', [30, 70, 0], 'Tabel 2.2 menulis 43 A, Tabel 2.4 menulis 40 A'],
+    ['50 A', [[33000, 50, 1]], '4×25', [24, 58, 106]]];
+  const daya = r => r[1].length ? r[1].map(d => `<span>${nb(d[0])} VA${d[2] ? '' : ` <small class="kbW" style="display:inline">(MCB ${d[1]} A, pakai baris ini)</small>`}</span>`).join('') : '<small>Tidak ada daya standar tepat di MCB ini</small>';
+  const cab = (c, nm) => c ? `<span class="kbC"><b>${nm} ${c} mm²</b></span>` : '<span class="kbNa">–</span>';
+  const ny = L => { const z = ['4×10', '4×25', '4×50'].map((u, i) => L[i] ? `${u} = <b>${L[i]} m</b>` : `${u} = –`); return `<span class="kbC"><b>NYFGbY</b><small>panjang sirkit</small></span><span class="kbL">${z.join(' · ')}</span>`; };
+  const list1 = rows => `<div class="tfLs kbLs"><div class="tfRw tfHd"><span>MCB · daya</span><span>Tunggal</span><span>Seri 5 sambungan</span></div>${rows.map(r => `<div class="tfRw"><div class="tfA"><b>MCB ${r[0]}</b>${daya(r)}</div><div class="tfN">${cab(r[2], 'NFA2X-T')}</div><div class="tfN">${cab(r[3], 'NFA2X-T')}</div></div>`).join('')}</div>`;
+  const list3 = rows => `<div class="tfLs kbLs"><div class="tfRw tfHd"><span>MCB · daya</span><span>Udara · Tabel 2.2</span><span>Tanah · Tabel 2.4</span></div>${rows.map(r => `<div class="tfRw"><div class="tfA"><b>MCB ${r[0]}</b>${daya(r)}${r[4] ? `<span class="kbW">⚠️ ${r[4]}</span>` : ''}</div><div class="tfN">${r[2] ? `<span class="kbC"><b>NFA2X-T ${r[2]} mm²</b><small>tunggal · seri 3 sambungan: –</small></span>` : '<span class="kbNa">– (tidak ada di Tabel 2.2)</span>'}</div><div class="tfN">${ny(r[3])}</div></div>`).join('')}</div>`;
+  const none = '<p class="lpE">Tidak ada yang cocok.</p>';
   let tab = '';
   const draw = () => {
     const raw = ($('#kbQ').value || '').toLowerCase().replace(/[.\s]/g, '').replace(/va$/, ''), q = raw.length > 0;
-    const am = raw.match(/^(\d+)a$/), hit = r => !q || (am ? String(r[1]) === am[1] : (String(r[0]).startsWith(raw) || String(r[1]) === raw));
-    const a = F1.filter(hit), b = F3.filter(hit);
-    $('#kbT1').innerHTML = a.length ? list(a, 1) : none; $('#kbT3').innerHTML = b.length ? list(b, 3) : none;
-    $('#kbN1').textContent = a.length + ' daya'; $('#kbN3').textContent = b.length + ' daya';
+    const am = raw.match(/^(\d+)a$/), mcbs = r => r[0].match(/\d+/g).map(Number);
+    const hit = r => !q || (am ? (mcbs(r).includes(+am[1]) || r[1].some(d => d[1] === +am[1])) : (r[1].some(d => String(d[0]).startsWith(raw)) || mcbs(r).includes(+raw)));
+    const a = T1.filter(hit), b = T3.filter(hit);
+    $('#kbT1').innerHTML = a.length ? list1(a) : none; $('#kbT3').innerHTML = b.length ? list3(b) : none;
+    $('#kbN1').textContent = a.length + ' baris'; $('#kbN3').textContent = b.length + ' baris';
     const s1 = tab === '1' || (!tab && q && a.length), s3 = tab === '3' || (!tab && q && b.length), sk = tab === 'K';
     $('#kbS1').hidden = !s1; $('#kbS3').hidden = !s3; $('#kbSK').hidden = !sk; $('#kbNote').hidden = !(s1 || s3);
     const hint = $('#kbHint'); hint.hidden = !!(s1 || s3 || sk);
-    hint.innerHTML = q ? '<p>Tidak ada daya yang cocok. Ketik dayanya, mis. <b>2200</b>, atau MCB-nya, mis. <b>16A</b>.</p>' : '<p>👆 Pilih <b>1 fasa</b> atau <b>3 fasa</b>, atau ketik daya atau MCB di kotak pencarian, mis. <b>5500</b> atau <b>25A</b>.</p>';
+    hint.innerHTML = q ? '<p>Tidak ada yang cocok. Ketik dayanya, mis. <b>2200</b>, atau MCB-nya, mis. <b>16A</b>.</p>' : '<p>👆 Pilih <b>1 fasa</b> atau <b>3 fasa</b>, atau ketik daya atau MCB di kotak pencarian, mis. <b>5500</b> atau <b>25A</b>.</p>';
     document.querySelectorAll('#v-kabel [data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
   };
   $('#kbQ').addEventListener('input', () => { if (tab === 'K') tab = ''; draw(); });
