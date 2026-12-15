@@ -181,7 +181,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <details open><summary><span><span class="ic">🔧</span>Pemeliharaan Meter</span></summary>
       <a href="#ganti">Ganti Meter</a><a href="#harlain">Geser Meter, MCB &amp; SR</a><a href="#amr">Automatic Meter Reading</a><a href="#realped">Realisasi (Gamet &amp; AMR)</a></details>
     <details open><summary><span><span class="ic">📊</span>Pengendalian Susut</span></summary>
-      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><details open class="p2grp"><summary><span>P2TL</span></summary><a href="#dashboard" class="sub">Target Operasi P2TL</a><a href="#rekap" class="sub">Monitoring Pemeriksaan</a><a href="#ts" class="sub">Realisasi P2TL</a><a href="#aturan" class="sub">Aturan P2TL</a><a href="#ujimeter" class="sub">Hitung error kWh meter &amp; CT</a><a href="#tdl" class="sub">Tarif listrik (TDL)</a></details></details>
+      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><details open class="p2grp"><summary><span>P2TL</span></summary><a href="#dashboard" class="sub">Target Operasi P2TL</a><a href="#rekap" class="sub">Monitoring Pemeriksaan</a><a href="#ts" class="sub">Realisasi P2TL</a><a href="#aturan" class="sub">Aturan P2TL</a><a href="#ujimeter" class="sub">Hitung error kWh meter &amp; CT</a><a href="#tdl" class="sub">Tarif listrik (TDL)</a><a href="#lpb" class="sub">Kode pengecekan LPB</a></details></details>
   </nav>
   <p class="sm mut" style="padding:14px 10px 0;margin:0">Data pelanggan rahasia (UU PDP). Jangan sebarkan tangkapan layar.</p>
 </aside>
@@ -355,6 +355,13 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <p style="margin:0 0 6px"><b>Error rasio CT</b> (%) = (Kn × Is − Ip) ÷ Ip × 100, Kn = rasio CT terpasang (mis. 200/5 = 40). Batas kelas CT menurut SPLN D3.014-1:2009 (sama dengan IEC 60044-1), tergantung beban CT terhadap arus pengenal: kelas 0,5 = ±1,5% (5%), ±0,75% (20%), ±0,5% (100–120%); kelas 0,5S = ±1,5% (1%), ±0,75% (5%), ±0,5% (20–120%). Penilaian memakai batas titik beban terdekat di bawahnya.</p>
     <p class="mut" style="margin:0">Batas kWh meter: kelas 0,5S = ±0,5%, kelas 1 = ±1%, kelas 2 = ±2% (indeks kelas IEC 62053, kondisi uji standar). Error plus berarti meter mencatat lebih banyak dari pemakaian sebenarnya. Hasil uji lapangan dipengaruhi kestabilan beban dan ketelitian alat ukur, jadi hasil di dekat batas sebaiknya diuji ulang.</p>
   </div></details>
+</div></main>
+<main id="v-lpb" class="band" hidden><div class="wrap" style="max-width:800px">
+  <h2 class="secH">Kode pengecekan LPB</h2>
+  <p class="sm mut" style="margin:4px 0 10px">Kode singkat yang diketik di APP / kWh meter prabayar untuk pengecekan, misalnya saat muncul tulisan PERIKSA. Kode tambahan tiap merek meter bisa berbeda, cek buku petunjuk meternya.</p>
+  <div class="fl"><input type="search" id="lpbQ" placeholder="Cari kode atau kata, mis. 08 atau token" aria-label="Cari kode pengecekan" autocomplete="off"></div>
+  <section class="panel"><h3 style="margin:0 0 4px">APP prabayar 1 fasa</h3><p class="sm" style="margin:0 0 6px">Berdasarkan Standar PT. PLN (Persero) SPLN D3.009-1:2020 Terkait “Meter Statik Energi Aktif Fase Tunggal”, berikut adalah Daftar nomor kode singkat pada APP Prabayar 1 Phasa.</p><p class="sm mut" style="margin:0 0 8px">Daftar disalin dari aplikasi pengecekan petugas dan berhenti di kode 17. Kode sesudahnya belum ditemukan dari sumber PLN yang bisa dipastikan, jadi daftar ini mungkin belum lengkap.</p><div class="tbl" id="lpbT1"></div></section>
+  <section class="panel" style="margin-top:12px"><h3 style="margin:0 0 4px">APP prabayar 3 fasa</h3><p class="sm" style="margin:0 0 6px">Berdasarkan Standar PT. PLN (Persero) SPLN D3.009-2:2013 Terkait “METER STATIK ENERGI FASE TIGA PRABAYAR TERSAMBUNG LANGSUNG DENGAN SISTEM STANDARD TRANSFER SPECIFICATION (STS)”, Berikut adalah informasi pengecekan pada APP Prabayar 3 Phasa saat muncul tulisan PERIKSA pada layer APP / kWh Meter Prabayar. Berikut adalah Daftar nomor kode singkat pada APP / kWh Meter Prabayar 3 Phasa.</p><p class="sm mut" style="margin:0 0 8px">Daftar disalin dari aplikasi pengecekan petugas dan berhenti di kode 37. Catatan kaki 1) dan 3) pada daftar asli tidak terlihat, dan kode sesudah 37 belum ditemukan dari sumber PLN yang bisa dipastikan, jadi daftar ini mungkin belum lengkap.</p><div class="tbl" id="lpbT3"></div></section>
 </div></main>
 <main id="v-tdl" class="band" hidden><div class="wrap" style="max-width:1000px">
   <h2 class="secH">Tarif tenaga listrik (TDL)</h2>
@@ -657,9 +664,9 @@ function setData(d, local) {
 async function loadCheck() { try { CHECK = await run('listPeriksa', TOKEN) || {}; if (DATA) applyFilter(); renderRekap(); } catch (e) { const b = $('#errBox'); if (b && !String(e).includes('SESI_HABIS')) { b.hidden = false; b.textContent += 'Error rekap: ' + (e.stack || e.message || e) + '\n'; } } }
 
 // ---------- routing ----------
-const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'bil-tren', 'bil-sebab', 'bil-anom', 'bil-baru', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'realped', 'ujimeter', 'tdl', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
+const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'bil-tren', 'bil-sebab', 'bil-anom', 'bil-baru', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'realped', 'ujimeter', 'tdl', 'lpb', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
 const SHEETV = ['ganti', 'harlain', 'amr'];
-const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing · Ringkasan', 'bil-tren': 'Mon Billing · Tren & perbandingan', 'bil-sebab': 'Mon Billing · Penyebab naik/turun kWh', 'bil-anom': 'Mon Billing · Anomali berulang', 'bil-baru': 'Mon Billing · Pelanggan baru/hilang', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', realped: 'Pemeliharaan Meter · Realisasi', ujimeter: 'P2TL · Hitung Error kWh Meter & CT', tdl: 'P2TL · Tarif Tenaga Listrik (TDL)', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Target Operasi', rekap: 'P2TL · Monitoring Pemeriksaan', ts: 'Realisasi P2TL', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
+const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing · Ringkasan', 'bil-tren': 'Mon Billing · Tren & perbandingan', 'bil-sebab': 'Mon Billing · Penyebab naik/turun kWh', 'bil-anom': 'Mon Billing · Anomali berulang', 'bil-baru': 'Mon Billing · Pelanggan baru/hilang', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', realped: 'Pemeliharaan Meter · Realisasi', ujimeter: 'P2TL · Hitung Error kWh Meter & CT', tdl: 'P2TL · Tarif Tenaga Listrik (TDL)', lpb: 'P2TL · Kode Pengecekan LPB', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Target Operasi', rekap: 'P2TL · Monitoring Pemeriksaan', ts: 'Realisasi P2TL', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
 let CUR = (location.hash || '').slice(1) || 'beranda';
 function route(to) {
   let v = to || CUR; if (!VIEWS.includes(v) || (['olah', 'pengguna', 'sumber'].includes(v) && USER && USER.peran !== 'admin')) v = 'beranda';
@@ -2702,6 +2709,23 @@ renderSet(); start();
     $('#tdlN').innerHTML = n.length ? `<table class="ujiTb"><thead><tr><th>Golongan</th><th>Batas daya</th><th class="n">Biaya beban (Rp/kVA/bln)</th><th>Pascabayar (Rp/kWh)</th><th class="n">Prabayar (Rp/kWh)</th></tr></thead><tbody>${n.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="n">${r[2]}</td><td>${r[3]}</td><td class="n">${r[4]}</td></tr>`).join('')}</tbody></table>` : '<p class="sm mut" style="margin:0">Tidak ada golongan yang cocok.</p>';
   };
   $('#tdlQ').addEventListener('input', draw); draw();
+})();
+// ---------- Kode pengecekan LPB (APP prabayar 1 fasa dan 3 fasa) ----------
+(function () {
+  const K1 = [['00', 'Uji tampilan layer / Restart APP'], ['01', 'Uji relai beban (Load Switches)'], ['02', 'Uji tampilan layer dan buzzer (alarm)'], ['03', 'Total register komulatir energi (kWh)'],
+    ['04', 'Key Revision Number (KRN) & Key Type'], ['05', 'Tarif Indeks'], ['06', 'Uji perangkat reader token'], ['07', 'Batas daya maksimal (power limit)'],
+    ['08', 'Cek Status APP PERIKSA / Status tempering'], ['09', 'Daya aktif beban (active load power)'], ['10', 'Versi Software'], ['11', 'Limit phasa power unbalance'],
+    ['15', 'Jumlah key change tokens supported'], ['16', 'Supply Group Code (SGC)'], ['17', 'Key Expiry Number (KEN)']];
+  const K3 = [['00', 'Test all LCD display'], ['01', 'Test relai'], ['02', 'Display Test – Tests the buzzer as well.'], ['03', 'Total kWh Register'],
+    ['04', 'Display Key Revision Number & Type'], ['05', 'Indeks Tarif (Display Tariff Index)'], ['06', 'Test the token reader device'], ['07', 'Batas daya (Display Power Limit), kW'],
+    ['08', 'Display Tamper Status 3)'], ['09', 'Display Power Consumption'], ['10', 'Display software version'], ['11', 'Display phase power unbalance limit'],
+    ['12', '-'], ['13', '-'], ['14 - 36', 'RESERVED BY STS'], ['37', 'Sisa kredit (kWh)']];
+  const tb = (rows, h) => rows.length ? `<table class="ujiTb"><thead><tr><th class="n" style="width:80px">${h}</th><th>Deskripsi</th></tr></thead><tbody>${rows.map(k => `<tr><td class="n"><b>${esc(k[0])}</b></td><td>${esc(k[1])}</td></tr>`).join('')}</tbody></table>` : '<p class="sm mut" style="margin:0">Tidak ada kode yang cocok.</p>';
+  const draw = () => {
+    const terms = ($('#lpbQ').value || '').toLowerCase().split(/\s+/).filter(Boolean), f = L => L.filter(k => { const h = (k[0] + ' ' + k[1]).toLowerCase(); return terms.every(t => h.includes(t)); });
+    $('#lpbT1').innerHTML = tb(f(K1), 'Kode'); $('#lpbT3').innerHTML = tb(f(K3), 'Kode 1)');
+  };
+  $('#lpbQ').addEventListener('input', draw); draw();
 })();
 </script>
 </body>
