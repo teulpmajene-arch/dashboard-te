@@ -431,7 +431,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
   </div></section>
 </div></main>
 <main id="v-perdir" class="band" hidden><div class="wrap" style="max-width:900px">
-  <div class="lpHero"><h2>Perdir P2TL, ringkas dan praktis</h2><p style="margin-bottom:8px">Golongan pelanggaran, hitung tagihan susulan, sanksi dan alur kerja. Setiap butir ada nomor pasalnya.</p><p><span class="tfB">📘 Perdir PLN No. 0028.P/DIR/2023</span></p><div class="lpSr"><input type="search" id="pdQ" placeholder="Cari, mis. segel, MCB, angsuran, keberatan" aria-label="Cari isi Perdir P2TL" autocomplete="off"></div><div class="lpGo"><button type="button" data-tab="G">🏷️ Golongan</button><button type="button" data-tab="H">🧮 Hitung TS</button><button type="button" data-tab="S">⚖️ Sanksi &amp; bayar</button><button type="button" data-tab="A">🗓️ Alur &amp; waktu</button><button type="button" data-tab="K">📝 Keberatan</button></div></div>
+  <div class="lpHero"><h2>Perdir P2TL, ringkas dan praktis</h2><p style="margin-bottom:8px">Golongan pelanggaran, hitung tagihan susulan, sanksi dan alur kerja. Setiap butir ada nomor pasalnya.</p><p><span class="tfB">📘 Perdir PLN No. 0028.P/DIR/2023</span></p><div class="lpSr"><input type="search" id="pdQ" placeholder="Cari, mis. segel, MCB, angsuran, keberatan" aria-label="Cari isi Perdir P2TL" autocomplete="off"></div><div class="lpGo"><button type="button" data-tab="G">🏷️ Golongan</button><button type="button" data-tab="H">🧮 Hitung TS</button><button type="button" data-tab="S">⚖️ Sanksi &amp; bayar</button><button type="button" data-tab="A">🗓️ Alur &amp; waktu</button><button type="button" data-tab="O">👥 Tugas &amp; wewenang</button><button type="button" data-tab="K">📝 Keberatan</button></div></div>
   <div class="lpS tfH" id="pdHint"></div>
   <section class="lpS" id="pdSG" hidden><div class="lpSh"><i>🏷️</i><div><h3>Golongan pelanggaran</h3><small>Pasal 14 sampai 18</small></div><em id="pdNG"></em></div><div class="lpB" id="pdTG"></div></section>
   <section class="lpS" id="pdSH" hidden><div class="lpSh"><i>🧮</i><div><h3>Hitung tagihan susulan (TS)</h3><small>Rumus Pasal 26 (pascabayar) dan Pasal 27 (prabayar)</small></div></div><div class="lpB">
@@ -451,6 +451,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
   </div></section>
   <section class="lpS" id="pdSS" hidden><div class="lpSh"><i>⚖️</i><div><h3>Sanksi, biaya dan cara bayar</h3><small>Pasal 19 sampai 25</small></div><em id="pdNS"></em></div><div class="lpB" id="pdTS"></div></section>
   <section class="lpS" id="pdSA" hidden><div class="lpSh"><i>🗓️</i><div><h3>Alur kerja dan batas waktu</h3><small>Pasal 11 sampai 13, 21, 24 dan 25</small></div><em id="pdNA"></em></div><div class="lpB" id="pdTA"></div></section>
+  <section class="lpS" id="pdSO" hidden><div class="lpSh"><i>👥</i><div><h3>Tugas, wewenang dan tanggung jawab</h3><small>Pasal 4 sampai 7, 9, 28, 30 dan 34</small></div><em id="pdNO"></em></div><div class="lpB" id="pdTO"></div></section>
   <section class="lpS" id="pdSK" hidden><div class="lpSh"><i>📝</i><div><h3>Keberatan, pidana dan tentang aturan ini</h3><small>Pasal 1, 28, 29 dan 35</small></div><em id="pdNK"></em></div><div class="lpB" id="pdTK"></div></section>
   <p class="tfS kbFn">Ringkasan ini disusun dari batang tubuh Perdir 0028.P/DIR/2023 (Pasal 1 sampai 35). Lampiran I sampai XIII, termasuk Lampiran XI tentang jangka waktu pemutusan dan pembongkaran, tidak ada dalam file yang diterima, jadi isinya tidak dimasukkan. Urutan prioritas TO dan ambang batas dashboard ada di <a href="#aturan">Aturan P2TL</a>.</p>
 </div></main>
@@ -2984,6 +2985,37 @@ renderSet(); start();
     ['Dugaan tindak pidana', 'PLN berkoordinasi dan dapat melapor ke aparat penegak hukum, dilengkapi BA hasil pemeriksaan, BA pengamanan barang, dan dokumen lain.', 'Pasal 29'],
     ['Istilah penting', 'Tarif Tertinggi = Rp/kWh tertinggi pada golongan tarif yang sama. Daya Kedapatan = daya yang didapati saat pemeriksaan. TS = tagihan atas pelanggaran.', 'Pasal 1 angka 9, 42, 45'],
     ['Tentang aturan ini', 'Ditetapkan 5 September 2023, berlaku 3 bulan sejak disahkan Dirjen Ketenagalistrikan (tanggal pengesahan tidak ada di file). Mencabut Perdir 088-Z.P/DIR/2016. Kepdir 127.K/DIR/2013 (biaya P2TL) tetap berlaku sepanjang tidak bertentangan.', 'Pasal 35']];
+  // Tugas, wewenang dan kewajiban per pihak: [pihak, warna, [[judul, isi, pasal]]]
+  const O = [
+    ['Organisasi P2TL', '#1f6fd1', [
+      ['Susunan', 'Penanggung Jawab P2TL, Pelaksana Lapangan P2TL dan Pelaksana Administrasi P2TL. Susunannya boleh disesuaikan dengan kebutuhan dan kondisi unit.', 'Pasal 4 ayat 1–2'],
+      ['Sertifikat kompetensi', 'Pelaksana Lapangan dan Pelaksana Administrasi P2TL wajib punya sertifikat kompetensi bidang P2TL dari lembaga sertifikasi yang terakreditasi Menteri ESDM.', 'Pasal 4 ayat 3 dan 6'],
+      ['Bekerja sama dengan Mitra Kerja', 'Berdasarkan perjanjian kerja sama dan surat kuasa PLN (Lampiran I). Lingkup mitra hanya pemeriksaan sesuai surat tugas. Ketua Pelaksana Lapangan tetap pegawai PLN dan menandatangani dokumen P2TL; pengawasan oleh pegawai PLN yang ditunjuk Penanggung Jawab; tanggung jawab sepenuhnya pada PLN.', 'Pasal 4 ayat 4–5']]],
+    ['Pemberi Tugas', '#6c7a89', [
+      ['Siapa', 'Direktur atau Pimpinan Unit (Unit Induk, Unit Pelaksana, Unit Layanan) yang berwenang memberi tugas P2TL.', 'Pasal 1 angka 26 dan 33'],
+      ['Dasar pelaksanaan', 'P2TL tingkat nasional berdasarkan keputusan Direktur; tingkat Unit Induk, Unit Pelaksana dan Unit Layanan berdasarkan keputusan Pimpinan Unit. Pelaksana P2TL bertanggung jawab kepada Pemberi Tugas.', 'Pasal 9 ayat 3 dan 6']]],
+    ['Penanggung Jawab P2TL', '#d35400', [
+      ['Siapa', 'Pegawai PLN (jabatan struktural atau fungsional) yang ditunjuk Pemberi Tugas untuk mengoordinasikan dan bertanggung jawab atas P2TL.', 'Pasal 1 angka 29'],
+      ['Tugas', 'a. mengoordinasikan dan mengawasi P2TL sesuai wewenang dari Pemberi Tugas; b. menetapkan TO; c. menentukan strategi pelaksanaan dan tindak lanjut hasil pemeriksaan; d. melaporkan hasil P2TL kepada Pemberi Tugas.', 'Pasal 5 ayat 1'],
+      ['Wewenang', 'Menetapkan besaran dan cara pembayaran Tagihan Susulan sesuai wewenang dari Pemberi Tugas.', 'Pasal 5 ayat 2'],
+      ['Kewajiban', 'Bertanggung jawab atas pelaksanaan P2TL dan memberi keterangan bila diperlukan dalam proses hukum perkara P2TL.', 'Pasal 5 ayat 3']]],
+    ['Pelaksana Lapangan P2TL', '#c0392b', [
+      ['Siapa', 'Pegawai PLN atau tenaga alih daya yang melaksanakan P2TL di lokasi berdasarkan surat tugas.', 'Pasal 1 angka 24'],
+      ['Tugas', 'a. memeriksa JTL, STL, APP dan Perlengkapan APP; b. memeriksa instalasi pemakai bila ada indikasi pelanggaran; c. memeriksa pemakaian tenaga listrik; d. mencatat dan mendokumentasikan semua temuan; e. menandatangani BA hasil pemeriksaan dan dokumen lain serta membuat laporan; f. menyerahkan dokumen dan barang hasil pemeriksaan ke Pelaksana Administrasi dengan BA serah terima.', 'Pasal 6 ayat 1'],
+      ['Wewenang', 'a. Pemutusan Sementara STL dan/atau APP pada konsumen yang harus diputus sementara; b. Pembongkaran Rampung STL; c. mengamankan barang hasil pemeriksaan.', 'Pasal 6 ayat 2'],
+      ['Kewajiban saat di lokasi', 'a. berpakaian dinas, memakai tanda pengenal, membawa perlengkapan P2TL; b. menjaga etika dan tata krama setempat saat memasuki persil; c. memperhatikan keamanan instalasi dan keselamatan umum.', 'Pasal 6 ayat 3 huruf a–c'],
+      ['Kewajiban atas APP', 'd. membongkar, mencabut dan mengamankan APP/perlengkapan untuk pemeriksaan, mencatat stand meter yang dicabut, menyimpan APP, segel PLN dan segel tera dalam kantong, amplop atau kotak khusus P2TL; e. memasang APP pengganti dan mencatat stand meter yang dipasang.', 'Pasal 6 ayat 3 huruf d–e'],
+      ['Kewajiban lain', 'f. membantu dan memberi masukan kepada Pelaksana Administrasi untuk tindak lanjut; g. memberi keterangan bila diperlukan dalam proses hukum.', 'Pasal 6 ayat 3 huruf f–g']]],
+    ['Pelaksana Administrasi P2TL', '#8e44ad', [
+      ['Siapa', 'Pegawai PLN yang menyelesaikan administrasi tindak lanjut hasil pemeriksaan P2TL.', 'Pasal 1 angka 23'],
+      ['Tugas', 'a. menerima dokumen dan barang hasil pemeriksaan dari Pelaksana Lapangan; b. meneliti hilang atau rusaknya segel tera, segel pembatas, segel kotak meter atau segel kotak CT; c. menyimpan dokumen dan barang; d. pemeriksaan administrasi; e. pemeriksaan laboratorium bila perlu; f. menyiapkan administrasi tindak lanjut; g. menyiapkan dokumen untuk Tim Keberatan.', 'Pasal 7 ayat 1'],
+      ['Wewenang', 'a. membuat dan mengirim surat panggilan serta menerima kedatangan pemakai atau kuasanya; b. menghitung TS dan biaya P2TL lain; c. menyampaikan permintaan cara bayar pemakai ke Penanggung Jawab; d. menyiapkan surat pengakuan utang; e. memproses TS sesuai ketetapan Penanggung Jawab/Pemberi Tugas; f. menyiapkan surat peringatan, pemutusan sementara, pembongkaran rampung atau penyambungan kembali.', 'Pasal 7 ayat 2'],
+      ['Kewajiban', 'Menjaga etika dan tata krama saat menerima dan melayani pemakai atau kuasanya, dan memberi keterangan bila diperlukan dalam proses hukum.', 'Pasal 7 ayat 3'],
+      ['Laporan bulanan', 'Membuat laporan target dan realisasi P2TL (jumlah pemakai, pendapatan kWh dan rupiah, akurasi TO) setiap bulan kepada Pemberi Tugas atau Penanggung Jawab P2TL.', 'Pasal 30 ayat 1']]],
+    ['Pihak lain', '#0f8a5f', [
+      ['Tim Keberatan P2TL', 'Diketuai GM (Unit Induk) atau Manager Unit Pelaksana, ganjil minimal 5 orang; menganalisis dan mengevaluasi keberatan; bertanggung jawab kepada General Manager.', 'Pasal 28 ayat 4, 5 dan 9'],
+      ['Unit Induk', 'Membuat laporan pelaksanaan dan pendapatan P2TL setiap bulan ke Direktorat fungsi distribusi untuk diteruskan ke Ditjen Ketenagalistrikan (Lampiran XIII dan sistem daring P2TL).', 'Pasal 30 ayat 2'],
+      ['Semua pihak', 'Bertanggung jawab penuh sesuai tugasnya untuk memastikan kepatuhan; penyimpangan atau pelanggaran integritas dikenakan sanksi sesuai ketentuan.', 'Pasal 34']]]];
   const row = r => `<div class="pdR"><b>${r[0]}</b><span class="pdP">${r[2]}</span><p>${r[1]}</p></div>`;
   const txt = s => s.replace(/<[^>]+>/g, '').toLowerCase();
   let tab = '';
@@ -2993,13 +3025,16 @@ renderSet(); start();
     $('#pdTG').innerHTML = g.length ? g.map(([x, ex]) => `<div class="pdG" style="--pc:${x[1]}"><h4><span>${x[0]}</span>${x[2]}</h4><span class="pdTs">${x[3]} · contoh di ${x[6]} · dikenakan <b>${x[4]}</b></span><ul>${ex.map(e => `<li><i>${e[0]}</i><span>${e[1]}</span></li>`).join('')}</ul></div>`).join('') : '<p class="lpE">Tidak ada yang cocok.</p>';
     const s = S.filter(r => !q || hit(r.join(' '))), k = K.filter(r => !q || hit(r.join(' ')));
     const a = A.map(([f, c, L]) => [f, c, L.filter(r => !q || hit(r.join(' ')))]).filter(x => x[2].length);
+    const o = O.map(([f, c, L]) => [f, c, q && hit(f) ? L : L.filter(r => !q || hit(r.join(' ')))]).filter(x => x[2].length), no = o.reduce((t, x) => t + x[2].length, 0);
+    $('#pdTO').innerHTML = o.length ? `<div class="pdL">${o.map(([f, c, L]) => `<div class="pdPh" style="--pc:${c}">${f}</div>${L.map(r => `<div class="pdR" style="--pc:${c}"><b>${r[0]}</b><span class="pdP">${r[2]}</span><p>${r[1]}</p></div>`).join('')}`).join('')}</div>` : '<p class="lpE">Tidak ada yang cocok.</p>';
+    $('#pdNO').textContent = no + ' butir';
     let n = 0;
     $('#pdTS').innerHTML = s.length ? `<div class="pdL">${s.map(row).join('')}</div>` : '<p class="lpE">Tidak ada yang cocok.</p>';
     $('#pdTA').innerHTML = a.length ? `<div class="pdL">${a.map(([f, c, L]) => `<div class="pdPh" style="--pc:${c}">${f}</div>${L.map(r => `<div class="pdR" style="--pc:${c}"><b><span class="pdN">${++n}</span>${r[0]}</b><span class="pdP">${r[2]}</span><p>${r[1]}</p></div>`).join('')}`).join('')}</div>` : '<p class="lpE">Tidak ada yang cocok.</p>';
     $('#pdTK').innerHTML = k.length ? `<div class="pdL">${k.map(row).join('')}</div>` : '<p class="lpE">Tidak ada yang cocok.</p>';
     const na = a.reduce((t, x) => t + x[2].length, 0), ng = g.reduce((t, x) => t + x[1].length, 0);
     $('#pdNG').textContent = q ? ng + ' butir' : '4 golongan'; $('#pdNS').textContent = s.length + ' butir'; $('#pdNA').textContent = na + ' langkah'; $('#pdNK').textContent = k.length + ' butir';
-    const show = { G: tab === 'G' || (!tab && q && g.length), H: tab === 'H', S: tab === 'S' || (!tab && q && s.length), A: tab === 'A' || (!tab && q && na), K: tab === 'K' || (!tab && q && k.length) };
+    const show = { G: tab === 'G' || (!tab && q && g.length), H: tab === 'H', S: tab === 'S' || (!tab && q && s.length), A: tab === 'A' || (!tab && q && na), K: tab === 'K' || (!tab && q && k.length), O: tab === 'O' || (!tab && q && no) };
     Object.keys(show).forEach(x => { $('#pdS' + x).hidden = !show[x]; });
     const any = Object.values(show).some(Boolean), hint = $('#pdHint'); hint.hidden = any;
     hint.innerHTML = q ? '<p>Tidak ada yang cocok. Coba kata lain, mis. <b>segel</b>, <b>MCB</b>, <b>angsuran</b> atau <b>panggilan</b>.</p>' : '<p>👆 Pilih salah satu menu di atas, atau ketik kata kunci, mis. <b>segel</b>, <b>CT</b>, <b>angsuran</b>.</p>';
