@@ -82,7 +82,7 @@ button.ghost{min-height:38px;border-color:#ffffff88;color:#fff;background:#fffff
 .loginTop h1{margin:1px 0 0;font-size:30px;line-height:1.05}
 .plnLogo{flex:none;height:62px;width:auto;display:block}
 .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;align-items:end}.sgrid label{display:grid;gap:6px;color:var(--mut);font-weight:600}
-.ujiG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ujiG label{display:grid;gap:6px;color:var(--mut);font-weight:600}.ujiG input{font-size:16px}.ujiU{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.ujiW{grid-column:1/-1}.ujiPh{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin-bottom:8px}.ujiPh2{grid-template-columns:52px repeat(2,minmax(0,1fr))}.ujiPh input{font-size:16px;min-width:0}.ujiCk{display:inline-flex;align-items:center;gap:4px}.ujiCk b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--pc);color:#fff}.ujiTb td,.ujiTb th{padding:6px 8px}
+.ujiG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ujiG label{display:grid;gap:6px;color:var(--mut);font-weight:600}.ujiG input{font-size:16px}.ujiU{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.ujiW{grid-column:1/-1}.ujiPh{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin-bottom:8px}.ujiPh2{grid-template-columns:52px repeat(2,minmax(0,1fr))}.ujiKw .ujiPh{grid-template-columns:52px minmax(0,1fr)}.ujiKw .ujiPh input[inputmode]:not(.u3kw){display:none}.ujiPh input{font-size:16px;min-width:0}.ujiCk{display:inline-flex;align-items:center;gap:4px}.ujiCk b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--pc);color:#fff}.ujiTb td,.ujiTb th{padding:6px 8px}
 .ujiR{border-radius:14px;padding:14px 16px;border:2px solid var(--ln);background:var(--pn)}.ujiR.ok{border-color:#2e7d4f}.ujiR.ng{border-color:#c0392b}.ujiR .big{font-size:clamp(30px,6vw,40px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.ujiG{grid-template-columns:minmax(0,1fr)}}
 .sbtn{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,200px));gap:10px}
@@ -181,7 +181,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <details open><summary><span><span class="ic">🔧</span>Pemeliharaan Meter</span></summary>
       <a href="#ganti">Ganti Meter</a><a href="#harlain">Geser Meter, MCB &amp; SR</a><a href="#amr">Automatic Meter Reading</a><a href="#realped">Realisasi (Gamet &amp; AMR)</a></details>
     <details open><summary><span><span class="ic">📊</span>Pengendalian Susut</span></summary>
-      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><details open class="p2grp"><summary><span>P2TL</span></summary><a href="#dashboard" class="sub">Target Operasi P2TL</a><a href="#rekap" class="sub">Monitoring Pemeriksaan</a><a href="#ts" class="sub">Realisasi P2TL</a><a href="#aturan" class="sub">Aturan P2TL</a><a href="#ujimeter" class="sub">Hitung error kWh meter &amp; CT</a></details></details>
+      <a href="#susut">Susut Distribusi</a><a href="#pju">PJU Non Meter</a><details open class="p2grp"><summary><span>P2TL</span></summary><a href="#dashboard" class="sub">Target Operasi P2TL</a><a href="#rekap" class="sub">Monitoring Pemeriksaan</a><a href="#ts" class="sub">Realisasi P2TL</a><a href="#aturan" class="sub">Aturan P2TL</a><a href="#ujimeter" class="sub">Hitung error kWh meter &amp; CT</a><a href="#tdl" class="sub">Tarif listrik (TDL)</a></details></details>
   </nav>
   <p class="sm mut" style="padding:14px 10px 0;margin:0">Data pelanggan rahasia (UU PDP). Jangan sebarkan tangkapan layar.</p>
 </aside>
@@ -322,6 +322,7 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <label class="sm">Arus (A)<input id="uI" inputmode="decimal" placeholder="Contoh: 5,2" required></label>
     <label class="sm">Tegangan (V)<input id="uV" inputmode="decimal" placeholder="Contoh: 220" required></label>
     <label class="sm">Faktor daya (cos φ)<input id="uPf" inputmode="decimal" placeholder="Contoh: 0,98 (beban lampu pijar/pemanas = 1)" required></label>
+    <label class="sm">Atau daya dari tang kW (kW)<input id="uW" inputmode="decimal" placeholder="Isi bila pakai tang kW, arus/tegangan/cos φ boleh kosong"></label>
     <label class="sm">Kelas meter<select id="uKls"><option value="1">Kelas 1 (batas ±1%)</option><option value="2">Kelas 2 (batas ±2%)</option><option value="">Tidak dinilai</option></select></label>
     <div class="sbtn"><button class="pri">Hitung</button><button type="button" id="uReset">Ulang</button></div>
   </form></section>
@@ -333,8 +334,8 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
     <label class="sm">Konstanta meter (imp/kWh)<input id="u3C" inputmode="decimal" placeholder="Contoh: 10000"></label>
     <label class="sm">Jumlah impuls (n)<input id="u3N" inputmode="decimal" placeholder="Contoh: 10"></label>
     <label class="sm">Waktu (detik)<input id="u3T" inputmode="decimal" placeholder="Contoh: 30,2"></label>
-    <div class="ujiW"><div class="sm" style="font-weight:600;color:var(--mut);margin-bottom:6px">Alat ukur per fasa (arus, tegangan fasa-netral, cos φ)</div><div class="ujiPh"><label class="ujiCk" style="--pc:#e8845a"><input type="checkbox" id="u3kR" checked><b>R</b></label><input id="u3IR" inputmode="decimal" placeholder="Arus (A)" aria-label="Arus fasa R"><input id="u3VR" inputmode="decimal" placeholder="Tegangan (V)" aria-label="Tegangan fasa R"><input id="u3PR" inputmode="decimal" placeholder="cos φ" aria-label="Faktor daya fasa R"></div><div class="ujiPh"><label class="ujiCk" style="--pc:#d4b84a"><input type="checkbox" id="u3kS" checked><b>S</b></label><input id="u3IS" inputmode="decimal" placeholder="Arus (A)" aria-label="Arus fasa S"><input id="u3VS" inputmode="decimal" placeholder="Tegangan (V)" aria-label="Tegangan fasa S"><input id="u3PS" inputmode="decimal" placeholder="cos φ" aria-label="Faktor daya fasa S"></div><div class="ujiPh"><label class="ujiCk" style="--pc:#555"><input type="checkbox" id="u3kT" checked><b>T</b></label><input id="u3IT" inputmode="decimal" placeholder="Arus (A)" aria-label="Arus fasa T"><input id="u3VT" inputmode="decimal" placeholder="Tegangan (V)" aria-label="Tegangan fasa T"><input id="u3PT" inputmode="decimal" placeholder="cos φ" aria-label="Faktor daya fasa T"></div></div>
-    <label class="sm">Arus diukur di<select id="u3Src"><option value="sek">Sisi sekunder CT (kabel ke meter)</option><option value="pri">Sisi primer (kabel utama)</option><option value="lgs">Meter langsung, tanpa CT</option></select></label>
+    <label class="sm">Alat ukur<select id="u3Alat"><option value="vi">Tang ampere + voltmeter (arus, tegangan, cos φ)</option><option value="kw">Tang kW (baca kW per fasa)</option></select></label><div class="ujiW"><div class="sm" id="u3Lab" style="font-weight:600;color:var(--mut);margin-bottom:6px">Alat ukur per fasa (arus, tegangan fasa-netral, cos φ)</div><div class="ujiPh"><label class="ujiCk" style="--pc:#e8845a"><input type="checkbox" id="u3kR" checked><b>R</b></label><input id="u3IR" inputmode="decimal" placeholder="Arus (A)" aria-label="Arus fasa R"><input id="u3VR" inputmode="decimal" placeholder="Tegangan (V)" aria-label="Tegangan fasa R"><input id="u3PR" inputmode="decimal" placeholder="cos φ" aria-label="Faktor daya fasa R"><input id="u3WR" class="u3kw" inputmode="decimal" placeholder="Daya tang kW (kW)" aria-label="Daya tang kW fasa R" hidden></div><div class="ujiPh"><label class="ujiCk" style="--pc:#d4b84a"><input type="checkbox" id="u3kS" checked><b>S</b></label><input id="u3IS" inputmode="decimal" placeholder="Arus (A)" aria-label="Arus fasa S"><input id="u3VS" inputmode="decimal" placeholder="Tegangan (V)" aria-label="Tegangan fasa S"><input id="u3PS" inputmode="decimal" placeholder="cos φ" aria-label="Faktor daya fasa S"><input id="u3WS" class="u3kw" inputmode="decimal" placeholder="Daya tang kW (kW)" aria-label="Daya tang kW fasa S" hidden></div><div class="ujiPh"><label class="ujiCk" style="--pc:#555"><input type="checkbox" id="u3kT" checked><b>T</b></label><input id="u3IT" inputmode="decimal" placeholder="Arus (A)" aria-label="Arus fasa T"><input id="u3VT" inputmode="decimal" placeholder="Tegangan (V)" aria-label="Tegangan fasa T"><input id="u3PT" inputmode="decimal" placeholder="cos φ" aria-label="Faktor daya fasa T"><input id="u3WT" class="u3kw" inputmode="decimal" placeholder="Daya tang kW (kW)" aria-label="Daya tang kW fasa T" hidden></div></div>
+    <label class="sm">Alat ukur dipasang di<select id="u3Src"><option value="sek">Sisi sekunder CT (kabel ke meter)</option><option value="pri">Sisi primer (kabel utama)</option><option value="lgs">Meter langsung, tanpa CT</option></select></label>
     <label class="sm">Rasio CT<input id="u3Ct" inputmode="decimal" placeholder="Contoh: 200/5" value="1"></label>
     <label class="sm">Rasio PT (tegangan menengah)<input id="u3Pt" inputmode="decimal" placeholder="Contoh: 20000/100, tegangan rendah = 1" value="1"></label>
     <label class="sm">Kelas meter<select id="u3Kls"><option value="0.5">Kelas 0,5S (batas ±0,5%)</option><option value="1" selected>Kelas 1 (batas ±1%)</option><option value="2">Kelas 2 (batas ±2%)</option><option value="">Tidak dinilai</option></select></label>
@@ -350,9 +351,23 @@ a.kc:hover{border-color:var(--tl)}.kc h3{margin-bottom:6px}
   </form></section><div id="ujiCtOut" style="margin-top:12px"></div></div>
   <details class="panel" style="margin-top:12px"><summary class="sm"><b>Rumus dan sumbernya</b></summary><div class="sm" style="margin-top:8px;line-height:1.6">
     <p style="margin:0 0 6px"><b>kWh meter 1 fasa.</b> Daya menurut meter P<sub>meter</sub> (kW) = n × 3600 ÷ (C × t). Daya terukur P<sub>ukur</sub> (kW) = V × I × cos φ ÷ 1000. Error (%) = (P<sub>meter</sub> − P<sub>ukur</sub>) ÷ P<sub>ukur</sub> × 100. Waktu seharusnya t<sub>d</sub> = n × 3.600.000 ÷ (C × V × I × cos φ). Ini sama persis dengan rumus pada materi P2TL PLN bagian pemeriksaan putaran piringan: kesalahan (%) = (t<sub>d</sub> − t) ÷ t × 100.</p>
-    <p style="margin:0 0 6px"><b>kWh meter 3 fasa.</b> Cara yang sama, dengan daya terukur dijumlahkan per fasa: P<sub>ukur</sub> = (V<sub>R</sub>·I<sub>R</sub>·cos φ<sub>R</sub> + V<sub>S</sub>·I<sub>S</sub>·cos φ<sub>S</sub> + V<sub>T</sub>·I<sub>T</sub>·cos φ<sub>T</sub>) ÷ 1000. Untuk meter dengan CT/PT, kedua daya dikalikan ke sisi primer: P<sub>meter</sub> × rasio CT × rasio PT, dan P<sub>ukur</sub> × rasio PT (× rasio CT bila arus diukur di sekunder). Konstanta meter dianggap konstanta pada pelat nama meter (sisi sekunder). Bila arus diukur di sekunder, rasio CT saling menghapus dan error sama dengan sisi sekunder.</p>
+    <p style="margin:0 0 6px"><b>kWh meter 3 fasa.</b> Cara yang sama, dengan daya terukur dijumlahkan per fasa: P<sub>ukur</sub> = (V<sub>R</sub>·I<sub>R</sub>·cos φ<sub>R</sub> + V<sub>S</sub>·I<sub>S</sub>·cos φ<sub>S</sub> + V<sub>T</sub>·I<sub>T</sub>·cos φ<sub>T</sub>) ÷ 1000. Untuk meter dengan CT/PT, kedua daya dikalikan ke sisi primer: P<sub>meter</sub> × rasio CT × rasio PT, dan P<sub>ukur</sub> × rasio PT (× rasio CT bila arus diukur di sekunder). Konstanta meter dianggap konstanta pada pelat nama meter (sisi sekunder). Bila arus diukur di sekunder, rasio CT saling menghapus dan error sama dengan sisi sekunder. Dengan <b>tang kW</b>, daya alat ukur = P<sub>R</sub> + P<sub>S</sub> + P<sub>T</sub> yang dibaca langsung, lalu dibandingkan dengan P<sub>meter</sub> × faktor kali CT (mis. CT 100/5 = 20) × faktor kali PT, sama seperti lembar hitung error kWh dengan tang kW dari PLN Area Depok.</p>
     <p style="margin:0 0 6px"><b>Error rasio CT</b> (%) = (Kn × Is − Ip) ÷ Ip × 100, Kn = rasio CT terpasang (mis. 200/5 = 40). Batas kelas CT menurut SPLN D3.014-1:2009 (sama dengan IEC 60044-1), tergantung beban CT terhadap arus pengenal: kelas 0,5 = ±1,5% (5%), ±0,75% (20%), ±0,5% (100–120%); kelas 0,5S = ±1,5% (1%), ±0,75% (5%), ±0,5% (20–120%). Penilaian memakai batas titik beban terdekat di bawahnya.</p>
     <p class="mut" style="margin:0">Batas kWh meter: kelas 0,5S = ±0,5%, kelas 1 = ±1%, kelas 2 = ±2% (indeks kelas IEC 62053, kondisi uji standar). Error plus berarti meter mencatat lebih banyak dari pemakaian sebenarnya. Hasil uji lapangan dipengaruhi kestabilan beban dan ketelitian alat ukur, jadi hasil di dekat batas sebaiknya diuji ulang.</p>
+  </div></details>
+</div></main>
+<main id="v-tdl" class="band" hidden><div class="wrap" style="max-width:1000px">
+  <h2 class="secH">Tarif tenaga listrik (TDL)</h2>
+  <p class="sm" style="margin:4px 0 6px">Berlaku <b>Oktober–Desember 2026</b>: tarif semua golongan tetap, tidak naik (siaran pers PLN 3 November 2026). Angka di bawah dari <b>Permen ESDM No. 7 Tahun 2024</b> tentang Tarif Tenaga Listrik yang Disediakan oleh PT PLN (Persero), lampiran I–VIII.</p>
+  <p class="sm mut" style="margin:0 0 10px">Tarif Januari–Maret 2027 belum diumumkan saat halaman ini dibuat (15 Desember 2026).</p>
+  <div class="fl"><input type="search" id="tdlQ" placeholder="Cari golongan atau daya, mis. R-1 atau 1.300" aria-label="Cari golongan tarif" autocomplete="off"></div>
+  <section class="panel"><h3 style="margin:0 0 4px">Golongan tarif adjustment (13 golongan)</h3><p class="sm mut" style="margin:0 0 8px">Golongan yang tarifnya dapat disesuaikan tiap triwulan (Pasal 6 Permen ESDM 7/2024). Tanpa biaya beban, dengan rekening minimum.</p><div class="tbl" id="tdlA"></div></section>
+  <section class="panel" style="margin-top:12px"><h3 style="margin:0 0 4px">Golongan non-adjustment (bersubsidi)</h3><p class="sm mut" style="margin:0 0 8px">Tarif tetap menurut lampiran Permen, tidak ikut penyesuaian triwulanan.</p><div class="tbl" id="tdlN"></div></section>
+  <details class="panel" style="margin-top:12px"><summary class="sm"><b>Keterangan</b></summary><div class="sm" style="margin-top:8px;line-height:1.6">
+    <p style="margin:0 0 6px"><b>Rekening minimum (RM)</b> untuk golongan bertanda RM1 = 40 jam nyala × daya tersambung (kVA) × biaya pemakaian. Untuk tegangan menengah/tinggi (RM2) memakai biaya pemakaian LWBP. Jam nyala = kWh per bulan ÷ kVA tersambung.</p>
+    <p style="margin:0 0 6px"><b>WBP</b> = waktu beban puncak, <b>LWBP</b> = luar waktu beban puncak. Harga WBP = K × LWBP, dengan 1,4 ≤ K ≤ 2 ditetapkan Direksi PLN.</p>
+    <p style="margin:0 0 6px"><b>kVArh</b> (kelebihan daya reaktif) dikenakan bila faktor daya rata-rata bulanan di bawah 0,85.</p>
+    <p class="mut" style="margin:0">Faktor P pada S-2: 1 untuk murni sosial, 1,3 untuk sosial komersial. Q pada C: 0,8 ≤ Q ≤ 3. N pada L: 1 ≤ N ≤ 1,5.</p>
   </div></details>
 </div></main>
 <main id="v-ts" class="band" hidden><div class="wrap">
@@ -642,9 +657,9 @@ function setData(d, local) {
 async function loadCheck() { try { CHECK = await run('listPeriksa', TOKEN) || {}; if (DATA) applyFilter(); renderRekap(); } catch (e) { const b = $('#errBox'); if (b && !String(e).includes('SESI_HABIS')) { b.hidden = false; b.textContent += 'Error rekap: ' + (e.stack || e.message || e) + '\n'; } } }
 
 // ---------- routing ----------
-const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'bil-tren', 'bil-sebab', 'bil-anom', 'bil-baru', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'realped', 'ujimeter', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
+const VIEWS = ['beranda', 'pelanggan', 'kinerja', 'penjualan', 'pj-tren', 'pj-gol', 'pj-top', 'pj-det', 'tul307', 'billing', 'bil-tren', 'bil-sebab', 'bil-anom', 'bil-baru', 'dlpd', 'lbkb', 'swacam', 'baca', 'dpm', 'ganti', 'harlain', 'amr', 'realped', 'ujimeter', 'tdl', 'susut', 'pju', 'dashboard', 'rekap', 'ts', 'aturan', 'olah', 'sumber', 'pengguna'];
 const SHEETV = ['ganti', 'harlain', 'amr'];
-const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing · Ringkasan', 'bil-tren': 'Mon Billing · Tren & perbandingan', 'bil-sebab': 'Mon Billing · Penyebab naik/turun kWh', 'bil-anom': 'Mon Billing · Anomali berulang', 'bil-baru': 'Mon Billing · Pelanggan baru/hilang', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', realped: 'Pemeliharaan Meter · Realisasi', ujimeter: 'P2TL · Hitung Error kWh Meter & CT', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Target Operasi', rekap: 'P2TL · Monitoring Pemeriksaan', ts: 'Realisasi P2TL', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
+const TTL = { beranda: 'Beranda', pelanggan: 'Info Pelanggan', kinerja: 'Kinerja (KPI) ULP Majene', lbkb: 'LBKB · Gangguan Baca', swacam: 'Baca Meter Mandiri (Swacam)', baca: 'Baca Ulang (Pasca)', penjualan: 'Transaksi Energi · Penjualan', tul307: 'Transaksi Energi · Rekening pasca (TUL III-07)', 'pj-tren': 'Penjualan · Tren bulanan', 'pj-gol': 'Penjualan · Komposisi golongan', 'pj-top': 'Penjualan · 10 tarif terbesar', 'pj-det': 'Penjualan · Detail per tarif', billing: 'Mon Billing · Ringkasan', 'bil-tren': 'Mon Billing · Tren & perbandingan', 'bil-sebab': 'Mon Billing · Penyebab naik/turun kWh', 'bil-anom': 'Mon Billing · Anomali berulang', 'bil-baru': 'Mon Billing · Pelanggan baru/hilang', dlpd: 'DLPD Prabayar', lbkb: 'LBKB', dpm: 'Mon DPM', ganti: 'Ganti Meter', harlain: 'Geser Meter, MCB & SR', amr: 'Automatic Meter Reading', realped: 'Pemeliharaan Meter · Realisasi', ujimeter: 'P2TL · Hitung Error kWh Meter & CT', tdl: 'P2TL · Tarif Tenaga Listrik (TDL)', susut: 'Susut Distribusi', pju: 'PJU Non Meter', dashboard: 'P2TL · Target Operasi', rekap: 'P2TL · Monitoring Pemeriksaan', ts: 'Realisasi P2TL', aturan: 'P2TL · Aturan', olah: 'Olah data Excel', sumber: 'Sumber data Sheet', pengguna: 'Pengguna' };
 let CUR = (location.hash || '').slice(1) || 'beranda';
 function route(to) {
   let v = to || CUR; if (!VIEWS.includes(v) || (['olah', 'pengguna', 'sumber'].includes(v) && USER && USER.peran !== 'admin')) v = 'beranda';
@@ -2560,12 +2575,12 @@ renderSet(); start();
   let last = '';
   f.addEventListener('submit', e => {
     e.preventDefault(); const out = $('#ujiOut');
-    const C = num('#uC'), n = num('#uN'), t = num('#uT'), I = num('#uI'), V = num('#uV'), pf = num('#uPf'), kls = $('#uKls').value, u = $('#uCs').value === 'put' ? 'putaran' : 'impuls';
+    const C = num('#uC'), n = num('#uN'), t = num('#uT'), I = num('#uI'), V = num('#uV'), pf = num('#uPf'), W = num('#uW'), tang = W > 0, kls = $('#uKls').value, u = $('#uCs').value === 'put' ? 'putaran' : 'impuls';
     const bad = [];
-    if (!(C > 0)) bad.push('konstanta meter'); if (!(n > 0)) bad.push('jumlah putaran/impuls'); if (!(t > 0)) bad.push('waktu'); if (!(I > 0)) bad.push('arus'); if (!(V > 0)) bad.push('tegangan'); if (!(pf > 0 && pf <= 1)) bad.push('faktor daya (antara 0 dan 1)');
+    if (!(C > 0)) bad.push('konstanta meter'); if (!(n > 0)) bad.push('jumlah putaran/impuls'); if (!(t > 0)) bad.push('waktu'); if (!tang) { if (!(I > 0)) bad.push('arus (atau isi daya tang kW)'); if (!(V > 0)) bad.push('tegangan'); if (!(pf > 0 && pf <= 1)) bad.push('faktor daya (antara 0 dan 1)'); }
     if (bad.length) { out.innerHTML = `<div class="pcard hit">Periksa isian: ${bad.join(', ')}.</div>`; return; }
     try { localStorage.setItem(keyC, JSON.stringify({ c: $('#uC').value, u: $('#uCs').value, k: kls })); } catch (e) {}
-    const Pm = n * 3600 / (C * t), Pu = V * I * pf / 1000, err = (Pm - Pu) / Pu * 100, tS = n * 3600 / (C * Pu);
+    const Pm = n * 3600 / (C * t), Pu = tang ? W : V * I * pf / 1000, err = (Pm - Pu) / Pu * 100, tS = n * 3600 / (C * Pu);
     const lim = kls ? Number(kls) : null, ok = lim == null ? null : Math.abs(err) <= lim;
     const id = $('#uId').value.replace(/\D/g, ''); let pel = '';
     if (id && typeof DATA !== 'undefined' && DATA && DATA.recs) { const r = DATA.recs.find(r => r.i === id); if (r) pel = [r.n, r.t && r.d ? r.t + '/' + fmt(r.d) + ' VA' : '', r.a].filter(Boolean).join(' · '); }
@@ -2578,15 +2593,15 @@ renderSet(); start();
       <p class="sm" style="margin:8px 0 0">${arah}</p></div>
       <div class="kgrid" style="margin-top:10px">
         <div class="kc"><span>Daya menurut meter</span><b>${fmt(Pm, 3)} kW</b><span class="d mut">${g(n)} ${u} × 3600 ÷ (${g(C)} × ${g(t)} s)</span></div>
-        <div class="kc"><span>Daya terukur</span><b>${fmt(Pu, 3)} kW</b><span class="d mut">${g(V)} V × ${g(I)} A × ${g(pf)}</span></div>
+        <div class="kc"><span>Daya terukur</span><b>${fmt(Pu, 3)} kW</b><span class="d mut">${tang ? 'dibaca dari tang kW' : g(V) + ' V × ' + g(I) + ' A × ' + g(pf)}</span></div>
         <div class="kc"><span>Waktu seharusnya</span><b>${fmt(tS, 2)} s</b><span class="d mut">untuk ${g(n)} ${u}, waktu catat ${g(t)} s</span></div>
       </div>
       <div class="sbtn" style="margin-top:10px"><button type="button" id="uCopy">Salin hasil</button></div>`;
-    last = ['Hasil uji error kWh meter 1 fasa', id ? 'ID pelanggan: ' + id + (pel ? ' (' + pel + ')' : '') : '', 'Konstanta: ' + g(C) + ' ' + (u === 'impuls' ? 'imp' : 'putaran') + '/kWh', 'Jumlah ' + u + ': ' + g(n) + ', waktu: ' + g(t) + ' detik', 'Arus ' + g(I) + ' A, tegangan ' + g(V) + ' V, cos φ ' + g(pf), 'Daya meter: ' + fmt(Pm, 3) + ' kW, daya terukur: ' + fmt(Pu, 3) + ' kW', 'Error: ' + sgn(err) + '%' + (ok == null ? '' : ok ? ' (dalam batas kelas ' + lim + ')' : ' (di luar batas kelas ' + lim + ')')].filter(Boolean).join('\n');
+    last = ['Hasil uji error kWh meter 1 fasa', id ? 'ID pelanggan: ' + id + (pel ? ' (' + pel + ')' : '') : '', 'Konstanta: ' + g(C) + ' ' + (u === 'impuls' ? 'imp' : 'putaran') + '/kWh', 'Jumlah ' + u + ': ' + g(n) + ', waktu: ' + g(t) + ' detik', tang ? 'Daya tang kW: ' + g(W) + ' kW' : 'Arus ' + g(I) + ' A, tegangan ' + g(V) + ' V, cos φ ' + g(pf), 'Daya meter: ' + fmt(Pm, 3) + ' kW, daya terukur: ' + fmt(Pu, 3) + ' kW', 'Error: ' + sgn(err) + '%' + (ok == null ? '' : ok ? ' (dalam batas kelas ' + lim + ')' : ' (di luar batas kelas ' + lim + ')')].filter(Boolean).join('\n');
     $('#uCopy').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(last) : Promise.reject()).then(() => toast('Hasil disalin.'), () => toast('Tidak bisa menyalin di perangkat ini.')); };
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  $('#uReset').onclick = () => { ['#uId', '#uN', '#uT', '#uI', '#uV', '#uPf'].forEach(k => $(k).value = ''); $('#ujiOut').innerHTML = ''; $('#uId').focus(); };
+  $('#uReset').onclick = () => { ['#uId', '#uN', '#uT', '#uI', '#uV', '#uPf', '#uW'].forEach(k => $(k).value = ''); $('#ujiOut').innerHTML = ''; $('#uId').focus(); };
 })();
 (function () {
   if (!$('#fUji3')) return;
@@ -2603,14 +2618,14 @@ renderSet(); start();
   const PH = ['R', 'S', 'T'];
   // ingat konstanta, rasio, kelas
   const keep = (k, ids) => { try { const sv = JSON.parse(localStorage.getItem(k) || 'null'); if (sv) ids.forEach(i => { if (sv[i] != null && sv[i] !== '') $('#' + i).value = sv[i]; }); } catch (e) {} return () => { try { const o = {}; ids.forEach(i => o[i] = $('#' + i).value); localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }; };
-  const save3 = keep('uji3', ['u3C', 'u3Src', 'u3Ct', 'u3Pt', 'u3Kls']), saveCt = keep('ujiCt', ['uCtR', 'uCtK']);
+  const save3 = keep('uji3', ['u3C', 'u3Alat', 'u3Src', 'u3Ct', 'u3Pt', 'u3Kls']), saveCt = keep('ujiCt', ['uCtR', 'uCtK']);
   // ---- 3 fasa
   $('#fUji3').addEventListener('submit', e => {
     e.preventDefault(); const out = $('#uji3Out');
     const C = num('#u3C'), n = num('#u3N'), t = num('#u3T'), src = $('#u3Src').value, kls = $('#u3Kls').value;
     const ct = src === 'lgs' ? { k: 1 } : rasio('#u3Ct'), pt = rasio('#u3Pt');
     const bad = []; if (!(C > 0)) bad.push('konstanta meter'); if (!(n > 0)) bad.push('jumlah impuls'); if (!(t > 0)) bad.push('waktu'); if (!(ct.k > 0)) bad.push('rasio CT'); if (!(pt.k > 0)) bad.push('rasio PT');
-    const ph = []; PH.forEach(p => { if (!$('#u3k' + p).checked) return; const I = num('#u3I' + p), V = num('#u3V' + p), pf = num('#u3P' + p); if (!(I >= 0) || !(V > 0) || !(pf >= 0 && pf <= 1)) bad.push('fasa ' + p + ' (arus, tegangan, cos φ antara 0 dan 1)'); else ph.push({ p, I, V, pf, P: V * I * pf / 1000 }); });
+    const kw = $('#u3Alat').value === 'kw', ph = []; PH.forEach(p => { if (!$('#u3k' + p).checked) return; if (kw) { const W = num('#u3W' + p); if (!(W >= 0)) bad.push('fasa ' + p + ' (daya tang kW)'); else ph.push({ p, W, P: W }); return; } const I = num('#u3I' + p), V = num('#u3V' + p), pf = num('#u3P' + p); if (!(I >= 0) || !(V > 0) || !(pf >= 0 && pf <= 1)) bad.push('fasa ' + p + ' (arus, tegangan, cos φ antara 0 dan 1)'); else ph.push({ p, I, V, pf, P: V * I * pf / 1000 }); });
     if (!ph.length && !bad.length) bad.push('centang minimal satu fasa');
     if (bad.length) { out.innerHTML = `<div class="pcard hit">Periksa isian: ${bad.join(', ')}.</div>`; return; }
     save3();
@@ -2627,13 +2642,15 @@ renderSet(); start();
         <div class="kc"><span>kWh meter${sisi}</span><b>${fmt(Pm, 3)} kW</b><span class="d mut">${g(n)} imp × 3600 ÷ (${g(C)} × ${g(t)} s)${primer ? ' × ' + g(ct.k * pt.k) : ''}</span></div>
         <div class="kc"><span>Alat ukur${sisi}</span><b>${fmt(Pu, 3)} kW</b><span class="d mut">fasa ${ph.map(x => x.p).join(', ')}${primer ? ', dikali rasio' : ''}</span></div>
         <div class="kc"><span>Waktu seharusnya</span><b>${fmt(tS, 2)} s</b><span class="d mut">untuk ${g(n)} impuls, waktu catat ${g(t)} s</span></div></div>
-      <div class="tbl" style="margin-top:10px"><table class="ujiTb"><thead><tr><th>Fasa</th><th class="n">Arus (A)</th><th class="n">Tegangan (V)</th><th class="n">cos φ</th><th class="n">Daya (kW)</th></tr></thead><tbody>${ph.map(x => `<tr><td>${x.p}</td><td class="n">${g(x.I)}</td><td class="n">${g(x.V)}</td><td class="n">${g(x.pf)}</td><td class="n">${fmt(x.P, 3)}</td></tr>`).join('')}<tr><td><b>Jumlah</b></td><td></td><td></td><td></td><td class="n"><b>${fmt(Psec, 3)}</b></td></tr></tbody></table></div>
+      <div class="tbl" style="margin-top:10px"><table class="ujiTb"><thead><tr><th>Fasa</th>${kw ? '' : '<th class="n">Arus (A)</th><th class="n">Tegangan (V)</th><th class="n">cos φ</th>'}<th class="n">Daya (kW)</th></tr></thead><tbody>${ph.map(x => `<tr><td>${x.p}</td>${kw ? '' : `<td class="n">${g(x.I)}</td><td class="n">${g(x.V)}</td><td class="n">${g(x.pf)}</td>`}<td class="n">${fmt(x.P, 3)}</td></tr>`).join('')}<tr><td><b>Jumlah</b></td>${kw ? '' : '<td></td><td></td><td></td>'}<td class="n"><b>${fmt(Psec, 3)}</b></td></tr></tbody></table></div>
       <div class="sbtn" style="margin-top:10px"><button type="button" id="u3Copy">Salin hasil</button></div>`;
-    copyBtn('#u3Copy', ['Hasil uji kWh meter 3 fasa', P.id ? 'ID pelanggan: ' + P.id + (P.t ? ' (' + P.t + ')' : '') : '', 'Konstanta ' + g(C) + ' imp/kWh, ' + g(n) + ' impuls dalam ' + g(t) + ' detik', ...ph.map(x => 'Fasa ' + x.p + ': ' + g(x.I) + ' A, ' + g(x.V) + ' V, cos φ ' + g(x.pf)), src === 'lgs' ? 'Meter langsung' : 'Rasio CT ' + $('#u3Ct').value + ', rasio PT ' + $('#u3Pt').value + ', arus diukur di ' + (src === 'sek' ? 'sekunder' : 'primer'), 'kWh meter: ' + fmt(Pm, 3) + ' kW, alat ukur: ' + fmt(Pu, 3) + ' kW' + sisi, 'Deviasi: ' + sgn(err) + '%' + (ok == null ? '' : ok ? ' (dalam batas kelas ' + kl + ')' : ' (di luar batas kelas ' + kl + ')')].filter(Boolean).join('\n'));
+    copyBtn('#u3Copy', ['Hasil uji kWh meter 3 fasa', P.id ? 'ID pelanggan: ' + P.id + (P.t ? ' (' + P.t + ')' : '') : '', 'Konstanta ' + g(C) + ' imp/kWh, ' + g(n) + ' impuls dalam ' + g(t) + ' detik', ...ph.map(x => 'Fasa ' + x.p + ': ' + (kw ? g(x.W) + ' kW (tang kW)' : g(x.I) + ' A, ' + g(x.V) + ' V, cos φ ' + g(x.pf))), src === 'lgs' ? 'Meter langsung' : 'Rasio CT ' + $('#u3Ct').value + ', rasio PT ' + $('#u3Pt').value + ', arus diukur di ' + (src === 'sek' ? 'sekunder' : 'primer'), 'kWh meter: ' + fmt(Pm, 3) + ' kW, alat ukur: ' + fmt(Pu, 3) + ' kW' + sisi, 'Deviasi: ' + sgn(err) + '%' + (ok == null ? '' : ok ? ' (dalam batas kelas ' + kl + ')' : ' (di luar batas kelas ' + kl + ')')].filter(Boolean).join('\n'));
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  $('#u3Src').addEventListener('change', () => { $('#u3Ct').disabled = $('#u3Src').value === 'lgs'; }); $('#u3Ct').disabled = $('#u3Src').value === 'lgs';
-  $('#u3Reset').onclick = () => { ['#u3Id', '#u3N', '#u3T', ...PH.flatMap(p => ['#u3I' + p, '#u3V' + p, '#u3P' + p])].forEach(k => $(k).value = ''); PH.forEach(p => $('#u3k' + p).checked = true); $('#uji3Out').innerHTML = ''; };
+  const setAlat = () => { const kw = $('#u3Alat').value === 'kw'; $('#u3Lab').textContent = kw ? 'Daya per fasa dari tang kW (kW)' : 'Alat ukur per fasa (arus, tegangan fasa-netral, cos φ)'; const w = $('#u3Lab').parentNode; if (w && w.classList) w.classList.toggle('ujiKw', kw); PH.forEach(p => { $('#u3W' + p).hidden = !kw; }); };
+  $('#u3Alat').addEventListener('change', () => { setAlat(); save3(); }); 
+  $('#u3Src').addEventListener('change', () => { $('#u3Ct').disabled = $('#u3Src').value === 'lgs'; }); $('#u3Ct').disabled = $('#u3Src').value === 'lgs'; setAlat();
+  $('#u3Reset').onclick = () => { ['#u3Id', '#u3N', '#u3T', ...PH.flatMap(p => ['#u3I' + p, '#u3V' + p, '#u3P' + p, '#u3W' + p])].forEach(k => $(k).value = ''); PH.forEach(p => $('#u3k' + p).checked = true); $('#uji3Out').innerHTML = ''; };
   // ---- rasio CT
   const LIM = { '0.5': [[5, 1.5], [20, 0.75], [100, 0.5]], '0.5S': [[1, 1.5], [5, 0.75], [20, 0.5]] };
   $('#fUjiCt').addEventListener('submit', e => {
@@ -2654,6 +2671,37 @@ renderSet(); start();
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   $('#uCtReset').onclick = () => { PH.forEach(p => { $('#uCp' + p).value = ''; $('#uCs' + p).value = ''; }); $('#ujiCtOut').innerHTML = ''; };
+})();
+
+// ---------- TDL (Permen ESDM 7/2024, tetap Okt-Des 2026) ----------
+(function () {
+  if (!$('#tdlA')) return;
+  const A = [
+    ['R-1/TR', '900 VA-RTM', '1.352', '1.352', 'RM1'], ['R-1/TR', '1.300 VA', '1.444,70', '1.444,70', 'RM1'], ['R-1/TR', '2.200 VA', '1.444,70', '1.444,70', 'RM1'],
+    ['R-2/TR', '3.500–5.500 VA', '1.699,53', '1.699,53', 'RM1'], ['R-3/TR, TM', '6.600 VA ke atas', '1.699,53', '1.699,53', 'RM1'],
+    ['B-2/TR', '6.600 VA–200 kVA', '1.444,70', '1.444,70', 'RM1'], ['B-3/TM, TT', '> 200 kVA', 'LWBP 1.035,78 · WBP K × 1.035,78 · kVArh 1.114,74', '–', 'RM2'],
+    ['I-3/TM', '> 200 kVA', 'LWBP 1.035,78 · WBP K × 1.035,78 · kVArh 1.114,74', '–', 'RM2'], ['I-4/TT', '30.000 kVA ke atas', 'WBP dan LWBP 996,74 · kVArh 996,74', '–', 'RM2'],
+    ['P-1/TR', '6.600 VA–200 kVA', '1.699,53', '1.699,53', 'RM1'], ['P-2/TM', '> 200 kVA', 'LWBP 1.415,01 · WBP K × 1.415,01 · kVArh 1.522,88', '–', 'RM2'],
+    ['P-3/TR', 'PJU', '1.699,53', '1.699,53', 'RM1'], ['L/TR, TM, TT', '–', 'N × 1.650 · kVArh N × 1.650', '–', '']];
+  const N = [
+    ['S-1/TR', '450 VA', '10.000', 'Blok I (0–30 kWh) 123 · Blok II (30–60) 265 · Blok III (>60) 360', '325'], ['S-1/TR', '900 VA', '15.000', 'Blok I (0–20 kWh) 200 · Blok II (20–60) 295 · Blok III (>60) 360', '455'],
+    ['S-1/TR', '1.300 VA', '–', '708 (RM1)', '708'], ['S-1/TR', '2.200 VA', '–', '760 (RM1)', '760'], ['S-1/TR', '3.500 VA–200 kVA', '–', '900 (RM1)', '900'],
+    ['S-2/TM', '> 200 kVA', '–', 'LWBP P × 735 · WBP K × P × 735 · kVArh 925 (RM2)', '–'],
+    ['R-1/TR', '450 VA', '11.000', 'Blok I (0–30 kWh) 169 · Blok II (30–60) 360 · Blok III (>60) 495', '415'], ['R-1/TR', '900 VA (subsidi)', '20.000', 'Blok I (0–20 kWh) 275 · Blok II (20–60) 445 · Blok III (>60) 495', '605'],
+    ['B-1/TR', '450 VA', '23.500', 'Blok I (0–30 kWh) 254 · Blok II (>30) 420', '535'], ['B-1/TR', '900 VA', '26.500', 'Blok I (0–108 kWh) 420 · Blok II (>108) 465', '630'],
+    ['B-1/TR', '1.300 VA', '–', '966 (RM1)', '966'], ['B-1/TR', '2.200–5.500 VA', '–', '1.100 (RM1)', '1.100'],
+    ['I-1/TR', '450 VA', '26.000', 'Blok I (0–30 kWh) 160 · Blok II (>30) 395', '485'], ['I-1/TR', '900 VA', '31.500', 'Blok I (0–72 kWh) 315 · Blok II (>72) 405', '600'],
+    ['I-1/TR', '1.300 VA', '–', '930 (RM1)', '930'], ['I-1/TR', '2.200 VA', '–', '960 (RM1)', '960'], ['I-1/TR', '3.500 VA–14 kVA', '–', '1.112 (RM1)', '1.112'],
+    ['I-2/TR', '> 14–200 kVA', '–', 'LWBP 972 · WBP K × 972 · kVArh 1.057 (RM2)', '–'],
+    ['P-1/TR', '450 VA', '20.000', '575', '685'], ['P-1/TR', '900 VA', '24.600', '600', '760'], ['P-1/TR', '1.300 VA', '–', '1.049 (RM1)', '1.049'], ['P-1/TR', '2.200–5.500 VA', '–', '1.076 (RM1)', '1.076'],
+    ['T/TM, TT', '> 200 kVA', '30.950', 'LWBP 483 · WBP K × 483 · kVArh 808', '–'], ['C/TR, TM, TT', '–', '–', 'Q × 707 · kVArh Q × 707', '–']];
+  const draw = () => {
+    const terms = ($('#tdlQ').value || '').toLowerCase().replace(/\./g, '').split(/\s+/).filter(Boolean), hit = r => { const h = (r[0] + ' ' + r[1]).toLowerCase().replace(/\./g, ''); return terms.every(t => h.includes(t)); };
+    const a = A.filter(hit), n = N.filter(hit);
+    $('#tdlA').innerHTML = a.length ? `<table class="ujiTb"><thead><tr><th>Golongan</th><th>Batas daya</th><th>Pascabayar (Rp/kWh)</th><th class="n">Prabayar (Rp/kWh)</th></tr></thead><tbody>${a.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}${r[4] ? ` <span class="mut">(${r[4]})</span>` : ''}</td><td class="n">${r[3]}</td></tr>`).join('')}</tbody></table>` : '<p class="sm mut" style="margin:0">Tidak ada golongan yang cocok.</p>';
+    $('#tdlN').innerHTML = n.length ? `<table class="ujiTb"><thead><tr><th>Golongan</th><th>Batas daya</th><th class="n">Biaya beban (Rp/kVA/bln)</th><th>Pascabayar (Rp/kWh)</th><th class="n">Prabayar (Rp/kWh)</th></tr></thead><tbody>${n.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="n">${r[2]}</td><td>${r[3]}</td><td class="n">${r[4]}</td></tr>`).join('')}</tbody></table>` : '<p class="sm mut" style="margin:0">Tidak ada golongan yang cocok.</p>';
+  };
+  $('#tdlQ').addEventListener('input', draw); draw();
 })();
 </script>
 </body>
