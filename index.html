@@ -2899,7 +2899,7 @@ renderSet(); start();
     $('#kbTP').innerHTML = pp.length ? rl(pp) : none; $('#kbTJ').innerHTML = jj.length ? rl(jj) : none;
     $('#kbNP').textContent = pp.length + ' aturan'; $('#kbNJ').textContent = jj.length + ' butir';
     $('#kbT1').innerHTML = a.length ? list1(a) : none; $('#kbT3').innerHTML = b.length ? list3(b) : none;
-    $('#kbN1').textContent = a.length + ' daya'; $('#kbN3').textContent = b.length + ' daya';
+    $('#kbN1').textContent = a.filter(o => o.d).length + ' daya'; $('#kbN3').textContent = b.filter(o => o.d).length + ' daya';
     if (!$('#kbAP').innerHTML) $('#kbAP').innerHTML = `<h4 class="kbAh">Angka penting</h4><div class="kbAp">${AP.map(x => `<div><b>${x[0]}</b><span>${x[1]}</span><small>${x[2]}</small></div>`).join('')}</div>`; $('#kbAP').hidden = !!q;
     const s1 = tab === '1' || (!tab && q && a.length), s3 = tab === '3' || (!tab && q && b.length), sk = tab === 'K', sw = tab === 'W', sp = tab === 'P' || (!tab && q && pp.length), sj = tab === 'J' || (!tab && q && jj.length);
     $('#kbS1').hidden = !s1; $('#kbS3').hidden = !s3; $('#kbSK').hidden = !sk; $('#kbSW').hidden = !sw; $('#kbSP').hidden = !sp; $('#kbSJ').hidden = !sj; $('#kbNote').hidden = !(s1 || s3);
