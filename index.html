@@ -60,7 +60,7 @@ dialog{border:0;border-radius:10px;padding:0;width:min(660px,96vw);max-height:92
 .dh{padding:14px 16px 8px;position:sticky;top:0;background:var(--pn);border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:10px;z-index:2}
 .db{padding:12px 16px 16px}.kv{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 10px;font-size:15px;margin:0}.kv dt{color:var(--mut)}.kv dd{margin:0}
 .bars{display:flex;align-items:end;gap:3px;height:120px;margin:8px 0 2px;border-bottom:1.5px solid var(--ink);position:relative}.bars div{flex:1;background:linear-gradient(180deg,#3a95d6,#0b7fc0);border-radius:3px 3px 0 0;transition:opacity .15s;min-height:2px}.bars div:hover{opacity:.78}.bars .b-hi{background:linear-gradient(180deg,#f0a83a,#d9730b)}.bars .b-last{background:linear-gradient(180deg,#22a66e,#15804f)}.bars .ln{position:absolute;left:0;right:0;border-top:1.6px dashed #d9730b;pointer-events:none}
-.bl{display:flex;gap:3px;font-size:11px;color:var(--mut)}.bl span{flex:1;text-align:center;overflow:hidden}.bl.kw{font-size:11.5px;font-weight:700;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}.bl.jn{font-size:11px;color:var(--tl);font-variant-numeric:tabular-nums}@media(max-width:600px){.bl.kw,.bl.jn{font-size:9.5px;letter-spacing:-.3px}}
+.bl{display:flex;gap:3px;font-size:11px;color:var(--mut)}.bl span{flex:1;text-align:center;overflow:hidden}.bl.kw{font-size:11.5px;font-weight:700;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}.bl.jn{font-size:11px;color:var(--tl);font-variant-numeric:tabular-nums}.bl.rp{font-size:11px;font-weight:700;color:var(--rpc);font-variant-numeric:tabular-nums;margin-top:2px;padding:2px 0;border-radius:4px;background:var(--rpb)}@media(max-width:600px){.bl.kw,.bl.jn,.bl.rp{font-size:9.5px;letter-spacing:-.3px}}:root{--rpc:#1b7a43;--rpb:#1b7a4314}:root[data-theme=dark]{--rpc:#6fd69a;--rpb:#6fd69a1a}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--rpc:#6fd69a;--rpb:#6fd69a1a}}.lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mut);margin:6px 0 0}.lgd i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}.sumG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0}.sumG div{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-width:0}.sumG span{display:block;font-size:12px;color:var(--mut)}.sumG b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.sumG small{font-size:12px;font-weight:400;color:var(--mut)}.sumG .rp b{color:var(--rpc)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;background:var(--br);color:#fff;font-weight:600;text-decoration:none}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--ln)}
 .drop{border:2px dashed var(--tl);border-radius:10px;padding:20px;text-align:center;background:var(--pn)}
@@ -814,7 +814,7 @@ const Core = (() => {
           st: str(g(row, 'status aktivasi')), mk: idp(g(row, 'nomorkwh')), la, lo });
       } else if (c.type === 'pasca') {
         const m = str(g(row, 'thblrek')).slice(0, 6); if (!/^\d{6}$/.test(m)) continue; S.mPasca.add(m);
-        const o = S.pasca.get(id) || {}; o[m] = num(g(row, 'pemkwh')) || 0; o._d = num(g(row, 'daya')) || o._d; o._t = str(g(row, 'tarif')) || o._t; S.pasca.set(id, o);
+        const o = S.pasca.get(id) || {}; o[m] = num(g(row, 'pemkwh')) || 0; { const rp = num(g(row, 'rptag')); if (rp != null) (o._rp || (o._rp = {}))[m] = rp; } o._d = num(g(row, 'daya')) || o._d; o._t = str(g(row, 'tarif')) || o._t; S.pasca.set(id, o);
       } else if (c.type === 'token') {
         const tb = str(g(row, 'tgl bayar')).replace(/\D/g, ''); const m = tb.slice(0, 6); if (!/^20\d{4}$/.test(m)) continue; S.mToken.add(m);
         const o = S.token.get(id) || {}; o[m] = (o[m] || 0) + (num(g(row, 'pemakaian kwh')) || 0); o._d = num(g(row, 'daya')) || o._d; o._n = o._n || str(g(row, 'nama')); S.token.set(id, o);
@@ -859,9 +859,10 @@ const Core = (() => {
       const ms = isPas ? mp : mt;
       const d = (D && D.d) || src.d || (ser && ser._d) || 0;
       const ks = ms.map(m => ser && m in ser ? Math.round(ser[m] * 10) / 10 : (isPas ? null : 0));
+      const rs = isPas && ser && ser._rp ? ms.map(m => m in ser._rp ? Math.round(ser._rp[m]) : null) : null;
       const rec = { i: id, n: src.n || (ser && ser._n) || '', a: src.a || '', t: (D && D.t) || src.t || (ser && ser._t) || '', d, j: isPas ? 1 : 0,
         kc: D ? D.kc : '', kl: D ? D.kl : '', g: D ? D.g : (src.g || ''), la: (D && D.la) || src.la || null, lo: (D && D.lo) || src.lo || null,
-        ks, tb: T ? T.cat : '', ba: T ? T.ba : (C ? C.ba : ''), ct: C ? Math.max(C.jc, 1) : 0, ch: T && T.jc > 0 ? T.jc : 0, cc: C ? C.cat : '',
+        ks, ...(rs && rs.some(v => v) ? { rs } : {}), tb: T ? T.cat : '', ba: T ? T.ba : (C ? C.ba : ''), ct: C ? Math.max(C.jc, 1) : 0, ch: T && T.jc > 0 ? T.jc : 0, cc: C ? C.cat : '',
         pc: (C && C.pc) || (T && T.jc > 0 ? T.pc : ''), kt: S.kt.has(id) ? (S.kt.get(id).mn ? 2 : 1) : 0, kk: S.kt.has(id) ? S.kt.get(id).ket : '',
         lp: S.lpb.has(id) ? 1 : 0, mm: D ? D.mm : '', th: D ? D.th : '', dil: D ? 1 : 0 };
       // saring longgar supaya file hasil tidak terlalu besar untuk HP
@@ -1104,6 +1105,29 @@ function hotspots() {
 $('#hot').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b || !map) return; const c = cells[+b.dataset.h]; map.setView([c.la / c.n, c.lo / c.n], 16); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
 // ---------- detail ----------
+// Rupiah ringkas untuk kolom sempit: 450rb, 1,2jt
+const rpS = v => v == null ? '–' : v === 0 ? '0' : Math.abs(v) >= 1e6 ? fmt(v / 1e6, Math.abs(v) >= 1e7 ? 0 : 1) + 'jt' : Math.abs(v) >= 1e3 ? fmt(v / 1e3) + 'rb' : fmt(v);
+const rpRow = (rs, n) => Array.from({ length: n }, (_, i) => { const v = rs ? rs[i] : null; return `<span title="${v == null ? 'tidak ada data' : 'Rp ' + fmt(v)}">${rpS(v)}</span>`; }).join('');
+const rpSum = rs => { const v = (rs || []).filter(x => x != null); if (!v.length) return { t: '–', a: '–' }; const t = v.reduce((s, x) => s + x, 0);
+  return { t: fmtRp(t), a: fmtRp(t / v.length) + '<small> /bln</small>', n: v.length }; };
+// Pelanggan pasca tanpa kolom RPTAG di data: ambil dari file Hasil Billing terakhir (Rp N, N-1, N-2, N-3), diselaraskan per bulan rekening
+async function rpFromBilling(r, ms) {
+  const note = t => { const e = $('#dRpN'); if (e && $('#dId').textContent.startsWith(r.i + ' ')) e.textContent = t; };
+  let bl = null; try { bl = await loadKind('billing'); } catch (e) {}
+  if (!$('#dRp') || !$('#dId').textContent.startsWith(r.i + ' ')) return;
+  const b = bl && bl.recs && bl.recs.find(x => x[0] === r.i);
+  if (!b || !bl.month) return note('Rupiah tagihan belum tersedia untuk pelanggan ini (tidak ada di file Hasil Billing).');
+  const add = (ym, k) => { let y = +ym.slice(0, 4), m = +ym.slice(4, 6) + k; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + String(m).padStart(2, '0'); };
+  const N = bl.month.replace('-', ''), rp = [b[5], b[6], b[7], b[8]], kw = [b[9], b[10], b[11], b[12]];
+  // geser 0 = bulan file billing; cek juga geser ±1 dengan mencocokkan kWh
+  const fit = s => [0, 1, 2, 3].reduce((c, j) => { const i = ms.indexOf(add(N, -j + s)); return c + (i >= 0 && r.ks[i] != null && kw[j] > 0 && Math.abs(r.ks[i] - kw[j]) <= 1 ? 1 : 0); }, 0);
+  const sh = [0, -1, 1].reduce((best, s) => fit(s) > fit(best) ? s : best, 0);
+  const rs = ms.map(() => null); let n = 0;
+  rp.forEach((v, j) => { const i = ms.indexOf(add(N, -j + sh)); if (i >= 0 && v) { rs[i] = v; n++; } });
+  if (!n) return note('Rupiah tagihan belum tersedia untuk bulan-bulan di grafik ini.');
+  $('#dRp').innerHTML = rpRow(rs, ms.length); const S = rpSum(rs); $('#dRpT').innerHTML = S.t; $('#dRpA').innerHTML = S.a;
+  note(`Rupiah tagihan ${n} bulan terakhir, dari file Hasil Billing ${ymFull(bl.month)}. Bulan lain belum ada datanya (–).`);
+}
 function openDetail(id, o = {}) { // o.noCheck: tanpa bagian Hasil pemeriksaan (dibuka dari Daftar temuan P2TL)
   const r = BYID.get(id); if (!r) return; const x = ROWS.find(y => y.r.i === id) || { r, ...Core.score(r, P) }, m = x.m;
   const ms = r.j ? DATA.months.pasca : DATA.months.token, k = r.d / 1000 || 1, jn = (r.ks || []).map(v => v == null ? null : v / k), mx = Math.max(P.jn, ...jn.filter(v => v != null), 1);
@@ -1122,7 +1146,10 @@ function openDetail(id, o = {}) { // o.noCheck: tanpa bagian Hasil pemeriksaan (
    <div class="bl">${ms.map(mm => `<span>${mLab(mm).split(' ')[0]}</span>`).join('')}</div>
    <div class="bl kw">${(r.ks || []).map(v => `<span>${v == null ? '–' : fmt(v)}</span>`).join('')}</div>
    <div class="bl jn">${jn.map(v => `<span>${v == null ? '–' : fmt(v)}</span>`).join('')}</div>
-   <p class="sm mut" style="margin:6px 0 0">Baris 2: kWh${r.j ? ' terpakai' : ' token dibeli'} · baris 3: jam nyala. Total ${fmt((r.ks || []).reduce((s, v) => s + (v || 0), 0))} kWh, rata-rata ${fmt((r.ks || []).reduce((s, v) => s + (v || 0), 0) / Math.max(1, (r.ks || []).filter(v => v != null).length))} kWh/bulan.</p>
+   ${r.j ? `<div class="bl rp" id="dRp">${rpRow(r.rs, ms.length)}</div>` : ''}
+   <div class="lgd"><span><i style="background:var(--ink)"></i>kWh${r.j ? ' terpakai' : ' token dibeli'}</span><span><i style="background:var(--tl)"></i>jam nyala</span>${r.j ? '<span><i style="background:var(--rpc)"></i>Rupiah tagihan (rb = ribu, jt = juta)</span>' : ''}</div>
+   <div class="sumG">${(() => { const v = (r.ks || []).filter(x => x != null), t = v.reduce((s, x) => s + x, 0); return `<div><span>Total kWh</span><b>${fmt(t)}</b></div><div><span>Rata-rata kWh</span><b>${fmt(t / Math.max(1, v.length))}<small> /bln</small></b></div>`; })()}${r.j ? `<div class="rp"><span>Total Rupiah</span><b id="dRpT">${rpSum(r.rs).t}</b></div><div class="rp"><span>Rata-rata Rupiah</span><b id="dRpA">${rpSum(r.rs).a}</b></div>` : ''}</div>
+   <p class="sm mut" style="margin:6px 0 0" id="dRpN">${r.j && !(r.rs && r.rs.some(v => v)) ? 'Mencari rupiah tagihan…' : ''}</p>
    <div class="acts">${gm ? `<a href="${gm}" target="_blank" rel="noopener">Navigasi Google Maps</a>` : '<span class="sm mut">Koordinat tidak tersedia</span>'}</div>
    ${noCk ? '' : `<h3 style="margin:16px 0 8px">Hasil pemeriksaan</h3>
    ${ck ? `<p class="sm" style="margin:0 0 8px">${esc(ST[ck.st] || ck.st)} · ${esc(ck.jn || (x.p ? 'TO' : 'Sisir'))} · ${ck.tim ? esc(ck.tim) + ' · ' : ''}akun ${esc(ck.by)} · ${esc(new Date(ck.at).toLocaleString('id-ID'))}${ck.nt ? '<br>' + esc(ck.nt) : ''}${ck.nt2 ? '<br>' + esc(ck.nt2) : ''}</p>` : ''}
@@ -1131,6 +1158,7 @@ function openDetail(id, o = {}) { // o.noCheck: tanpa bagian Hasil pemeriksaan (
    <input id="ckTim" list="timList" placeholder="Nama petugas / tim (mis. Tim 1: Andi, Budi)" autocomplete="off"><datalist id="timList">${[...new Set(Object.values(CHECK).map(c => c.tim).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
    <textarea id="ckNote" placeholder="Catatan petugas (opsional)"></textarea>
    <textarea id="ckNote2" placeholder="Catatan tambahan (opsional), mis. golongan pelanggaran, no. BA, tindak lanjut"></textarea><button class="pri" id="ckSave">Simpan hasil</button><span class="sm mut" id="ckMsg"></span></div>` : '<p class="sm mut">Peran viewer tidak bisa mencatat hasil.</p>'}`}`;
+  if (r.j && !(r.rs && r.rs.some(v => v))) rpFromBilling(r, ms);
   if (canEdit) { $('#ckSt').value = ck ? ck.st : ''; $('#ckJn').value = (ck && ck.jn) || (x.p ? 'TO' : 'Sisir'); $('#ckTim').value = (ck && ck.tim) || (() => { try { return localStorage.getItem('p2tl-tim') || ''; } catch (e) { return ''; } })(); $('#ckNote').value = ck ? ck.nt || '' : ''; $('#ckNote2').value = ck ? ck.nt2 || '' : '';
     $('#ckSave').onclick = async () => { $('#ckMsg').textContent = 'Menyimpan…'; try { const tim = $('#ckTim').value.trim(); try { localStorage.setItem('p2tl-tim', tim); } catch (x) {}
       CHECK = await run('savePeriksa', TOKEN, r.i, $('#ckSt').value, $('#ckNote').value.trim(), $('#ckNote2').value.trim(), tim, $('#ckJn').value); $('#ckMsg').textContent = 'Tersimpan.'; applyFilter(); } catch (e) { $('#ckMsg').textContent = 'Gagal: ' + errText(e); } }; }
