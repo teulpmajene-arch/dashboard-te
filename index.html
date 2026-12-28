@@ -2241,7 +2241,7 @@ async function renderTS() {
 
 
 // ---------- PJU Non Meter (dashboard + peta GPS) ----------
-const RABV = 'RAB-7 (12 Des)';
+const RABV = 'RAB-8 (28 Des)';
 // Tabel pivot yang angkanya tidak ikut tersimpan di sel (mis. file unduhan Google Sheets): hitung ulang dari pivot cache di dalam file .xlsx
 // dan tulis ke sel kosong di lokasinya, supaya terbaca seperti tabel biasa. Hanya pivot dengan satu field baris.
 function pivotOverlay(wb) {
@@ -2291,7 +2291,7 @@ function parsePJU(wb, name, opt) {
   const kabs = {};
   // daftar IDPEL PJU per kabupaten (tabel IDPEL · KODE UNIT · NAMA · NAMAPNJ … di sheet SKEMA MAJENE 1 / SKEMA POLMAN 1)
   const idpel = {};
-  try { for (const sn of wb.SheetNames) {
+  try { for (const sn of [...wb.SheetNames].sort((a, b) => /SKEMA/i.test(b) - /SKEMA/i.test(a))) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: false });
     for (let h = 0; h < rows.length; h++) { const R = rows[h]; if (!R) continue; const H = R.map(c => S(c).toUpperCase());
       if (!H.includes('IDPEL') || !H.some(x => /NAMAPNJ|KODE\s*UNIT/.test(x)) || H.some(x => /JENIS\s*LAMPU/.test(x))) continue;
@@ -2304,7 +2304,7 @@ function parsePJU(wb, name, opt) {
   } } catch (e) { console.warn('IDPEL', e); }
   // RAB meterisasi per kabupaten (pivot per CLUSTER, jumlah titik per cluster, kotak SKEMA METERISASI) dari sheet SKEMA MAJENE/POLMAN
   const tkab = t => { const u = String(t).toUpperCase().split(/\bKAB(?:UPATEN)?\.?\s+/)[1] || ''; return /POLMAN|POLEWALI/.test(u) ? 'Polman' : /MAJENE/.test(u) ? 'Majene' : null; };
-  const rab = {}, rabInfo = { v: RABV, at: new Date().toISOString(), sheets: [], pivot: PO }, cand = [];
+  const rab = {}, rabId = {}, rabInfo = { v: RABV, at: new Date().toISOString(), sheets: [], pivot: PO }, cand = [];
   try { for (const sn of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null, blankrows: true });
     const cell = (r, c) => rows[r] ? rows[r][c] : null, T = (r, c) => S(cell(r, c)).toUpperCase(), val = v => (v == null || v === '') ? null : (typeof v === 'number' ? v : S(v));
@@ -2329,6 +2329,25 @@ function parsePJU(wb, name, opt) {
       } }
     const info = { sn, found: ['pivot', 'count', 'skema'].filter(k => out[k].length), n: { pivot: out.pivot.length, count: out.count.length, skema: out.skema.length }, cl: [] };
     for (let r = 0; r < rows.length && info.cl.length < 4; r++) (rows[r] || []).forEach((v, c) => { if (info.cl.length < 4 && /^CLUSTER$/i.test(S(v))) info.cl.push(XLSX.utils.encode_cell({ r, c }) + ' → ' + S(cell(r, c + 1)).slice(0, 24)); }); if (rabInfo.sheets.length < 30) rabInfo.sheets.push(info);
+    // sheet RAB satu pelanggan: nama sheet = NAMAPNJ (mis. SALEPPA = IDPEL 329300037442) atau memuat nomor IDPEL. Tidak ikut RAB kabupaten.
+    const snU = S(sn).toUpperCase(); let pid = null; if (!/^SKEMA\b/.test(snU)) for (const k in idpel) for (const x of idpel[k]) if (!pid && ((x.pnj && x.pnj.toUpperCase() === snU) || snU.includes(x.i))) pid = x.i;
+    if (pid) {
+      // kotak KONDISI EKSISTING / KONDISI RENCANA (judul kolom DAYA · JN · REKENING … di atasnya) dan catatan harga (NOTE)
+      let box = null, note = [];
+      for (let r = 0; r < rows.length && r < 60 && !box; r++) { const R = rows[r] || []; for (let c = 1; c < R.length && !box; c++) { if (!/^KONDISI\s*EKSISTING$/i.test(S(R[c]))) continue;
+        let hr = -1; for (let i = r - 1; i >= Math.max(0, r - 3) && hr < 0; i--) if ((rows[i] || []).some((v, j) => j > c && /REKENING/i.test(S(v)))) hr = i; if (hr < 0) continue;
+        const H = rows[hr] || [], cols = []; for (let j = c + 1; j < c + 15; j++) { if (S(H[j])) cols.push(j); else if (cols.length) break; }
+        const brows = []; let gap = 0;
+        for (let i = hr + 1; i < rows.length && i <= hr + 12; i++) { const Ri = rows[i] || [], lab = [], v = cols.map(() => null);
+          for (let j = c - 1; j <= c; j++) if (S(Ri[j])) lab.push(S(Ri[j]));
+          cols.forEach((j, n) => { const x = Ri[j]; if (typeof x === 'number') v[n] = x; else if (S(x)) lab.push(S(x)); });
+          if (!v.some(x => x != null)) { if (!lab.length && ++gap >= 2) break; continue; } gap = 0; brows.push({ lab: lab.join(' · '), v }); if (/SAVING\s*-\s*INVESTASI/i.test(lab.join(' '))) break; }
+        if (brows.length) box = { head: cols.map(j => S(H[j])), rows: brows }; } }
+      for (let r = 0; r < rows.length && r < 20 && !note.length; r++) (rows[r] || []).forEach((v, c) => { if (note.length || !/^NOTE$/i.test(S(v))) return;
+        for (let i = r + 1; i <= r + 8; i++) { const l = S(cell(i, c)), x = cell(i, c + 1); if (!l) break; if (typeof x === 'number') note.push([l, x]); } });
+      const best = L => L.find(t => t.rows.some(x => /^GRAND\s*TOTAL$/i.test(String(x[0])))) || L[0] || null;
+      if (out.pivot.length || out.count.length || box) { rabId[pid] = { sn, pivot: best(out.pivot), count: best(out.count), skema: out.skema[0] || null, box, note }; if (box) info.found.push('box'); info.kab = 'IDPEL ' + pid; }
+      continue; }
     if (!info.found.length) continue;
     // kabupaten sheet: dari nama sheet, lalu judul kotak skema (… KAB MAJENE / KAB POLEWALI MANDAR), lalu IDPEL di sheet yang sama
     const tks = [...new Set(out.skema.map(x => tkab(x.title)).filter(Boolean))], ik = Object.keys(idpel).filter(k => idpel[k].some(x => x.sh === sn));
@@ -2345,7 +2364,7 @@ function parsePJU(wb, name, opt) {
       x.kab = kab; x.sc = x.ty === 'skema' ? 1 : (x.t.rows.some(r => /^GRAND\s*TOTAL$/i.test(String(r[0]))) ? 4 : 0) + (/^(SUM|JUMLAH|COUNTA?|HITUNG)/i.test(String(x.t.head[1] || '')) ? 2 : 0) + (new Set(x.t.rows.map(r => String(r[0]))).size === x.t.rows.length ? 2 : 0) + (x.t.rows.length <= 80 ? 1 : 0); }
     for (const x of cand) { if (!x.kab) continue; const cur = rab[x.kab] && rab[x.kab]['_' + x.ty]; if (!cur || x.sc > cur) { (rab[x.kab] = rab[x.kab] || {})[x.ty] = x.t; rab[x.kab]['_' + x.ty] = x.sc; } }
     for (const k in rab) for (const ty of ['pivot', 'count', 'skema']) delete rab[k]['_' + ty]; };
-  const withId = o => { try { placeRab(o.kabs || {}); } catch (e) { console.warn('RAB', e); rabInfo.err = errText(e); } if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; o.rabInfo = rabInfo; return o; };
+  const withId = o => { try { placeRab(o.kabs || {}); } catch (e) { console.warn('RAB', e); rabInfo.err = errText(e); } if (Object.keys(idpel).length) o.idpel = idpel; if (Object.keys(rab).length) o.rab = rab; if (Object.keys(rabId).length) o.rabId = rabId; o.rabInfo = rabInfo; return o; };
   if (opt && opt.rabOnly) return withId({ kind: 'pju', kabs: opt.rabOnly });
   // 1) utamakan sheet berkoordinat (kolom TIKOR)
   for (const sn of wb.SheetNames) {
@@ -2378,7 +2397,9 @@ const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i
 const kabXY = (lat, lon) => { if (lat == null || lon == null) return null; if (inPoly(lon, lat, MJ_POLY)) return 'Majene'; if (lat <= -3.09 && lat >= -3.9 && lon >= 118.85 && lon <= 119.7) return 'Polman'; return null; };
 let PJUK = 'Semua', pjuMap = null, pjuWatch = null, pjuDot = null;
 // RAB dibaca langsung dari Google Sheet "PJU 32930" (hanya baca). Sheet harus dibagikan "Siapa saja yang memiliki link". Bila gagal, dipakai data unggahan.
-const PJU_GS = { id: '1ViJ1qTH5wmlgrGr2_ucumoAovOj2NBPRHpk93heHK2s', sheets: [['SKEMA MAJENE 1', 1916149677], ['SKEMA POLMAN 1', 209133246]] };
+const PJU_GS = { id: '1ViJ1qTH5wmlgrGr2_ucumoAovOj2NBPRHpk93heHK2s', sheets: [['SKEMA MAJENE 1', 1916149677], ['SKEMA POLMAN 1', 209133246]],
+  // sheet RAB per pelanggan PJU ber-IDPEL (nama sheet = NAMAPNJ); boleh gagal tanpa mengganggu RAB kabupaten
+  extra: [['SALEPPA', 1161124863]] };
 let PJU_GS_C = null;
 const csvRows = t => { const out = []; let row = [], f = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i];
     if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
@@ -2392,8 +2413,10 @@ async function pjuSheetRab(kabs) {
         const t = res.ok ? await res.text() : ''; if (res.ok && !/^\s*<(!DOCTYPE|html)/i.test(t)) return t; last = res.ok ? 'sheet belum dibagikan' : 'HTTP ' + res.status; } catch (e) { last = e.name === 'AbortError' ? 'waktu habis' : 'tidak bisa dihubungi'; } }
     throw new Error(last); };
   let r;
-  try { await needXLSX(); const wb = XLSX.utils.book_new(); for (const [sn, gid] of PJU_GS.sheets) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(csvRows(await get(gid)).map(row => row.map(csvVal))), sn);
-    const x = parsePJU(wb, 'Google Sheet', { rabOnly: kabs || {} }); r = x && x.rab ? { rab: x.rab, idpel: x.idpel, rabInfo: Object.assign(x.rabInfo, { src: 'sheet' }) } : { err: 'tabel RAB tidak ditemukan di sheet' }; }
+  try { await needXLSX(); const wb = XLSX.utils.book_new(); const add = async (sn, gid) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(csvRows(await get(gid)).map(row => row.map(csvVal))), sn);
+    for (const [sn, gid] of PJU_GS.sheets) await add(sn, gid);
+    const extraErr = []; for (const [sn, gid] of PJU_GS.extra || []) { try { await add(sn, gid); } catch (e) { extraErr.push(sn + ': ' + errText(e)); } }
+    const x = parsePJU(wb, 'Google Sheet', { rabOnly: kabs || {} }); r = x && x.rab ? { rab: x.rab, idpel: x.idpel, rabId: x.rabId, extraErr, rabInfo: Object.assign(x.rabInfo, { src: 'sheet' }) } : { err: 'tabel RAB tidak ditemukan di sheet' }; }
   catch (e) { r = { err: errText(e) }; }
   PJU_GS_C = { t: Date.now(), r }; return r; }
 // ---------- catatan perubahan titik PJU (meterisasi, ganti lampu, bongkar) ----------
@@ -2474,7 +2497,7 @@ function pjuDetail(r) {
 async function renderPJU() {
   const el = $('#pjuBody'); el.innerHTML = emptyBox('Memuat…');
   try { const d0 = await loadKind('pju'); if (!d0) return el.innerHTML = emptyBox('Belum ada data. Admin: buka <b>Admin › Olah data Excel</b>, pilih file <b>PJU 32930.xlsx</b> (berisi sheet SKEMA POLMAN 1 &amp; SKEMA MAJENE 1), lalu Simpan.');
-    const gs = await pjuSheetRab(d0.kabs); const d = gs.rab ? { ...d0, rab: gs.rab, rabInfo: gs.rabInfo, idpel: gs.idpel || d0.idpel } : { ...d0, sheetErr: gs.err };
+    const gs = await pjuSheetRab(d0.kabs); const d = gs.rab ? { ...d0, rab: gs.rab, rabInfo: gs.rabInfo, idpel: gs.idpel || d0.idpel, rabId: gs.rabId || d0.rabId } : { ...d0, sheetErr: gs.err };
     const kabs = Object.keys(d.kabs);
     // wilayah ditentukan dari koordinat GPS bila ada; kolom UNIT hanya cadangan untuk titik tanpa koordinat
     const all = kabs.flatMap(k => d.kabs[k].map(r => ({ ...r, kabU: k, kab: kabXY(r.lat, r.lon) || k })));
@@ -2495,8 +2518,8 @@ async function renderPJU() {
         <div style="display:flex;justify-content:center;margin-top:10px"><div class="tbl rabT" style="width:fit-content;max-width:100%"><table><thead><tr><th>IDPEL</th>${PJUK === 'Semua' ? '<th>Kab</th>' : ''}<th>Kode unit</th><th>Nama</th><th>NAMAPNJ</th><th>Tarif</th><th class="n">Daya (VA)</th><th class="n">Tagihan bulanan</th><th>Meterisasi</th><th class="n">BP existing</th><th class="n">UJL existing</th></tr></thead><tbody>${(PJUK === 'Semua' ? [...new Set(idRecs.map(r => r.kab))] : [PJUK]).map(k => { const L = idRecs.filter(r => r.kab === k); return L.map(idRow).join('') + (L.length ? idTot('Total ' + k, L) : ''); }).join('')}${PJUK === 'Semua' && idRecs.length ? idTot('Total semua', idRecs) : ''}${idRecs.length ? '' : `<tr><td colspan="11" class="mut">Tidak ada IDPEL untuk ${esc(PJUK)}.</td></tr>`}</tbody></table></div></div></section>`;
     const rabKabs = d.rab ? ['Majene', 'Polman'].filter(k => d.rab[k] && (PJUK === 'Semua' || PJUK === k)) : [];
     const rv = v => typeof v === 'number' ? fmt(v, Number.isInteger(v) || Math.abs(v) >= 10000 ? 0 : 2) : esc(v ?? '');
-    const rabSec = k => { const R = d.rab[k], P = R.pivot, C = R.count, isN = v => typeof v === 'number';
-      if (!P || !C) try { console.info('RAB ' + k + ' (' + RABV + '): pivot ' + !!P + ', titik ' + !!C + ', data dibaca ' + (d.rabInfo ? d.rabInfo.v + ' ' + d.rabInfo.at : 'versi lama'), d.rabInfo || ''); } catch (e) {}
+    const rabSec = (k, R0, pid) => { const R = R0 || d.rab[k], P = R.pivot, C = R.count, isN = v => typeof v === 'number';
+      if (!P || !C) try { console.info('RAB ' + (pid || k) + ' (' + RABV + '): pivot ' + !!P + ', titik ' + !!C + ', data dibaca ' + (d.rabInfo ? d.rabInfo.v + ' ' + d.rabInfo.at : 'versi lama'), d.rabInfo || ''); } catch (e) {}
       // kotak skema: buang kolom di kanan kolom TOTAL (sel bantu di sheet) dan baris yang jadi kosong
       const SK = R.skema && (() => { const g0 = R.skema.grid[0] || [], ti = g0.findIndex(v => /^TOTAL$/i.test(String(v ?? '').trim())); const grid = (ti >= 0 ? R.skema.grid.map(g => g.slice(0, ti + 1)) : R.skema.grid).filter(g => g.some(v => v != null && v !== '')); return { title: R.skema.title, grid }; })();
       // angka kunci dari kotak skema (urutan baris: eksisting lalu rencana)
@@ -2506,35 +2529,63 @@ async function renderPJU() {
       const gtOf = t => t && t.rows.find(r => /^GRAND\s*TOTAL$/i.test(String(r[0])));
       const cnt = {}; if (C) C.rows.forEach(r => { cnt[String(r[0]).toUpperCase()] = r[1]; }); const titik = gtOf(C) ? gtOf(C)[1] : null;
       // tabel biaya per cluster: judul kolom dibuat mudah dibaca, jumlah titik digabung, total biaya = BP + UJL + SLO + biaya SR
-      let tb = null;
+      let tb = null, hargaTxt = '';
       if (P) { const H = P.head.map(h => String(h).toUpperCase()), fi = re => H.findIndex(h => re.test(h));
-        const ix = { bp: fi(/^BP$/), ujl: fi(/UJL/), rps: fi(/RP\s*SR/), ext: H.length - 1 }; const hasExt = H[ix.ext] === 'TOTAL' && ix.ext > 0, canSum = ix.bp > 0 && ix.ujl > 0 && ix.rps > 0;
+        const ix = { bp: fi(/^BP$/), ujl: H.findIndex(h => /UJL/.test(h) && !/HARGA|\+\s*UJL/.test(h)), rps: fi(/RP\s*SR/), tot: fi(/^BP\s*\+\s*UJL/), ext: H.length - 1 }; const hasExt = H[ix.ext] === 'TOTAL' && ix.ext > 0, canSum = ix.tot < 0 && ix.bp > 0 && ix.ujl > 0 && ix.rps > 0;
+        // kolom harga satuan yang sama untuk semua cluster disembunyikan, angkanya ditulis di keterangan tabel
+        const hide = new Set(H.map((h, j) => j).filter(j => j > 0 && /^HARGA/.test(H[j]) && new Set(P.rows.filter(r => !/^GRAND\s*TOTAL$/i.test(String(r[0]))).map(r => r[j])).size <= 1));
         const lab = h => { const u = String(h).toUpperCase().replace(/^(SUM|JUMLAH|TOTAL)\s*(OF|DARI)\s*/, '');
-          return u === 'CLUSTER' || /ROW LABELS|LABEL BARIS/.test(u) ? 'Cluster' : /KONVERSI VA MIN/.test(u) ? 'Konversi VA min' : /KONVERSI VA MAX/.test(u) ? 'Konversi VA max' : /KONVERSI VA/.test(u) ? 'Konversi VA' : /DAYA TERDEKAT/.test(u) ? 'Daya terdekat (VA)' : u === 'BP' ? 'BP (Rp)' : /UJL/.test(u) ? 'UJL + SLO (Rp)' : /^SR\s*\(M\)/.test(u) ? 'Panjang SR (m)' : /RP\s*SR/.test(u) ? 'Biaya SR (Rp)' : String(h); };
-        const cols = P.head.map((h, j) => j).filter(j => !(hasExt && j === ix.ext));
+          return u === 'CLUSTER' || /ROW LABELS|LABEL BARIS/.test(u) ? 'Cluster' : /^HARGA\s*BP/.test(u) ? 'Harga BP (Rp/VA)' : /^HARGA\s*UJL/.test(u) ? 'Harga UJL + SLO (Rp/VA)' : /^HARGA\s*SR/.test(u) ? 'Harga SR (Rp/m)' : /^BP\s*\+\s*UJL/.test(u) ? 'Total biaya (Rp)' : /^BP\s*\+\s*SR/.test(u) ? 'BP + SR (Rp)' : /KONVERSI VA MIN/.test(u) ? 'Konversi VA min' : /KONVERSI VA MAX/.test(u) ? 'Konversi VA max' : /KONVERSI VA/.test(u) ? 'Konversi VA' : /DAYA TERDEKAT/.test(u) ? 'Daya terdekat (VA)' : u === 'BP' ? 'BP (Rp)' : /UJL/.test(u) ? 'UJL + SLO (Rp)' : /^SR\s*\(M\)/.test(u) ? 'Panjang SR (m)' : /RP\s*SR/.test(u) ? 'Biaya SR (Rp)' : String(h); };
+        const cols = P.head.map((h, j) => j).filter(j => !(hasExt && j === ix.ext) && !hide.has(j));
+        const r1 = P.rows.find(r => !/^GRAND\s*TOTAL$/i.test(String(r[0]))) || [];
+        hargaTxt = [...hide].map(j => { const m = lab(P.head[j]).match(/^Harga (.+) \(Rp\/(\w+)\)$/); return m && isN(r1[j]) ? `${m[1]} Rp ${rv(r1[j])}/${m[2]}` : ''; }).filter(Boolean).join(' · ');
         const head = [lab(P.head[0])].concat(C ? ['Jumlah titik'] : [], cols.slice(1).map(j => lab(P.head[j])), canSum || hasExt ? ['Total biaya (Rp)'] : []);
         const rows = P.rows.map(r => { const gt = /^GRAND\s*TOTAL$/i.test(String(r[0])); const tot = gt && hasExt && isN(r[ix.ext]) ? r[ix.ext] : canSum ? [ix.bp, ix.ujl, ix.rps].reduce((a, j) => a + (isN(r[j]) ? r[j] : 0), 0) : (hasExt ? r[ix.ext] : null);
           return [gt ? 'Grand Total' : r[0]].concat(C ? [cnt[String(r[0]).toUpperCase()] ?? null] : [], cols.slice(1).map(j => r[j]), canSum || hasExt ? [tot] : []); });
         tb = { head, rows }; }
       const card = (ico, c, t, v, sub) => `<div class="kc kc2" style="--c:${c}"><div class="hd"><span class="ico">${ico}</span>${t}</div><b style="${isN(v) && v < 0 ? 'color:#c8371e' : ''}">${v == null ? '–' : t === 'Titik PJU' ? fmt(v) : fmtRp(v)}</b><span class="d mut">${sub}</span></div>`;
-      const cards = [titik != null ? card('💡', '#0b7fc0', 'Titik PJU', titik, 'akan dimeterisasi') : '', inv != null ? card('🧾', '#7a4cc2', 'Investasi', inv, isN(inv) ? 'Rp ' + fmt(inv) : '') : '',
+      // kotak KONDISI EKSISTING / RENCANA (sheet per pelanggan, mis. SALEPPA)
+      const B = R.box; let boxT = null, bCards = '', bNote = '';
+      if (B) { const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : '', bc = re => B.head.findIndex(h => re.test(h)), iY = bc(/SETAHUN|TAHUNAN/), lastN = x => { const ns = x ? x.v.filter(isN) : []; return ns.length ? ns[ns.length - 1] : null; };
+        const brow = re => B.rows.find(x => re.test(x.lab)), bE = brow(/EKSISTING/), bR = brow(/RENCANA/), bS = B.rows.find(x => /^SAVING$/i.test(x.lab.trim())), bSI = brow(/SAVING\s*-\s*INVESTASI/);
+        const at = (x, i) => x && i >= 0 && isN(x.v[i]) ? x.v[i] : null, eY = at(bE, iY), rY = at(bR, iY), sY = at(bS, iY) ?? (eY != null && rY != null ? eY - rY : null), sI = lastN(bSI);
+        const hLab = h => { const u = String(h).toUpperCase(); return u === 'DAYA' ? 'Daya (VA)' : u === 'JN' ? 'JN (jam nyala)' : cap(h) + (/REKENING|INVESTASI|SAVING/.test(u) ? ' (Rp)' : ''); };
+        const seen = {}, rLab = l => { const ps = l.split(' · '), kk = ps.find(x => /KONDISI/i.test(x)), rest = ps.filter(x => x !== kk).map(x => /^NON$/i.test(x) ? 'non meter' : x.toLowerCase()); let t = kk ? cap(kk) + (rest.length ? ' (' + rest.join(', ') + ')' : '') : cap(l); seen[t] = (seen[t] || 0) + 1; return seen[t] > 1 ? t + ' ' + seen[t] : t; };
+        const bt = { head: ['Kondisi'].concat(B.head.map(hLab)), rows: B.rows.map(x => [rLab(x.lab)].concat(x.v)) };
+        boxT = bt;
+        const gtT = tb && tb.rows.find(r => /^GRAND\s*TOTAL$/i.test(String(r[0]))), iT = tb ? tb.head.lastIndexOf('Total biaya (Rp)') : -1, biaya = gtT && iT >= 0 && isN(gtT[iT]) ? gtT[iT] : null;
+        bCards = [titik != null ? card('💡', '#0b7fc0', 'Titik PJU', titik, 'akan dimeterisasi') : '', biaya != null ? card('🧾', '#7a4cc2', 'Biaya meterisasi', biaya, 'BP + UJL + SLO + SR') : '',
+          eY != null ? card('📄', '#c8371e', 'Rekening setahun sekarang', eY, 'tanpa meter · Rp ' + fmt(eY)) : '', rY != null ? card('🔌', '#d98a00', 'Rekening setahun setelah meter', rY, 'Rp ' + fmt(rY)) : '',
+          sY != null ? card('📈', sY < 0 ? '#c8371e' : '#1f8a4c', 'Hemat setahun', sY, 'rekening sekarang − setelah meter') : '', sI != null ? card('💰', sI < 0 ? '#c8371e' : '#1f8a4c', 'Hemat setahun − investasi', sI, 'Rp ' + fmt(sI)) : ''].join('');
+        // investasi yang dipakai sheet untuk baris SAVING-INVESTASI; bila beda dengan total biaya per cluster, ditulis terang
+        const invS = sY != null && sI != null ? sY - sI : null; if (invS != null && biaya != null && Math.abs(invS - biaya) > 1) bNote = `Catatan: di sheet ${esc(R.sn || '')}, hemat setahun − investasi memakai investasi ${fmtRp(invS)} (Rp ${fmt(invS)}), sedangkan total biaya per cluster ${fmtRp(biaya)} (Rp ${fmt(biaya)}).`; }
+      const cards = B ? bCards : [titik != null ? card('💡', '#0b7fc0', 'Titik PJU', titik, 'akan dimeterisasi') : '', inv != null ? card('🧾', '#7a4cc2', 'Investasi', inv, isN(inv) ? 'Rp ' + fmt(inv) : '') : '',
         eksT != null ? card('📄', '#c8371e', 'Rekening setahun sekarang', eksT, 'tanpa meter · Rp ' + fmt(eksT)) : '', renT != null ? card('🔌', '#d98a00', 'Rekening setahun setelah meter', renT, 'Rp ' + fmt(renT)) : '',
         ...sv.map((v, i) => v != null ? card(i ? '📈' : '💰', v < 0 ? '#c8371e' : '#1f8a4c', 'Saving tahun ' + (i + 1), v, i ? 'hemat rekening setahun' : 'hemat setahun dikurangi investasi') : '')].join('');
       const ctr = html => `<div style="display:flex;justify-content:center;margin-top:6px"><div class="tbl rabT" style="width:fit-content;max-width:100%;max-height:none">${html}</div></div>`;
-      const tHtml = t => ctr(`<table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''} style="white-space:normal;min-width:${j ? 90 : 70}px">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => { const gt = /^GRAND\s*TOTAL$/i.test(String(r[0])); return `<tr${gt ? ' class="gt"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${j && (v == null || v === '') ? '<span class="mut">–</span>' : rv(v)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`);
+      const tHtml = t => ctr(`<table><thead><tr>${t.head.map((h, j) => `<th${j ? ' class="n"' : ''} style="white-space:normal;min-width:${j ? 90 : 70}px">${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => { const gt = /^(GRAND\s*TOTAL|SAVING)/i.test(String(r[0])); return `<tr${gt ? ' class="gt"' : ''}>${r.map((v, j) => `<td${j ? ' class="n"' : ''}>${j && (v == null || v === '') ? '<span class="mut">–</span>' : rv(v)}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`);
       const h4 = (t, sub) => `<h3 style="font-size:16px;text-align:center;margin:18px 0 0">${t}</h3>${sub ? `<p class="sm mut" style="text-align:center;margin:2px 0 0">${sub}</p>` : ''}`;
-      return `<section class="panel rabP" style="margin:14px auto 0;max-width:1180px"><h3 style="text-align:center;font-size:19px">RAB meterisasi PJU · Kab. ${k === 'Polman' ? 'Polewali Mandar' : 'Majene'}</h3><p class="sm mut" style="text-align:center;margin:2px 0 10px">Dari sheet Skema 1 ${esc(k)}: biaya pasang meter per cluster dan perkiraan penghematan rekening.</p>
-        ${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR. Sel kosong ditandai –.') + `<p class="sm mut swipe">Geser tabel ke samping untuk melihat semua kolom →</p>` + tHtml(tb) : h4('Biaya per cluster') + `<div class="rabMiss">Tabel biaya per cluster${C ? '' : ' dan jumlah titik per cluster'} belum bisa dibaca${d.sheetErr ? `. Google Sheet PJU 32930 belum bisa dibaca (${esc(d.sheetErr)}): bagikan sheet itu sebagai <b>Siapa saja yang memiliki link · Pelihat</b>, lalu muat ulang halaman` : ''}. Data unggahan${d.rabInfo && d.rabInfo.at ? ' terakhir (' + esc(new Date(d.rabInfo.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ')' : ' terakhir (sebelum 12 Des pukul 10.53 WITA)'} juga belum memuatnya. Saat file <b>PJU 32930.xlsx</b> diunggah di <b>Admin › Olah data Excel</b>, baris log PJU menyebut jumlah cluster yang terbaca; setelah itu tekan Simpan.</div>`}
-        ${cards ? `<div class="kgrid" style="margin-top:14px">${cards}</div>` : ''}${sv[0] != null && eksT != null ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Hemat setahun = rekening sekarang − rekening setelah meter. Saving tahun 1 sudah dikurangi investasi.</p>` : ''}
+      // judul untuk RAB satu pelanggan (sheet per IDPEL)
+      const P1 = pid && idAll.find(r => r.i === pid), tc = t => String(t || '').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase()).replace(/\bPju\b/g, 'PJU');
+      const ttl = pid ? `RAB meterisasi PJU · ${esc(P1 ? tc(P1.nm) : 'IDPEL ' + pid)}${P1 && P1.pnj ? ' (' + esc(tc(P1.pnj)) + ')' : ''}` : `RAB meterisasi PJU · Kab. ${k === 'Polman' ? 'Polewali Mandar' : 'Majene'}`;
+      const sub = pid ? `IDPEL ${esc(pid)} · dari sheet ${esc(R.sn || '')}: biaya pasang meter per cluster dan perkiraan penghematan rekening pelanggan ini.` : `Dari sheet Skema 1 ${esc(k)}: biaya pasang meter per cluster dan perkiraan penghematan rekening.`;
+      const info = P1 ? `<div style="display:flex;justify-content:center"><div class="tbl rabT" style="width:fit-content;max-width:100%"><table><thead><tr><th>IDPEL</th><th>Kode unit</th><th>Nama</th><th>NAMAPNJ</th><th>Tarif</th><th class="n">Daya (VA)</th><th class="n">Tagihan bulanan</th><th>Meterisasi</th><th class="n">BP existing</th><th class="n">UJL existing</th></tr></thead><tbody><tr><td>${esc(P1.i)}</td><td>${esc(P1.u)}</td><td>${esc(P1.nm)}</td><td>${esc(P1.pnj)}</td><td>${esc(P1.tf)}</td><td class="n">${fmt(P1.daya)}</td><td class="n">${fmt(P1.tg)}</td><td>${esc(P1.met)}</td><td class="n">${fmt(P1.bp)}</td><td class="n">${fmt(P1.ujl)}</td></tr></tbody></table></div></div>` : '';
+      const nLab = l => { const t = l.toLowerCase().replace(/\b(ujl|pju|sr|bp|slo|va)\b/g, w => w.toUpperCase()).replace(/\bkwh\b/g, 'kWh'); return t.charAt(0).toUpperCase() + t.slice(1); };
+      const noteTxt = ((R.note || []).length ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Dasar hitung di sheet: ${R.note.map(([l, v]) => esc(nLab(l)) + ' ' + rv(v)).join(' · ')}</p>` : '') + (bNote ? `<p class="sm" style="text-align:center;margin:6px auto 0;max-width:760px;color:#b06a00">${bNote}</p>` : '');
+      return `<section class="panel rabP" style="margin:14px auto 0;max-width:1180px${pid ? ';border-top:4px solid #0b7fc0' : ''}"><h3 style="text-align:center;font-size:19px">${ttl}</h3><p class="sm mut" style="text-align:center;margin:2px 0 10px">${sub}</p>
+        ${info}${tb ? h4('Biaya per cluster', 'Total biaya = BP + UJL + SLO + biaya SR. Sel kosong ditandai –.' + (hargaTxt ? ' Harga dipakai: ' + hargaTxt + '.' : '')) + `<p class="sm mut swipe">Geser tabel ke samping untuk melihat semua kolom →</p>` + tHtml(tb) : h4('Biaya per cluster') + `<div class="rabMiss">Tabel biaya per cluster${C ? '' : ' dan jumlah titik per cluster'} belum bisa dibaca${d.sheetErr ? `. Google Sheet PJU 32930 belum bisa dibaca (${esc(d.sheetErr)}): bagikan sheet itu sebagai <b>Siapa saja yang memiliki link · Pelihat</b>, lalu muat ulang halaman` : ''}. Data unggahan${d.rabInfo && d.rabInfo.at ? ' terakhir (' + esc(new Date(d.rabInfo.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + ')' : ' terakhir (sebelum 12 Des pukul 10.53 WITA)'} juga belum memuatnya. Saat file <b>PJU 32930.xlsx</b> diunggah di <b>Admin › Olah data Excel</b>, baris log PJU menyebut jumlah cluster yang terbaca; setelah itu tekan Simpan.</div>`}
+        ${cards ? `<div class="kgrid" style="margin-top:14px">${cards}</div>` : ''}${boxT ? h4('Rekening sekarang dan setelah meterisasi', 'Angka dari kotak kondisi eksisting dan rencana di sheet ' + esc(R.sn || '') + '.') + tHtml(boxT) : ''}${noteTxt}${!B && sv[0] != null && eksT != null ? `<p class="sm mut" style="text-align:center;margin:8px 0 0">Hemat setahun = rekening sekarang − rekening setelah meter. Saving tahun 1 sudah dikurangi investasi.</p>` : ''}
 </section>`; };
-    const RI = d.rabInfo, fnd = { pivot: 'biaya per cluster', count: 'titik per cluster', skema: 'kotak skema' };
+    const RI = d.rabInfo, fnd = { pivot: 'biaya per cluster', count: 'titik per cluster', skema: 'kotak skema', box: 'kotak kondisi eksisting / rencana' };
     const riList = RI ? RI.sheets.map(x => `<li>${esc(x.sn)}: ${x.found.length ? x.found.map(f => fnd[f]).join(', ') + (x.kab ? ' → ' + esc(x.kab) : ' → kabupaten tidak dikenali') : 'tidak ada tabel RAB'}</li>`).join('') : '';
     const rabWhy = !RI ? `Unggahan terakhir dibuat dengan versi halaman lama, jadi tabel RAB belum ikut terbaca. Muat ulang halaman (tutup lalu buka lagi, atau Ctrl+F5) sampai tulisan versi di bawah muncul, lalu unggah ulang <b>PJU 32930.xlsx</b> di <b>Admin › Olah data Excel</b> dan Simpan.`
       : `Unggahan terakhir (${esc(String(RI.at || '').slice(0, 16).replace('T', ' '))} UTC) sudah dibaca, tapi tabel RAB ${d.rab ? 'kabupaten ini' : ''} tidak ditemukan. Hasil pemeriksaan tiap sheet:<ul class="sm" style="margin:4px 0 0 18px">${riList}</ul>Kirim foto layar bagian ini ke Claude.`;
     const rabMiss = ['Majene', 'Polman'].filter(k => (PJUK === 'Semua' || PJUK === k) && !(d.rab && d.rab[k]));
     const rabNote = rabMiss.length ? `<section class="panel" style="margin-top:12px"><h3>RAB meterisasi PJU · ${rabMiss.join(' & ')}</h3><p class="sm mut" style="margin:4px 0 0">${rabWhy}</p><p class="sm mut" style="margin:6px 0 0">Versi pembaca: ${RABV}</p></section>` : '';
-    const rabHtml = !d.rab ? rabNote
-      : rabNote + rabKabs.map(rabSec).join('');
+    // RAB per pelanggan (mis. sheet SALEPPA = IDPEL 329300037442) tampil di bawah RAB kabupatennya
+    const kabOfId = pid => (idAll.find(r => r.i === pid) || { kab: 'Majene' }).kab;
+    const rabIdHtml = k => Object.entries(d.rabId || {}).filter(([pid]) => kabOfId(pid) === k).map(([pid, R]) => rabSec(k, R, pid)).join('');
+    const rabHtml = rabNote + (PJUK === 'Semua' ? ['Majene', 'Polman'] : [PJUK]).map(k => (rabKabs.includes(k) ? rabSec(k) : '') + rabIdHtml(k)).join('');
     const kabNote = geoN ? `<p class="sm mut" style="margin:6px 0 0">Wilayah tiap titik ditentukan dari koordinat GPS (batas Kabupaten Majene): Majene ${fmt(all.filter(r => r.kab === 'Majene').length)} titik, Polman ${fmt(all.filter(r => r.kab === 'Polman').length)} titik.${mvUP || mvUM ? ` Kolom UNIT tidak cocok dengan koordinat pada ${mvUP ? fmt(mvUP) + ' titik (UNIT Polman, lokasi Majene)' : ''}${mvUP && mvUM ? ' dan ' : ''}${mvUM ? fmt(mvUM) + ' titik (UNIT Majene, lokasi Polman)' : ''}; yang dipakai koordinatnya.` : ''}${geoN < all.length ? ` ${fmt(all.length - geoN)} titik tanpa koordinat memakai kolom UNIT.` : ''}</p>` : '';
     if (isSv) {
       // titik yang sudah meterisasi / dibongkar (dicatat dari detail titik) tidak dihitung lagi sebagai non-meter
