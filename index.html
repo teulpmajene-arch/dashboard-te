@@ -2439,7 +2439,7 @@ const pjuOff = r => r.st === 'meter' || r.st === 'bongkar';
 // panjang PJG.run meter, dan susut tegangan di lampu terjauh paling besar PJG.du % (kabel NFA2X 2×PJG.kab mm², 1 fasa 230 V).
 // Meter = yang terkecil dari 900 / 2.200 / 3.500 VA yang 80%-nya cukup (2.200 dan 900 VA paling banyak 18 titik), diletakkan di titik
 // yang membuat susut tegangan ke lampu terjauh paling kecil (tengah beban).
-const PJG = { on: false, cap: 25, basis: 'w', gap: 400, run: 500, du: 5, kab: 16, bar: true };
+const PJG = { on: false, cap: 25, basis: 'w', gap: 400, run: 500, du: 5, kab: 16, bar: true, rek: 'beban' };
 const PJG_RATE = 0.8, PJG_M = [[900, 18], [2200, 18], [3500, null]], PJG_V = 230;
 // tahanan penghantar aluminium NFA2X per km (katalog, 20 °C)
 const PJG_R = { 10: 3.08, 16: 1.91, 25: 1.20, 35: 0.868 };
@@ -2560,7 +2560,12 @@ function pjgHarga(R) {
   const rows = P.rows.filter(r => !/^GRAND\s*TOTAL$/i.test(String(r[0]))), num = (r, k) => ix[k] >= 0 && typeof r[ix[k]] === 'number' ? r[ix[k]] : null;
   const h = { bp: md(rows.map(r => num(r, 'bp') / num(r, 'dy'))), uj: md(rows.map(r => num(r, 'uj') / num(r, 'dy'))), sr: md(rows.map(r => num(r, 'rps') / num(r, 'srm'))),
     srT: md(rows.map(r => num(r, 'srm') / (+cnt[String(r[0]).toUpperCase()] || NaN))) };
-  ['bp', 'uj', 'sr', 'srT'].forEach(k => { if (h[k] != null) h[k] = Math.round(h[k] * 100) / 100; }); return h;
+  ['bp', 'uj', 'sr', 'srT'].forEach(k => { if (h[k] != null) h[k] = Math.round(h[k] * 100) / 100; });
+  // jam nyala dan Rp/kWh dari kotak SKEMA METERISASI di sheet yang sama (judul kolom JAM NYALA · RP/KWH, angka di baris di bawahnya)
+  const SG = R.skema && R.skema.grid || [];
+  for (let i = 0; i < SG.length && h.jn == null; i++) { const g = SG[i], ij = g.findIndex(v => /JAM\s*NYALA|^JN$/i.test(String(v ?? '').trim())), ik = g.findIndex(v => /RP\s*\/?\s*KWH/i.test(String(v ?? '')));
+    if (ij < 0 || ik < 0) continue; for (let k = i + 1; k < SG.length; k++) { const a = SG[k][ij], b = SG[k][ik]; if (typeof a === 'number' && typeof b === 'number' && a > 0 && a <= 744 && b >= 100 && b <= 20000) { h.jn = a; h.kwh = b; break; } } }
+  return h;
 }
 const PJG_COL = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa5a5', '#f032e6', '#7a8a00', '#c2185b', '#008080', '#9a6324', '#800000', '#2f4f4f', '#000075', '#b8860b'];
 let PJG_CTX = null;
@@ -2586,7 +2591,9 @@ function pjgRender() {
   const R = pjgCalc(), h = R.h, sel = (id, v, opts) => `<select id="${id}" style="width:auto">${opts.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
   const M = [900, 2200, 3500], cnt = I => { const c = { 900: 0, 2200: 0, 3500: 0 }; I.groups.forEach(g => c[g.mtr]++); return c; };
   const rab = I => { const c = cnt(I), va = I.groups.reduce((a, g) => a + g.mtr, 0), bp = h && h.bp ? va * h.bp : null, uj = h && h.uj ? va * h.uj : null, srm = h && h.srT ? I.n * h.srT : null, rps = srm != null && h.sr ? srm * h.sr : null;
-    return { c, m: I.groups.length, va, bp, uj, srm, rps, tot: [bp, uj, rps].every(v => v != null) ? bp + uj + rps : null }; };
+    const tot = [bp, uj, rps].every(v => v != null) ? bp + uj + rps : null, now = I.x.tg > 0 ? I.x.tg : null, nw = h && h.jn && h.kwh ? (PJG.rek === 'beban' ? I.va : va) * h.jn * h.kwh / 1000 : null;
+    const hm = now != null && nw != null ? now - nw : null;
+    return { c, m: I.groups.length, va, bp, uj, srm, rps, tot, now, nw, hm, hy: hm != null ? hm * 12 : null, bm: tot != null && hm > 0 ? tot / hm : null }; };
   const T = R.ids.map(I => ({ I, r: rab(I) })), sum = k => T.reduce((a, t) => a + (t.r[k] || 0), 0), all = k => T.every(t => t.r[k] != null);
   const n0 = v => v == null ? '<span class="mut">–</span>' : fmt(v), nm = x => esc(x.nm || x.u);
   const sk = R.skip, skTxt = [sk.nolamp ? fmt(sk.nolamp) + ' titik tanpa lampu' : '', sk.off ? fmt(sk.off) + ' titik sudah meterisasi atau dibongkar' : '', sk.nogps ? fmt(sk.nogps) + ' titik tanpa koordinat' : '', sk.noid ? fmt(sk.noid) + ' titik di wilayah Majene yang kolom UNIT-nya unit Polman' : ''].filter(Boolean);
@@ -2611,12 +2618,19 @@ function pjgRender() {
     <div class="tbl" style="margin-top:8px"><table><thead><tr><th>IDPEL</th><th>Nama</th><th class="n">Jumlah meter</th><th class="n">Daya (VA)</th><th class="n">BP</th><th class="n">UJL + SLO</th><th class="n">SR (m)</th><th class="n">Biaya SR</th><th class="n">Total biaya</th></tr></thead><tbody>
       ${T.map(({ I, r }) => `<tr><td>${esc(I.x.i)}</td><td>${nm(I.x)}</td><td class="n">${fmt(r.m)}</td><td class="n">${fmt(r.va)}</td><td class="n">${n0(r.bp)}</td><td class="n">${n0(r.uj)}</td><td class="n">${n0(r.srm)}</td><td class="n">${n0(r.rps)}</td><td class="n"><b>${n0(r.tot)}</b></td></tr>`).join('')}
       <tr class="gt"><td>Total Majene</td><td></td><td class="n">${fmt(sum('m'))}</td><td class="n">${fmt(sum('va'))}</td>${['bp', 'uj', 'srm', 'rps', 'tot'].map(k => `<td class="n">${all(k) ? fmt(sum(k)) : '<span class="mut">–</span>'}</td>`).join('')}</tr></tbody></table></div>
+    <h3 style="font-size:15px;margin:16px 0 0">Hemat rekening dan balik modal per IDPEL</h3>
+    <p class="sm mut" style="margin:2px 0 0">Rekening sekarang = tagihan bulanan IDPEL (sheet Skema 1). Rekening setelah meter = ${PJG.rek === 'beban' ? 'beban lampu kelompok' : 'daya kWh meter terpasang'} × ${h && h.jn ? fmt(h.jn) + ' jam nyala' : 'jam nyala (belum terbaca)'} sebulan × ${h && h.kwh ? 'Rp ' + fmt(h.kwh, 2) + '/kWh' : 'tarif (belum terbaca)'}; jam nyala dan tarif dari kotak Skema Meterisasi PJU di sheet SKEMA MAJENE 1${PJG.rek === 'beban' ? '' : ' (kotak rencana di sheet juga memakai daya terpasang)'}. Hemat setahun = hemat sebulan × 12. Balik modal = total RAB ÷ hemat sebulan. BP dan UJL yang sudah dibayar sekarang belum diperhitungkan.</p>
+    <div class="row2" style="margin-top:6px"><label class="sm">Rekening setelah meter dihitung dari ${sel('pjgRek', PJG.rek, [['beban', 'beban lampu (pemakaian nyata)'], ['meter', 'daya kWh meter terpasang (cara kotak rencana di sheet)']])}</label></div>
+    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>IDPEL</th><th>Nama</th><th class="n">Rekening sekarang / bulan</th><th class="n">Rekening setelah meter / bulan</th><th class="n">Hemat / bulan</th><th class="n">Hemat / tahun</th><th class="n">Total RAB</th><th class="n">Balik modal</th></tr></thead><tbody>
+      ${T.map(({ I, r }) => `<tr><td>${esc(I.x.i)}</td><td>${nm(I.x)}</td><td class="n">${n0(r.now)}</td><td class="n">${n0(r.nw)}</td><td class="n"${r.hm < 0 ? ' style="color:#c8371e"' : ''}>${n0(r.hm)}</td><td class="n"${r.hy < 0 ? ' style="color:#c8371e"' : ''}>${n0(r.hy)}</td><td class="n">${n0(r.tot)}</td><td class="n"><b>${r.bm != null ? fmt(r.bm, 1) + ' bulan' : r.hm != null && r.hm <= 0 ? 'tidak balik modal' : '<span class="mut">–</span>'}</b></td></tr>`).join('')}
+      ${(() => { const ok = k => T.every(t => t.r[k] != null), S = k => T.reduce((a, t) => a + (t.r[k] || 0), 0), hm = ok('hm') ? S('hm') : null, tot = ok('tot') ? S('tot') : null;
+        return `<tr class="gt"><td>Total Majene</td><td></td><td class="n">${ok('now') ? fmt(S('now')) : '–'}</td><td class="n">${ok('nw') ? fmt(S('nw')) : '–'}</td><td class="n">${n0(hm)}</td><td class="n">${hm != null ? fmt(hm * 12) : '–'}</td><td class="n">${n0(tot)}</td><td class="n"><b>${tot != null && hm > 0 ? fmt(tot / hm, 1) + ' bulan' : '–'}</b></td></tr>`; })()}</tbody></table></div>
     ${T.map(({ I }) => `<details style="margin-top:10px"><summary><b>${nm(I.x)}</b> · IDPEL ${esc(I.x.i)} · ${fmt(I.groups.length)} kelompok</summary><div class="tbl" style="margin-top:6px"><table><thead><tr><th>Kelompok</th><th class="n">Titik</th><th class="n">Beban (VA)</th><th class="n">Meter (VA)</th><th class="n">% beban</th><th class="n">Kabel terpanjang (m)</th><th class="n">Susut tegangan</th><th>Letak meter</th><th></th></tr></thead><tbody>
       ${I.groups.map(g => `<tr><td>${esc(g.code)}</td><td class="n">${fmt(g.n)}</td><td class="n">${fmt(g.va)}</td><td class="n">${fmt(g.mtr)}</td><td class="n">${fmt(g.pct, 0)}%</td><td class="n">${fmt(g.far)}</td><td class="n">${fmt(g.du, 1)}%</td><td>${esc(g.m.r.a || '-')} <span class="sm mut">${g.m.lat.toFixed(5)}, ${g.m.lon.toFixed(5)}</span></td><td><button class="sm" data-pjg="${esc(g.code)}">Lihat di peta</button></td></tr>`).join('')}</tbody></table></div></details>`).join('')}`;
   const re = () => { pjgRender(); pjgMap(true); };
   $('#pjgOn').onchange = e => { PJG.on = e.target.checked; pjgMap(true); };
   $('#pjgCap').onchange = e => { PJG.cap = +e.target.value; re(); }; $('#pjgBas').onchange = e => { PJG.basis = e.target.value; re(); }; $('#pjgGap').onchange = e => { PJG.gap = +e.target.value; re(); };
-  $('#pjgRun').onchange = e => { PJG.run = +e.target.value; re(); }; $('#pjgDu').onchange = e => { PJG.du = +e.target.value; re(); }; $('#pjgKab').onchange = e => { PJG.kab = +e.target.value; re(); }; $('#pjgBar').onchange = e => { PJG.bar = e.target.checked; re(); };
+  $('#pjgRun').onchange = e => { PJG.run = +e.target.value; re(); }; $('#pjgDu').onchange = e => { PJG.du = +e.target.value; re(); }; $('#pjgKab').onchange = e => { PJG.kab = +e.target.value; re(); }; $('#pjgBar').onchange = e => { PJG.bar = e.target.checked; re(); }; $('#pjgRek').onchange = e => { PJG.rek = e.target.value; pjgRender(); };
   el.onclick = e => { const b = e.target.closest('button[data-pjg]'); if (!b || !pjuMap) return; const g = PJG_LAST.ids.flatMap(I => I.groups).find(x => x.code === b.dataset.pjg); if (!g) return;
     if (!PJG.on) { PJG.on = true; $('#pjgOn').checked = true; pjgMap(false); } else if (!g.mk) pjgMap(false);
     $('#pjuMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); pjuMap.setView([g.m.lat, g.m.lon], 17); setTimeout(() => g.mk && g.mk.openPopup(), 350); };
@@ -2624,7 +2638,7 @@ function pjgRender() {
     const P = R.ids.flatMap(I => I.groups.flatMap(g => g.pts.map(p => [g.code, I.x.i, p.r.a || '', p.r.j || '', p.r.d || 0, p.va, p.est ? 'ditaksir' : '', p.lat, p.lon, p === g.m ? 'YA' : ''])));
     xlsDownload('PJU_kelompok_kWh_Majene.xlsx', [['Kelompok', 'IDPEL', 'Nama', 'Jumlah titik', 'Beban (VA)', 'Daya meter (VA)', '% beban', 'Kabel terpanjang dari meter (m)', 'Susut tegangan (%)', 'Jaringan antar titik (m)', 'Lintang meter', 'Bujur meter', 'Alamat meter']].concat(G), 'Kelompok meter',
       [['Titik', [['Kelompok', 'IDPEL', 'Alamat', 'Jenis lampu', 'Daya (W)', 'Beban dihitung (VA)', 'Catatan', 'Lintang', 'Bujur', 'Letak kWh meter']].concat(P)],
-       ['RAB', [['IDPEL', 'Nama', 'Meter 900', 'Meter 2200', 'Meter 3500', 'Jumlah meter', 'Daya (VA)', 'BP', 'UJL + SLO', 'SR (m)', 'Biaya SR', 'Total biaya']].concat(T.map(({ I, r }) => [I.x.i, I.x.nm || I.x.u, r.c[900], r.c[2200], r.c[3500], r.m, r.va, r.bp ?? '', r.uj ?? '', r.srm ?? '', r.rps ?? '', r.tot ?? '']))]]); };
+       ['RAB', [['IDPEL', 'Nama', 'Meter 900', 'Meter 2200', 'Meter 3500', 'Jumlah meter', 'Daya (VA)', 'BP', 'UJL + SLO', 'SR (m)', 'Biaya SR', 'Total biaya', 'Rekening sekarang / bulan', 'Rekening setelah meter / bulan', 'Hemat / bulan', 'Hemat / tahun', 'Balik modal (bulan)']].concat(T.map(({ I, r }) => [I.x.i, I.x.nm || I.x.u, r.c[900], r.c[2200], r.c[3500], r.m, r.va, r.bp ?? '', r.uj ?? '', r.srm ?? '', r.rps ?? '', r.tot ?? '', r.now ?? '', r.nw != null ? Math.round(r.nw) : '', r.hm != null ? Math.round(r.hm) : '', r.hy != null ? Math.round(r.hy) : '', r.bm != null ? Math.round(r.bm * 10) / 10 : '']))]]); };
 }
 // penanda khusus titik yang sudah meterisasi: cyan terang, tepi putih tebal + garis gelap, tanda centang, selalu di atas titik lain
 const PJMET_SW = '<span style="display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#00c2ef;border:2px solid #fff;box-shadow:0 0 0 1.5px #062a3a;color:#062a3a;font-size:10px;font-weight:900;line-height:1;vertical-align:-3px">✓</span>';
