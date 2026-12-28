@@ -2446,7 +2446,7 @@ const pjuOff = r => r.st === 'meter' || r.st === 'bongkar';
 // panjang PJG.run meter, dan susut tegangan di lampu terjauh paling besar PJG.du % (kabel NFA2X 2×PJG.kab mm², 1 fasa 230 V).
 // Meter = yang terkecil dari 900 / 2.200 / 3.500 VA yang 80%-nya cukup (2.200 dan 900 VA paling banyak 18 titik), diletakkan di titik
 // yang membuat susut tegangan ke lampu terjauh paling kecil (tengah beban).
-const PJG = { on: true, cap: 25, basis: 'w', gap: 400, run: 500, du: 5, kab: 16, bar: true, rek: 'beban' };
+const PJG = { on: true, cap: 25, basis: 'w', gap: 400, run: 800, du: 5, kab: 16, bar: true, rek: 'beban', jarak: 300 };
 const PJG_RATE = 0.8, PJG_M = [[900, 18], [2200, 18], [3500, null]], PJG_V = 230;
 // tahanan penghantar aluminium NFA2X per km (katalog, 20 °C)
 const PJG_R = { 10: 3.08, 16: 1.91, 25: 1.20, 35: 0.868 };
@@ -2504,8 +2504,8 @@ function pjuGroups(recs, idL, o) {
       if (par[v] >= 0 && best[v] <= o.gap) { adj[v].push([par[v], best[v]]); adj[par[v]].push([v, best[v]]); }
       for (let i = 0; i < n; i++) if (!inT[i]) { const dd = pjgDist(P[v], P[i]); if (dd < best[i] && !(dd <= o.gap && B && pjgCross(P[v], P[i], B))) { best[i] = dd; par[i] = v; } } }
     // nilai satu kelompok (anggota = subpohon terhubung): letak meter terbaik, susut tegangan terbesar, kabel terpanjang dari meter
-    const ev = m => { const set = new Set(m); let bst = null;
-      for (const c of m) { const ord = [c], pa = new Map([[c, -1]]), dist = new Map([[c, 0]]);
+    const ev = (m, cs) => { const set = new Set(m); let bst = null;
+      for (const c of (cs || m)) { const ord = [c], pa = new Map([[c, -1]]), dist = new Map([[c, 0]]);
         for (let i = 0; i < ord.length; i++) { const v = ord[i]; for (const [u, dd] of adj[v]) if (set.has(u) && !pa.has(u)) { pa.set(u, v); dist.set(u, dist.get(v) + dd); ord.push(u); } }
         const down = new Map(); for (let i = ord.length - 1; i >= 0; i--) { const v = ord[i]; down.set(v, (down.get(v) || 0) + P[v].va); const p = pa.get(v); if (p >= 0) down.set(p, (down.get(p) || 0) + down.get(v)); }
         const du = new Map([[c, 0]]); let mx = 0, run = 0;
@@ -2533,7 +2533,8 @@ function pjuGroups(recs, idL, o) {
       const set = new Set(m); let bestS = null;
       for (const v of m) for (const [u] of adj[v]) { if (v >= u || !set.has(u)) continue;
         const cut = new Set(m), A = [v], sA = new Set([v]); for (let i = 0; i < A.length; i++) for (const [w] of adj[A[i]]) if (cut.has(w) && !sA.has(w) && !(A[i] === v && w === u)) { sA.add(w); A.push(w); }
-        const B = m.filter(w => !sA.has(w)), eA = ev(A), eB = ev(B), sc = Math.max(eA.du / o.du, eA.run / o.run, eB.du / o.du, eB.run / o.run);
+        // potongan terbaik: satu bagian sudah memenuhi batas dan sebesar mungkin (kelompok penuh, sisanya diproses lagi); bila belum ada, yang paling seimbang
+        const B = m.filter(w => !sA.has(w)), eA = ev(A), eB = ev(B), oA = okE(eA), oB = okE(eB), sc = oA || oB ? -Math.max(oA ? A.length : 0, oB ? B.length : 0) : Math.max(eA.du / o.du, eA.run / o.run, eB.du / o.du, eB.run / o.run);
         if (!bestS || sc < bestS.sc) bestS = { sc, A, B }; }
       if (!bestS) { fin.push({ m, e }); continue; } q.push(bestS.A, bestS.B); }
     // 3) gabungkan kelompok bertetangga bila semua batas masih terpenuhi, mulai dari pasangan terkecil
@@ -2546,6 +2547,21 @@ function pjuGroups(recs, idL, o) {
         const m = G[a].m.concat(G[b].m), e = ev(m); if (!okE(e)) { tried.add(key); continue; }
         G[b].m.forEach(v => { gid[v] = a; }); G[a] = { m, c: m.length, va: G[a].va + G[b].va, e, on: true }; G[b].on = false; again = true; break; } }
     G = G.filter(g => g.on);
+    // 4) kurangi jumlah meter dan jaga jarak antar meter: kelompok yang berdekatan (titik terdekatnya ≤ jarak sambung, atau meternya
+    //    kurang dari o.jarak m) digabung bila semua batas masih terpenuhi, kelompok terkecil lebih dulu; bila belum bersambung, disambung lewat
+    //    pasangan titik terdekat yang tidak menyeberang sungai/jalan besar. Meter yang masih terlalu dekat digeser ke titik lain di kelompoknya.
+    { const reach = Math.max(o.gap, o.jarak || 0), tried = new Set(), key = g => g.m.length + ':' + Math.min(...g.m);
+      for (let again = true; again;) { again = false; const cand = [];
+        for (let a = 0; a < G.length; a++) for (let b = a + 1; b < G.length; b++) { const A = G[a], Bg = G[b]; if (!okN(A.c + Bg.c, A.va + Bg.va)) continue;
+          const md = pjgDist(P[A.e.c], P[Bg.e.c]); if (md > o.run * 2 + reach && !(md < o.jarak)) continue; cand.push([Math.min(A.c, Bg.c), md, a, b]); }
+        cand.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+        for (const [, md, a, b] of cand) { const A = G[a], Bg = G[b], k2 = key(A) + '|' + key(Bg); if (tried.has(k2)) continue; const sB = new Set(Bg.m); let lk = null;
+          if (!A.m.some(v => adj[v].some(([w]) => sB.has(w)))) { for (const v of A.m) for (const u of Bg.m) { const dd = pjgDist(P[v], P[u]); if (!lk || dd < lk[2]) lk = [v, u, dd]; }
+            if (!lk || lk[2] > reach || (B && pjgCross(P[lk[0]], P[lk[1]], B))) { tried.add(k2); continue; } adj[lk[0]].push([lk[1], lk[2]]); adj[lk[1]].push([lk[0], lk[2]]); }
+          const m = A.m.concat(Bg.m), e = ev(m); if (!okE(e)) { if (lk) { adj[lk[0]].pop(); adj[lk[1]].pop(); } tried.add(k2); continue; }
+          G[a] = { m, c: m.length, va: A.va + Bg.va, e, on: true }; G.splice(b, 1); again = true; break; } }
+      if (o.jarak > 0) for (const g of G) { const far = c => G.every(h => h === g || pjgDist(P[c], P[h.e.c]) >= o.jarak); if (far(g.e.c)) continue;
+        let bst = null; for (const c of g.m) { if (!far(c)) continue; const e = ev(g.m, [c]); if (okE(e) && (!bst || e.du < bst.du)) bst = e; } if (bst) g.e = bst; } }
     const abbr = (x.u || x.pnj || 'PJU').toUpperCase().replace(/^ULP\s*/, '').replace(/[^A-Z]/g, '').slice(0, 3);
     const res = G.map(g => { const M = g.m.map(v => P[v]), mt = P[g.e.c], mtr = pjgMeter(g.c, g.va, o.cap);
       const set = new Set(g.m), edges = []; g.m.forEach(v => adj[v].forEach(([u, dd]) => { if (v < u && set.has(u)) edges.push([P[v], P[u], dd]); }));
@@ -2574,6 +2590,8 @@ function pjgHarga(R) {
 }
 const PJG_COL = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0aa5a5', '#f032e6', '#7a8a00', '#c2185b', '#008080', '#9a6324', '#800000', '#2f4f4f', '#000075', '#b8860b'];
 let PJG_CTX = null;
+const pjgIcon = (c, z) => z >= 15 ? L.divIcon({ className: '', iconSize: [30, 20], iconAnchor: [15, 10], html: `<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:5px;font:700 10px/14px sans-serif;text-align:center;box-shadow:0 0 0 1px #0008">kWh</div>` })
+  : L.divIcon({ className: '', iconSize: [14, 14], iconAnchor: [7, 7], html: `<div style="width:10px;height:10px;background:${c};border:2px solid #fff;border-radius:2px;box-shadow:0 0 0 1px #000a"></div>` });
 function pjgCalc() { const C = PJG_CTX; if (!C) return null; const idU = new Set(C.idL.map(x => pjgUnit(x.u)));
   const R = pjuGroups(C.all.filter(r => idU.has(pjgUnit(r.u)) || r.kab === 'Majene'), C.idL, PJG); R.h = pjgHarga(C.rab);
   // trafo terdekat (garis lurus) dari data gardu yang diunggah
@@ -2586,11 +2604,13 @@ function pjgMap(fit) {
   for (const I of PJG_LAST.ids) for (const g of I.groups) { const c = PJG_COL[k++ % PJG_COL.length];
     g.edges.forEach(([a, b]) => L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { color: c, weight: 4, opacity: .75 }).addTo(lay));
     g.pts.forEach(p => { if (p !== g.m) L.circleMarker([p.lat, p.lon], { radius: 7, weight: 2, color: c, fill: false, interactive: false }).addTo(lay); });
-    const ic = L.divIcon({ className: '', iconSize: [30, 20], iconAnchor: [15, 10], html: `<div style="background:${c};color:#fff;border:2px solid #fff;border-radius:5px;font:700 10px/14px sans-serif;text-align:center;box-shadow:0 0 0 1px #0008">kWh</div>` });
+    const ic = pjgIcon(c, PJG_MAP.getZoom()); g.col = c;
     if (g.tr) { L.polyline([[g.m.lat, g.m.lon], [g.tr.lat, g.tr.lon]], { color: c, weight: 2, dashArray: '4 4', opacity: .9 }).addTo(lay);
       if (!trS.has(g.tr.g + g.tr.lat)) { trS.add(g.tr.g + g.tr.lat); L.marker([g.tr.lat, g.tr.lon], { icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11], html: '<div style="width:18px;height:18px;background:#222;color:#ffd400;border:2px solid #ffd400;border-radius:3px;font:700 12px/18px sans-serif;text-align:center">T</div>' }), zIndexOffset: 1500 }).bindTooltip(`Trafo ${esc(g.tr.g)} · ${esc(g.tr.a)}${g.tr.kva ? ' · ' + fmt(g.tr.kva) + ' kVA' : ''}`).addTo(lay); } }
     g.mk = L.marker([g.m.lat, g.m.lon], { icon: ic, zIndexOffset: 2000 }).bindTooltip(`${g.code} · ${fmt(g.mtr)} VA · ${fmt(g.n)} titik`).bindPopup(pjgPop(I, g)).addTo(lay); }
   PJG_LAYER = lay.addTo(PJG_MAP);
+  // diperkecil: penanda meter jadi titik berwarna supaya tidak bertumpuk; diperbesar (zoom ≥ 15): kotak bertulisan kWh
+  if (!PJG_MAP._pjgZ) { PJG_MAP._pjgZ = true; PJG_MAP.on('zoomend', () => { const z = PJG_MAP.getZoom(); if (PJG_LAST) PJG_LAST.ids.forEach(I => I.groups.forEach(g => { if (g.mk && g.col) g.mk.setIcon(pjgIcon(g.col, z)); })); }); }
   if (fit) { const ll = PJG_LAST.ids.flatMap(I => I.groups.map(g => [g.m.lat, g.m.lon])); if (ll.length) PJG_MAP.fitBounds(L.latLngBounds(ll).pad(0.05)); }
 }
 const pjgPop = (I, g) => `<b>${esc(g.code)}</b> · kWh meter ${fmt(g.mtr)} VA<br>IDPEL ${esc(I.x.i)} · ${esc(I.x.nm || I.x.u)}<br>${fmt(g.n)} titik lampu · beban ${fmt(g.va)} VA (${fmt(g.pct, 0)}% dari meter)<br>Kabel terpanjang dari meter ${fmt(g.far)} m (menyusuri titik) · susut tegangan ${fmt(g.du, 1)}%<br>Jaringan antar titik ±${fmt(g.len)} m<br>Trafo terdekat: ${g.tr ? `<b>${esc(g.tr.g)}</b> ${esc(g.tr.a)}${g.tr.kva ? ' · ' + fmt(g.tr.kva) + ' kVA' : ''}${g.tr.pen ? ' · penyulang ' + esc(g.tr.pen) : ''} · ±${fmt(g.tr.d)} m garis lurus` : 'belum ada data lokasi gardu'}<br>Letak meter: ${esc(g.m.r.a || '-')} (${g.m.lat.toFixed(6)}, ${g.m.lon.toFixed(6)})${g.est ? `<br><span style="color:#b06a00">${fmt(g.est)} titik dayanya kosong, ditaksir dari jenis lampu</span>` : ''}<br><a href="https://www.google.com/maps?q=${g.m.lat.toFixed(6)},${g.m.lon.toFixed(6)}" target="_blank" rel="noopener">Buka di Google Maps</a>`;
@@ -2607,19 +2627,22 @@ function pjgRender() {
     return { c, m: I.groups.length, va, bp, uj, srm, rps, tot, now, nw, hm, hy: hm != null ? hm * 12 : null, bm: tot != null && hm > 0 ? tot / hm : null }; };
   const T = R.ids.map(I => ({ I, r: rab(I) })), sum = k => T.reduce((a, t) => a + (t.r[k] || 0), 0), all = k => T.every(t => t.r[k] != null);
   const n0 = v => v == null ? '<span class="mut">–</span>' : fmt(v), nm = x => esc(x.nm || x.u);
+  const MM = R.ids.flatMap(I => I.groups.map(g => g.m)); let nClose = 0; if (PJG.jarak) for (let i = 0; i < MM.length; i++) for (let j = i + 1; j < MM.length; j++) if (pjgDist(MM[i], MM[j]) < PJG.jarak) nClose++;
   const sk = R.skip, skTxt = [sk.nolamp ? fmt(sk.nolamp) + ' titik tanpa lampu' : '', sk.off ? fmt(sk.off) + ' titik sudah meterisasi atau dibongkar' : '', sk.nogps ? fmt(sk.nogps) + ' titik tanpa koordinat' : '', sk.noid ? fmt(sk.noid) + ' titik di wilayah Majene yang kolom UNIT-nya unit Polman' : ''].filter(Boolean);
   const hTxt = h ? [h.bp ? 'BP Rp ' + fmt(h.bp) + '/VA' : 'BP belum terbaca', h.uj ? 'UJL + SLO Rp ' + fmt(h.uj) + '/VA' : 'UJL + SLO belum terbaca', h.sr ? 'SR Rp ' + fmt(h.sr) + '/m' : 'harga SR belum terbaca', h.srT ? fmt(h.srT, 1) + ' m SR per titik' : 'panjang SR per titik belum terbaca'].join(' · ') : '';
   el.innerHTML = `<div class="row2" style="justify-content:space-between;align-items:flex-start"><h3>🔌 Kelompok kWh meter per IDPEL</h3><button id="pjgXls">Unduh Excel</button></div>
-    <p class="sm mut" style="margin:4px 0 8px">Titik lampu dibagi per IDPEL menurut kolom UNIT (sama dengan kode unit IDPEL), lalu titik yang berdekatan disambung menurut koordinat GPS dan dipotong jadi kelompok. Tiap kelompok paling banyak ${PJG.cap} titik dan bebannya paling banyak 80% dari daya meter. Meter dipilih yang terkecil yang cukup: <b>900 VA</b> (beban ≤ 720 VA), <b>2.200 VA</b> (≤ 1.760 VA, paling banyak 18 titik), atau <b>3.500 VA</b> (≤ 2.800 VA). Kabel dari meter ke lampu terjauh, diukur menyusuri titik-titik di jalan, paling panjang ${fmt(PJG.run)} m, dan susut tegangan di lampu terjauh paling besar ${fmt(PJG.du)}% (dihitung dengan kabel NFA2X 2×${PJG.kab} mm², 1 fasa 230 V, beban tiap lampu di tiangnya). Kelompok yang melewati batas ini dibelah. kWh meter diletakkan di titik yang membuat susut tegangan ke lampu terjauh paling kecil. Titik yang jaraknya lebih dari ${fmt(PJG.gap)} m dari titik terdekat dibuat kelompok sendiri.${PJG.bar ? ' Kelompok juga tidak menyeberang sungai atau jalan besar (jalan nasional/provinsi) menurut peta OpenStreetMap; titik yang dekat (kurang dari ' + PJG_TOL + ' m) dengan jalan itu sendiri dianggap di pinggirnya, karena GPS bisa meleset beberapa meter.' : ''}</p>
+    <p class="sm mut" style="margin:4px 0 8px">Titik lampu dibagi per IDPEL menurut kolom UNIT (sama dengan kode unit IDPEL), lalu titik yang berdekatan disambung menurut koordinat GPS dan dipotong jadi kelompok. Tiap kelompok paling banyak ${PJG.cap} titik dan bebannya paling banyak 80% dari daya meter. Meter dipilih yang terkecil yang cukup: <b>900 VA</b> (beban ≤ 720 VA), <b>2.200 VA</b> (≤ 1.760 VA, paling banyak 18 titik), atau <b>3.500 VA</b> (≤ 2.800 VA). Kabel dari meter ke lampu terjauh, diukur menyusuri titik-titik di jalan, paling panjang ${fmt(PJG.run)} m, dan susut tegangan di lampu terjauh paling besar ${fmt(PJG.du)}% (dihitung dengan kabel NFA2X 2×${PJG.kab} mm², 1 fasa 230 V, beban tiap lampu di tiangnya). Kelompok yang melewati batas ini dibelah. kWh meter diletakkan di titik yang membuat susut tegangan ke lampu terjauh paling kecil. Titik yang jaraknya lebih dari ${fmt(PJG.gap)} m dari titik terdekat dibuat kelompok sendiri. Supaya jumlah meter sedikit, kelompok diisi sampai batasnya dulu, lalu kelompok kecil digabung ke tetangganya bila semua batas masih terpenuhi.${PJG.jarak ? ` Jarak antar kWh meter diusahakan paling dekat ${fmt(PJG.jarak)} m: kelompok yang meternya lebih dekat digabung, atau meternya digeser ke tiang lain di kelompoknya.` : ''}${PJG.bar ? ' Kelompok juga tidak menyeberang sungai atau jalan besar (jalan nasional/provinsi) menurut peta OpenStreetMap; titik yang dekat (kurang dari ' + PJG_TOL + ' m) dengan jalan itu sendiri dianggap di pinggirnya, karena GPS bisa meleset beberapa meter.' : ''}</p>
     <p class="sm" style="margin:0 0 8px;color:${PJG_BAR_ST.startsWith('err') ? '#c8371e' : 'var(--mut, #667)'}">${!PJG.bar ? 'Batas sungai dan jalan besar tidak dipakai.' : PJG_BAR_ST === 'ok' ? 'Data sungai dan jalan besar OpenStreetMap sudah terbaca (' + fmt(PJG_BAR.segs.length) + ' ruas).' : PJG_BAR_ST === 'load' ? 'Sedang membaca data sungai dan jalan besar dari OpenStreetMap; kelompok di bawah dihitung ulang setelah data masuk.' : 'Data sungai dan jalan besar dari OpenStreetMap belum bisa dibaca (' + esc(PJG_BAR_ST.slice(4)) + '), jadi kelompok di bawah belum memperhatikan sungai dan jalan besar.'} ${R.gd ? `Trafo terdekat dari ${fmt(R.gd.pts.length)} lokasi gardu di file ${esc(R.gd.src || '')} (diunggah ${esc(String(R.gd.at || '').slice(0, 10))}); jaraknya garis lurus dari kWh meter, karena file itu tidak memuat jaringan tegangan rendah.` : 'Trafo terdekat belum bisa ditentukan karena data lokasi gardu belum diunggah. Admin: unggah file KML gardu (mis. ULP MAJENE.kml, boleh dalam .zip) di <b>Admin › Olah data Excel</b>, lalu Simpan.'}</p>
     <div class="row2" style="gap:8px;flex-wrap:wrap"><label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="pjgOn"${PJG.on ? ' checked' : ''}> Tampilkan kelompok dan letak meter di peta di atas</label>
       <label class="sm">Titik per meter 3.500 VA ${sel('pjgCap', PJG.cap, [[20, '20'], [25, '25']])}</label>
       <label class="sm">Beban dihitung dari ${sel('pjgBas', PJG.basis, [['w', 'daya lapangan (survei, W ≈ VA)'], ['kva', 'konversi VA']])}</label>
-      <label class="sm">Kabel terpanjang dari meter ${sel('pjgRun', PJG.run, [[200, '200 m'], [300, '300 m'], [400, '400 m'], [500, '500 m'], [600, '600 m'], [800, '800 m']])}</label>
+      <label class="sm">Kabel terpanjang dari meter ${sel('pjgRun', PJG.run, [[300, '300 m'], [500, '500 m'], [600, '600 m'], [800, '800 m'], [1000, '1.000 m']])}</label>
       <label class="sm">Susut tegangan paling besar ${sel('pjgDu', PJG.du, [[2, '2%'], [3, '3%'], [4, '4%'], [5, '5%']])}</label>
       <label class="sm">Kabel ${sel('pjgKab', PJG.kab, [[10, 'NFA2X 2×10 mm²'], [16, 'NFA2X 2×16 mm²'], [25, 'NFA2X 2×25 mm²'], [35, 'NFA2X 2×35 mm²']])}</label>
       <label class="sm">Jarak antar titik paling jauh ${sel('pjgGap', PJG.gap, [[300, '300 m'], [400, '400 m'], [600, '600 m'], [800, '800 m'], [1000, '1.000 m']])}</label>
+      <label class="sm">Jarak antar kWh meter paling dekat ${sel('pjgJar', PJG.jarak, [[0, 'tidak dibatasi'], [200, '200 m'], [300, '300 m'], [500, '500 m']])}</label>
       <label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="pjgBar"${PJG.bar ? ' checked' : ''}> Tidak menyeberang sungai / jalan besar</label></div>
+    ${nClose ? `<p class="sm mut" style="margin:6px 0 0">${fmt(nClose)} pasang kWh meter masih lebih dekat dari ${fmt(PJG.jarak)} m, karena kalau digabung atau digeser, batas titik, beban, panjang kabel atau susut tegangan terlampaui.</p>` : ''}
     ${skTxt.length ? `<p class="sm mut" style="margin:6px 0 0">Tidak ikut dikelompokkan: ${skTxt.join(', ')}.${sk.est ? ` ${fmt(sk.est)} titik berlampu tapi dayanya kosong; bebannya ditaksir dari daya tengah jenis lampu yang sama.` : ''}</p>` : ''}
     <div class="tbl" style="margin-top:10px"><table><thead><tr><th>IDPEL</th><th>Nama</th><th class="n">Titik</th><th class="n">Beban (VA)</th><th class="n">Meter 900</th><th class="n">Meter 2.200</th><th class="n">Meter 3.500</th><th class="n">Jumlah meter</th><th class="n">Daya meter (VA)</th><th class="n">Beban rata-rata</th><th class="n">Kabel terpanjang (m)</th><th class="n">Susut terbesar</th></tr></thead><tbody>
       ${T.map(({ I, r }) => `<tr><td>${esc(I.x.i)}</td><td>${nm(I.x)}</td><td class="n">${fmt(I.n)}</td><td class="n">${fmt(I.va)}</td>${M.map(m => `<td class="n">${fmt(r.c[m])}</td>`).join('')}<td class="n">${fmt(r.m)}</td><td class="n">${fmt(r.va)}</td><td class="n">${fmt(r.va ? I.va / r.va * 100 : 0, 0)}%</td><td class="n">${fmt(Math.max(0, ...I.groups.map(g => g.far)))}</td><td class="n">${fmt(Math.max(0, ...I.groups.map(g => g.du)), 1)}%</td></tr>`).join('')}
@@ -2643,7 +2666,7 @@ function pjgRender() {
   const re = () => { pjgRender(); pjgMap(true); };
   $('#pjgOn').onchange = e => { PJG.on = e.target.checked; pjgMap(true); };
   $('#pjgCap').onchange = e => { PJG.cap = +e.target.value; re(); }; $('#pjgBas').onchange = e => { PJG.basis = e.target.value; re(); }; $('#pjgGap').onchange = e => { PJG.gap = +e.target.value; re(); };
-  $('#pjgRun').onchange = e => { PJG.run = +e.target.value; re(); }; $('#pjgDu').onchange = e => { PJG.du = +e.target.value; re(); }; $('#pjgKab').onchange = e => { PJG.kab = +e.target.value; re(); }; $('#pjgBar').onchange = e => { PJG.bar = e.target.checked; re(); };
+  $('#pjgRun').onchange = e => { PJG.run = +e.target.value; re(); }; $('#pjgDu').onchange = e => { PJG.du = +e.target.value; re(); }; $('#pjgKab').onchange = e => { PJG.kab = +e.target.value; re(); }; $('#pjgBar').onchange = e => { PJG.bar = e.target.checked; re(); }; $('#pjgJar').onchange = e => { PJG.jarak = +e.target.value; re(); };
   el.onclick = e => { const b = e.target.closest('button[data-pjg]'); if (!b || !PJG_MAP) return; const g = PJG_LAST.ids.flatMap(I => I.groups).find(x => x.code === b.dataset.pjg); if (!g) return;
     if (!PJG.on) { PJG.on = true; $('#pjgOn').checked = true; pjgMap(false); } else if (!g.mk) pjgMap(false);
     $('#pjgMapEl').scrollIntoView({ behavior: 'smooth', block: 'center' }); PJG_MAP.setView([g.m.lat, g.m.lon], 17); setTimeout(() => g.mk && g.mk.openPopup(), 350); };
@@ -2772,7 +2795,7 @@ async function renderPJR() {
     const LOG = await loadKind('pjulog').catch(() => null); pjuKeys(all, LOG && LOG.pts);
     const idL = d.idpel && d.idpel.Majene ? d.idpel.Majene.map(r => ({ ...r, kab: 'Majene' })) : [], GD = await loadKind('gardu').catch(() => null);
     PJG_CTX = { all, idL, rab: d.rab && d.rab.Majene, sheetErr: d.sheetErr, gd: GD };
-    el.innerHTML = `<section class="panel"><h3>🗺️ Peta kelompok kWh meter</h3><p class="sm mut" style="margin:4px 0 8px">Garis berwarna = satu kelompok (satu kWh meter); kotak <b>kWh</b> = letak meter, klik untuk detail; kotak <b>T</b> = trafo terdekat (garis putus-putus). Titik abu-abu = titik survei yang tidak ikut dikelompokkan.</p><div id="pjgMapEl" style="height:min(62vh,560px);border-radius:8px;z-index:0"></div></section>
+    el.innerHTML = `<section class="panel"><h3>🗺️ Peta kelompok kWh meter</h3><p class="sm mut" style="margin:4px 0 8px">Garis berwarna = satu kelompok (satu kWh meter); kotak kecil berwarna = letak meter (diperbesar jadi kotak <b>kWh</b>), klik untuk detail; kotak <b>T</b> = trafo terdekat (garis putus-putus). Titik abu-abu = titik survei yang tidak ikut dikelompokkan.</p><div id="pjgMapEl" style="height:min(62vh,560px);border-radius:8px;z-index:0"></div></section>
       <section class="panel" id="pjgSec" style="margin-top:12px;border-top:4px solid #d98a00"></section>`;
     try { pjgRender(); } catch (er) { console.warn('PJG', er); $('#pjgSec').innerHTML = '<p class="sm" style="color:#c8371e">Rekomendasi gagal dihitung: ' + esc(errText(er)) + '</p>'; }
     setTimeout(() => { try { if (!$('#pjgMapEl')) return;
