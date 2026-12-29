@@ -2457,7 +2457,7 @@ const pjuOff = r => r.st === 'meter' || r.st === 'bongkar';
 // Di HP, tabel Rekomendasi PJU ditumpuk jadi kartu: tiap baris satu kartu, tiap kolom "judul: angka".
 const pjgMob = el => el.querySelectorAll('.tbl table').forEach(t => { const H = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
   t.parentElement.classList.add('mob'); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (H[i]) td.dataset.l = H[i]; })); });
-const PJG = { on: true, cap: 25, basis: 'w', gap: 400, run: 800, du: 5, kab: 16, bar: true, rek: 'beban', jarak: 300, mmax: 23000, as100: true, nidi: true, srP: true };
+const PJG = { on: true, cap: 25, basis: 'w', gap: 200, run: 800, du: 5, kab: 16, bar: true, rek: 'beban', jarak: 300, mmax: 23000, as100: true, nidi: true, srP: true };
 // Biaya NIDI per daya meter (Rp), dari daftar harga jasa SLO Instalasi Listrik yang dikirim Pak Rahmat 29 Des 2026 (bukan tarif resmi ESDM).
 // Daya yang tidak ada di daftar memakai harga daya berikutnya yang lebih besar.
 const PJG_NIDI = [[450, 100000], [900, 120000], [1300, 125000], [2200, 150000], [3500, 170000], [4400, 200000], [5500, 200000], [6600, 200000], [7700, 220000], [10600, 250000], [11000, 265000], [13200, 300000], [16500, 400000], [23000, 600000], [33000, 700000], [41500, 850000]];
@@ -2570,7 +2570,7 @@ function pjuGroups(recs, idL, o) {
     // 4) kurangi jumlah meter dan jaga jarak antar meter: kelompok yang berdekatan (titik terdekatnya ≤ jarak sambung, atau meternya
     //    kurang dari o.jarak m) digabung bila semua batas masih terpenuhi, kelompok terkecil lebih dulu; bila belum bersambung, disambung lewat
     //    pasangan titik terdekat yang tidak menyeberang sungai/jalan besar. Meter yang masih terlalu dekat digeser ke titik lain di kelompoknya.
-    { const reach = Math.max(o.gap, o.jarak || 0), tried = new Set(), key = g => g.m.length + ':' + Math.min(...g.m);
+    { const reach = o.gap, tried = new Set(), key = g => g.m.length + ':' + Math.min(...g.m);
       for (let again = true; again;) { again = false; const cand = [];
         for (let a = 0; a < G.length; a++) for (let b = a + 1; b < G.length; b++) { const A = G[a], Bg = G[b]; if (!okN(A.c + Bg.c, A.va + Bg.va)) continue;
           const md = pjgDist(P[A.e.c], P[Bg.e.c]); if (md > o.run * 2 + reach && !(md < o.jarak)) continue; cand.push([Math.min(A.c, Bg.c), md, a, b]); }
@@ -2666,7 +2666,7 @@ function pjgRender() {
       <label class="sm">Kabel terpanjang dari meter ${sel('pjgRun', PJG.run, [[300, '300 m'], [500, '500 m'], [600, '600 m'], [800, '800 m'], [1000, '1.000 m']])}</label>
       <label class="sm">Susut tegangan paling besar ${sel('pjgDu', PJG.du, [[2, '2%'], [3, '3%'], [4, '4%'], [5, '5%']])}</label>
       <label class="sm">Kabel ${sel('pjgKab', PJG.kab, [[10, 'NFA2X 10 mm²'], [16, 'NFA2X 16 mm²'], [25, 'NFA2X 25 mm²'], [35, 'NFA2X 35 mm²']])}</label>
-      <label class="sm">Jarak antar titik paling jauh ${sel('pjgGap', PJG.gap, [[300, '300 m'], [400, '400 m'], [600, '600 m'], [800, '800 m'], [1000, '1.000 m']])}</label>
+      <label class="sm">Jarak antar titik paling jauh ${sel('pjgGap', PJG.gap, [[150, '150 m'], [200, '200 m'], [300, '300 m'], [400, '400 m'], [600, '600 m'], [800, '800 m'], [1000, '1.000 m']])}</label>
       <label class="sm">Daya meter paling besar ${sel('pjgMax', PJG.mmax, [[3500, '3.500 VA (1 fasa)'], [5500, '5.500 VA (1 fasa)'], [13200, '13.200 VA (3 fasa)'], [23000, '23.000 VA (3 fasa)'], [33000, '33.000 VA (3 fasa)']])}</label>
       <label class="sm">Jarak antar kWh meter paling dekat ${sel('pjgJar', PJG.jarak, [[0, 'tidak dibatasi'], [200, '200 m'], [300, '300 m'], [500, '500 m']])}</label>
       <label class="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="pjgAs"${PJG.as100 ? ' checked' : ''}> Tiang tanpa lampu dihitung lampu baru 100 W</label>
